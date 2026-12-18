@@ -48,6 +48,7 @@ server {
     location = /actuator/health {
         proxy_pass ${BACKEND_ORIGIN};
         # La santé répond vite ou pas du tout : backend figé ⇒ 504 en 3 s (#35).
+        # Lien : DELAI_MAXIMAL_SANTE_MS (client, 4 s) doit rester supérieur à ce délai.
         proxy_read_timeout 3s;
     }
     location = /actuator {

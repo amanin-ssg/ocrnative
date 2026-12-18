@@ -69,7 +69,12 @@ describe("HttpBackendGateway : backend qui ne répond pas", () => {
     await expect(gateway.etatDuService()).resolves.toBe("injoignable");
   });
 
-  it("attend au plus 4 secondes par défaut, sous le seuil de 5 s de #35", () => {
-    expect(DELAI_MAXIMAL_SANTE_MS).toBe(4_000);
+  it("laisse nginx répondre en premier (504, donc « indisponible ») et reste sous le seuil de 5 s de #35", () => {
+    // proxy_read_timeout de /actuator/health dans nginx/default.conf.template
+    const NGINX_READ_TIMEOUT_SANTE_MS = 3_000;
+    const SEUIL_ANOMALIE_35_MS = 5_000;
+
+    expect(DELAI_MAXIMAL_SANTE_MS).toBeGreaterThan(NGINX_READ_TIMEOUT_SANTE_MS);
+    expect(DELAI_MAXIMAL_SANTE_MS).toBeLessThan(SEUIL_ANOMALIE_35_MS);
   });
 });
