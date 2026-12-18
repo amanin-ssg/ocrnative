@@ -5,3 +5,12 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ocrnative}
     username: ${DATABASE_USERNAME:ocrnative}
     password: ${DATABASE_PASSWORD:ocrnative}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-components: always
