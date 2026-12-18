@@ -25,7 +25,7 @@ describe("Page non trouvée (US-3.3)", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Déposer ma pièce d'identité" }),
+      await screen.findByRole("heading", { level: 1, name: "Vos informations d'identité" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/usager");
   });

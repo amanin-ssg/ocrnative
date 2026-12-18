@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const pages = [
-  { chemin: "/usager", titre: "Déposer ma pièce d'identité" },
+  { chemin: "/usager", titre: "Vos informations d'identité" },
   { chemin: "/agent", titre: "Dossiers à vérifier" },
   { chemin: "/adresse-inexistante", titre: "Page non trouvée" },
 ];
