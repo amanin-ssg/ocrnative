@@ -9,6 +9,6 @@ export class BackendGatewayEnMemoire implements BackendGateway {
   }
 
   etatDuService(): Promise<EtatService> {
-    throw new Error(`À implémenter (US-3.4) : ${this.etat}`);
+    return Promise.resolve(this.etat);
   }
 }

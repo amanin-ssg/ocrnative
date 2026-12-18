@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "postinstall": "copy-dsfr-to-public",
     "predev": "only-include-used-icons",
-    "prebuild": "only-include-used-icons"
+    "prebuild": "only-include-used-icons",
+    "lint:deps": "depcruise --config .dependency-cruiser.cjs src && eslint --config eslint.architecture.config.js src"
   },
   "dependencies": {
     "@codegouvfr/react-dsfr": "1.36.2",

@@ -1,8 +1,9 @@
-import { createContext, type ReactNode } from "react";
+import { createContext, use, type ReactNode } from "react";
 import type { BackendGateway } from "./BackendGateway";
 
 const BackendGatewayContext = createContext<BackendGateway | null>(null);
 
+/** Injecte l'implémentation du port : adaptateur HTTP dans l'application, faux en test. */
 export function BackendGatewayProvider({
   gateway,
   children,
@@ -14,5 +15,9 @@ export function BackendGatewayProvider({
 }
 
 export function useBackendGateway(): BackendGateway {
-  throw new Error("À implémenter (US-3.4)");
+  const gateway = use(BackendGatewayContext);
+  if (gateway === null) {
+    throw new Error("useBackendGateway doit être utilisé sous un BackendGatewayProvider");
+  }
+  return gateway;
 }

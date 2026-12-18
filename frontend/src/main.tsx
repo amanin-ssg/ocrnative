@@ -2,8 +2,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { createRoutes } from "./routes";
+import { HttpBackendGateway } from "./shared/adapters/http/HttpBackendGateway";
+import { BackendGatewayProvider } from "./shared/backend/BackendGatewayContext";
 import { startDsfr } from "./shared/dsfr/startDsfr";
 
+// Racine de composition : seul fichier de l'application qui choisit un adaptateur.
 startDsfr();
 
 const router = createBrowserRouter(createRoutes());
@@ -15,6 +18,8 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <BackendGatewayProvider gateway={new HttpBackendGateway()}>
+      <RouterProvider router={router} />
+    </BackendGatewayProvider>
   </StrictMode>,
 );
