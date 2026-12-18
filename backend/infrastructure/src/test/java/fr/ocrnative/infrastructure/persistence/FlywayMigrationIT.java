@@ -1,18 +1,15 @@
 package fr.ocrnative.infrastructure.persistence;
 
-import fr.ocrnative.infrastructure.PostgresTestcontainersConfiguration;
+import fr.ocrnative.infrastructure.IntegrationTest;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationState;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
-@Import(PostgresTestcontainersConfiguration.class)
+@IntegrationTest
 class FlywayMigrationIT {
 
     @Autowired

@@ -8,6 +8,8 @@ import org.testcontainers.utility.DockerImageName;
 
 /**
  * PostgreSQL éphémère pour les tests d'intégration, branché par {@code @ServiceConnection}.
+ *
+ * <p>L'image doit rester alignée sur celle du {@code docker-compose.yml} de la démo (issue #4).
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgresTestcontainersConfiguration {

@@ -1,9 +1,9 @@
 package fr.ocrnative.infrastructure;
 
+import com.jayway.jsonpath.DocumentContext;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 
 import java.io.IOException;
 import java.net.URI;
@@ -13,8 +13,7 @@ import java.net.http.HttpResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(PostgresTestcontainersConfiguration.class)
+@IntegrationTest
 class HealthEndpointIT {
 
     @LocalServerPort
@@ -25,9 +24,9 @@ class HealthEndpointIT {
         HttpResponse<String> response = get("/actuator/health");
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body())
-                .contains("\"status\":\"UP\"")
-                .contains("\"db\":{\"status\":\"UP\"");
+        DocumentContext health = JsonPath.parse(response.body());
+        assertThat(health.read("$.status", String.class)).isEqualTo("UP");
+        assertThat(health.read("$.components.db.status", String.class)).isEqualTo("UP");
     }
 
     private HttpResponse<String> get(String path) throws IOException, InterruptedException {

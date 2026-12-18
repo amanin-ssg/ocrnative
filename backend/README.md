@@ -11,6 +11,17 @@ Java 25, Spring Boot 4, PostgreSQL. Architecture hexagonale en trois modules Mav
 Les règles d'architecture sont vérifiées par ArchUnit (`HexagonalArchitectureTest`),
 et un test négatif prouve qu'elles détectent une classe fautive.
 
+## Conventions
+
+- **Domaine en liste blanche** : `fr.ocrnative.domain` ne dépend que du JDK (`java..`) et de lui-même.
+- **Assemblage des cas d'usage** : `@SpringBootApplication` vit dans `fr.ocrnative.infrastructure` et ne scanne
+  volontairement pas `fr.ocrnative.application`, qui reste sans Spring. Les cas d'usage sont déclarés en `@Bean`
+  dans une `@Configuration` de l'infrastructure.
+- **Tests d'intégration** : annoter les `*IT` avec `@IntegrationTest` (port aléatoire + PostgreSQL Testcontainers),
+  pour que tous partagent le même contexte Spring et le même conteneur.
+- **Image PostgreSQL** : `postgres:17-alpine`, définie dans `PostgresTestcontainersConfiguration`.
+  Le `docker-compose.yml` de la démo doit utiliser la même image.
+
 ## Tests
 
 ```bash
