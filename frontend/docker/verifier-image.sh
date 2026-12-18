@@ -3,6 +3,8 @@
 #   repli SPA, surface Actuator, en-têtes de cache et de sécurité, compression, non root.
 # Le backend est volontairement injoignable (BACKEND_ORIGIN vers un port fermé) :
 # /api/ et /actuator/health doivent donc répondre 502, preuve qu'ils sont transmis au backend.
+# Un second front vise un « backend » figé, qui accepte la connexion sans jamais répondre :
+# nginx doit abandonner /actuator/health en moins de 5 s (#35).
 # Les scénarios avec le vrai backend sont couverts par l'e2e (US-4.4).
 # Usage : frontend/docker/verifier-image.sh   (Docker et curl requis)
 #   CONSTRUIRE=non IMAGE=<tag> frontend/docker/verifier-image.sh : vérifie une image déjà construite
@@ -10,10 +12,16 @@ set -eu
 
 IMAGE=${IMAGE:-ocrnative-frontend:verification}
 CONTENEUR=ocrnative-verification-frontend
+CONTENEUR_MUET=ocrnative-verification-frontend-backend-muet
+BACKEND_MUET=ocrnative-verification-backend-arrete
+RESEAU_MUET=ocrnative-verification-reseau
 DOSSIER_FRONT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 ERREURS=0
 
-nettoyer() { docker rm -f "$CONTENEUR" >/dev/null 2>&1 || true; }
+nettoyer() {
+  docker rm -f "$CONTENEUR" "$CONTENEUR_MUET" "$BACKEND_MUET" >/dev/null 2>&1 || true
+  docker network rm "$RESEAU_MUET" >/dev/null 2>&1 || true
+}
 trap nettoyer EXIT
 nettoyer
 
@@ -24,6 +32,11 @@ fi
 
 docker run --detach --name "$CONTENEUR" --publish 127.0.0.1::8080 \
   -e BACKEND_ORIGIN=http://127.0.0.1:9 "$IMAGE" >/dev/null
+docker network create "$RESEAU_MUET" >/dev/null
+docker run --detach --name "$BACKEND_MUET" --network "$RESEAU_MUET" --network-alias backend --no-healthcheck \
+  --entrypoint sh "$IMAGE" -c 'sleep infinity | nc -l -p 8080' >/dev/null
+docker run --detach --name "$CONTENEUR_MUET" --network "$RESEAU_MUET" --publish 127.0.0.1::8080 \
+  "$IMAGE" >/dev/null
 
 etat=""
 for _ in $(seq 1 30); do
@@ -63,6 +76,11 @@ verifier "adresse inconnue sert l'application" "$(statut /adresse-inexistante)/$
 echo "Surface du backend"
 verifier "/actuator/health transmis au backend (502 sans backend)" "$(statut /actuator/health)" 502
 verifier "/api/ transmis au backend (502 sans backend)" "$(statut /api/dossiers)" 502
+URL_MUET="http://$(docker port "$CONTENEUR_MUET" 8080/tcp | head -n 1)"
+# code HTTP et « rapide » si la réponse arrive en moins de 5 s (curl abandonne à 15 s)
+reponse_muet=$(curl -s -o /dev/null -m 15 -w '%{http_code} %{time_total}' "$URL_MUET/actuator/health" || true)
+verifier "backend muet : 504 en moins de 5 s (#35)" \
+  "$(echo "$reponse_muet" | awk '{ print $1 "/" ($2 < 5 ? "rapide" : "lent " $2 "s") }')" 504/rapide
 verifier "/actuator/env non exposé" "$(statut /actuator/env)" 404
 verifier "/actuator non exposé" "$(statut /actuator)" 404
 verifier "/actuator/health/db non exposé" "$(statut /actuator/health/db)" 404
