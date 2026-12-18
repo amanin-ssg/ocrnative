@@ -7,6 +7,7 @@ un agent compare les données lues par l'OCR à la saisie.
 | --- | --- |
 | [`backend/`](backend/README.md) | Java 25, Spring Boot 4, architecture hexagonale, PostgreSQL |
 | [`frontend/`](frontend/README.md) | React, TypeScript, DSFR, servi par nginx |
+| [`e2e/`](e2e/README.md) | Tests de bout en bout Playwright contre la démo |
 
 ## Lancer la démo
 
@@ -40,3 +41,13 @@ cp .env.example .env   # puis modifier .env, qui n'est pas versionné
 
 La version de PostgreSQL est écrite une seule fois, dans `docker-compose.yml` : les tests d'intégration du backend
 lisent la même image.
+
+## Vérifier la démo de bout en bout
+
+Avec la démo lancée (`docker compose up --build --wait`), les tests Playwright traversent front, backend et base :
+
+```bash
+cd e2e && npm ci && npx playwright install chromium && npm test
+```
+
+Voir [`e2e/README.md`](e2e/README.md). Node 24 (`.nvmrc` à la racine, partagé par `frontend/` et `e2e/`).
