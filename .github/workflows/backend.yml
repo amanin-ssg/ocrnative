@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - "backend/**"
+      - "docker-compose.yml"
       - ".github/workflows/backend.yml"
   push:
     branches: [main]
     paths:
       - "backend/**"
+      - "docker-compose.yml"
       - ".github/workflows/backend.yml"
 
 permissions:
@@ -47,3 +49,30 @@ jobs:
       # Build, conteneur healthy avec PostgreSQL, santé UP, utilisateur non root.
       # Remplacé par l'e2e docker-compose dans la CI unifiée (US-4.5).
       - run: backend/docker/verifier-image.sh
+
+  demo:
+    name: démo docker-compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fichiers compose valides
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f compose.debug.yml config --quiet
+
+      # Démo complète, comme sur un poste : les trois services doivent passer à healthy.
+      # Remplacé par le job e2e (Playwright) de la CI unifiée (US-4.5).
+      - name: Démarrage
+        run: docker compose up --build --wait --wait-timeout 300
+
+      - name: Santé à travers nginx
+        run: test "$(curl -s http://localhost:3000/actuator/health)" = '{"status":"UP"}'
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs
+
+      - name: Arrêt
+        if: always()
+        run: docker compose down -v

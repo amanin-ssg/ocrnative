@@ -1,0 +1,10 @@
+# Débogage : publie aussi le backend et la base sur l'hôte.
+# Ports liés à 127.0.0.1 seulement : la base a un mot de passe de démo connu.
+# docker compose -f docker-compose.yml -f compose.debug.yml up --build
+services:
+  backend:
+    ports:
+      - "127.0.0.1:8080:8080"
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"

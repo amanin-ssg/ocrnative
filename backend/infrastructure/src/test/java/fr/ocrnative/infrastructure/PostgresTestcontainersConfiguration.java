@@ -9,12 +9,13 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * PostgreSQL éphémère pour les tests d'intégration, branché par {@code @ServiceConnection}.
  *
- * <p>L'image doit rester alignée sur celle du {@code docker-compose.yml} de la démo (issue #4).
+ * <p>L'image est lue dans le {@code docker-compose.yml} de la démo, source unique de la version de PostgreSQL.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgresTestcontainersConfiguration {
 
-    static final DockerImageName POSTGRES_IMAGE = DockerImageName.parse("postgres:17-alpine");
+    static final DockerImageName POSTGRES_IMAGE = DockerImageName.parse(
+            ComposeImageReader.imageOf(ComposeImageReader.demoComposeFile(), "postgres"));
 
     @Bean
     @ServiceConnection

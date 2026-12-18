@@ -1,0 +1,56 @@
+# Démo locale d'OcérisationNative (US-4.3) : docker compose up --build, puis http://localhost:3000
+# Seul le front est publié ; le backend et la base restent sur le réseau interne
+# (compose.debug.yml les publie pour le débogage).
+# Les identifiants sont des valeurs de démo, surchargeables par un fichier .env (voir .env.example).
+name: ocrnative
+
+services:
+  postgres:
+    # Source unique de la version de PostgreSQL : les tests d'intégration du backend lisent
+    # cette ligne (ComposeImageReader). Gardez-la écrite en dur, sans ${…}.
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ocrnative}
+      POSTGRES_USER: ${POSTGRES_USER:-ocrnative}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ocrnative}
+    volumes:
+      # Attention : à partir de postgres:18, PGDATA devient /var/lib/postgresql/18/docker ;
+      # il faudra monter le volume sur /var/lib/postgresql et faire down -v ou migrer les données.
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: ocrnative-backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ocrnative}
+      DATABASE_USERNAME: ${POSTGRES_USER:-ocrnative}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-ocrnative}
+    volumes:
+      # stockage des pièces déposées (#6)
+      - documents:/var/lib/ocrnative/documents
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # healthcheck : celui de l'image (/actuator/health, base comprise)
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: ocrnative-frontend
+    ports:
+      - "${FRONT_PORT:-3000}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    # healthcheck : celui de l'image (nginx répond sur /)
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  documents:
