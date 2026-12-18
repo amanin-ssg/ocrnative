@@ -34,6 +34,8 @@ server {
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+    # Backend arrêté ou injoignable : échec en 3 s au lieu des 60 s par défaut (#35).
+    proxy_connect_timeout 3s;
 
     # Taille maximale des envois : fixée avec la règle métier du dépôt de pièce (#6).
     # client_max_body_size ...;
@@ -45,6 +47,8 @@ server {
     # Seule la santé agrégée est publique ; le reste d'Actuator n'est pas exposé.
     location = /actuator/health {
         proxy_pass ${BACKEND_ORIGIN};
+        # La santé répond vite ou pas du tout : backend figé ⇒ 504 en 3 s (#35).
+        proxy_read_timeout 3s;
     }
     location = /actuator {
         return 404;
