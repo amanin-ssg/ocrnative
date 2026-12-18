@@ -5,7 +5,7 @@ import { createRoutes, type RoutesOptions } from "../routes";
 import { BackendGatewayEnMemoire } from "../shared/adapters/memoire/BackendGatewayEnMemoire";
 import type { BackendGateway } from "../shared/backend/BackendGateway";
 import { BackendGatewayProvider } from "../shared/backend/BackendGatewayContext";
-import { creerQueryClient } from "../shared/donnees/creerQueryClient";
+import { creerQueryClientDeTest } from "./creerQueryClientDeTest";
 
 type RenderRouteOptions = RoutesOptions & {
   /** Passerelle vers le backend ; par défaut un faux en mémoire « disponible ». */
@@ -19,7 +19,7 @@ export function renderRoute(
 ) {
   const router = createMemoryRouter(createRoutes(options), { initialEntries: [path] });
   const view = render(
-    <QueryClientProvider client={creerQueryClient()}>
+    <QueryClientProvider client={creerQueryClientDeTest()}>
       <BackendGatewayProvider gateway={gateway}>
         <RouterProvider router={router} />
       </BackendGatewayProvider>

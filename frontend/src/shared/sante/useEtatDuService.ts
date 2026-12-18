@@ -11,5 +11,7 @@ export function useEtatDuService() {
     queryKey: ["sante"],
     queryFn: () => gateway.etatDuService(),
     refetchInterval: RAFRAICHISSEMENT_SANTE_MS,
+    // Le port ne rejette jamais : une panne est une réponse, pas un échec à réessayer.
+    retry: false,
   });
 }
