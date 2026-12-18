@@ -16,6 +16,10 @@ Node 24 LTS (voir `.nvmrc`, `nvm use`) ou plus récent : `engines` impose `>=24`
 | `npm run lint:deps` | règles d'architecture : dependency-cruiser puis ESLint (`eslint.architecture.config.js`)                                      |
 | `npm run build`     | contrôle de types puis build de production                                                                                    |
 
+## Intégration continue
+
+`.github/workflows/frontend.yml` tourne sur chaque PR qui touche `frontend/` : installation, types, lint, mise en forme, dépendances, tests puis build, une étape par contrôle pour que la CI nomme celui qui échoue. `eslint.config.js` importe `eslint.architecture.config.js` : une seule source pour les règles d'architecture.
+
 ## Ressources DSFR et `index.html`
 
 - `public/dsfr/` est copié à chaque installation (`postinstall`) et n'est pas versionné ; `public/` est gardé dans git par `.gitkeep`, sans quoi la copie échoue sur un clone propre.
