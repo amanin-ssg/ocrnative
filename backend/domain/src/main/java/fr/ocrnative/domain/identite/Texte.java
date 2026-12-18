@@ -15,14 +15,14 @@ final class Texte {
     static final int LONGUEUR_MAXIMALE = 100;
 
     /**
-     * Lettres (accentuées comprises), espace, trait d'union, apostrophes droite et typographique,
-     * avec au moins une lettre : « - » ou « ' » seuls sont refusés.
+     * Lettres de l'alphabet latin (accentuées comprises : é, ç, œ, ñ…), espace, trait d'union, apostrophes droite et typographique,
+     * avec au moins une lettre : « - » ou « ' » seuls sont refusés. La CNI n'imprime que l'alphabet latin (#49).
      */
-    static final Pattern NOM = Pattern.compile("(?=.*\\p{L})[\\p{L} '’-]+");
+    static final Pattern NOM = Pattern.compile("(?=.*\\p{IsLatin})[\\p{IsLatin} '’-]+");
     /** Comme le nom, plus la virgule qui sépare les prénoms sur la carte. */
-    static final Pattern PRENOMS = Pattern.compile("(?=.*\\p{L})[\\p{L} ,'’-]+");
+    static final Pattern PRENOMS = Pattern.compile("(?=.*\\p{IsLatin})[\\p{IsLatin} ,'’-]+");
     /** Comme le nom, plus les chiffres ASCII et les parenthèses : « Paris 15e (75) ». */
-    static final Pattern LIEU = Pattern.compile("(?=.*\\p{L})[\\p{L}0-9 ()'’-]+");
+    static final Pattern LIEU = Pattern.compile("(?=.*\\p{IsLatin})[\\p{IsLatin}0-9 ()'’-]+");
 
     private static final Pattern ESPACES = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
 
