@@ -72,6 +72,9 @@ ASSET=$(curl -s "$URL/" | grep -o '/assets/[^"]*\.js' | head -n 1)
 verifier "index.html sans cache" "$(entete / cache-control)" no-cache
 verifier "asset haché en cache long" "$(entete "$ASSET" cache-control)" "public, max-age=31536000, immutable"
 verifier "asset absent : 404, pas index.html" "$(statut /assets/inexistant-1234.js)" 404
+verifier "404 d'asset jamais mise en cache" "$(entete /assets/inexistant-1234.js cache-control)" no-store
+verifier "revalidation 304 d'un asset garde le cache long" \
+  "$(entete "$ASSET" cache-control -H "If-None-Match: $(entete "$ASSET" etag)")" "public, max-age=31536000, immutable"
 verifier "ressources DSFR en cache 7 jours" "$(entete /dsfr/dsfr.min.css cache-control)" "public, max-age=604800"
 
 echo "Sécurité et compression"
