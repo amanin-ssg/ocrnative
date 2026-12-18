@@ -42,3 +42,18 @@ Il faut une base PostgreSQL ; par défaut `jdbc:postgresql://localhost:5432/ocrn
 ```
 
 Santé : http://localhost:8080/actuator/health
+
+## Image Docker
+
+`backend/Dockerfile` construit l'image en deux étapes : Maven sur Temurin 25 JDK (tests sautés, la CI lance `verify`),
+puis exécution sur Temurin 25 JRE alpine, jar extrait en couches Spring Boot.
+
+- utilisateur non root `ocrnative` (uid 10001), port 8080 ;
+- base de données par `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` ;
+- `HEALTHCHECK` sur `/actuator/health`, qui ne renvoie que le statut agrégé (`{"status":"UP"}`) : il inclut la base,
+  donc « healthy » signifie application et base disponibles ;
+- `/var/lib/ocrnative/documents` créé pour le stockage des pièces (#6).
+
+```bash
+backend/docker/verifier-image.sh   # build, conteneur healthy avec PostgreSQL, santé UP, non root
+```

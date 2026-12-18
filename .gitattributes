@@ -1,0 +1,6 @@
+# Fins de ligne : LF partout, y compris sous Windows (core.autocrlf),
+# sinon les scripts copiés dans les images Docker échouent (/bin/sh^M).
+* text=auto eol=lf
+mvnw eol=lf
+*.sh eol=lf
+*.cmd eol=crlf
