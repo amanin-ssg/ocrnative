@@ -14,6 +14,8 @@ RESEAU=ocrnative-verification
 BASE=ocrnative-verification-postgres
 BACKEND=ocrnative-verification-backend
 DOSSIER_BACKEND=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+# Même image PostgreSQL que la démo et les tests : source unique dans docker-compose.yml.
+IMAGE_POSTGRES=$(docker compose -f "$DOSSIER_BACKEND/../docker-compose.yml" config --images | grep '^postgres')
 
 nettoyer() {
   docker rm -f "$BACKEND" "$BASE" >/dev/null 2>&1 || true
@@ -38,7 +40,7 @@ echo "2/4 Démarrage avec PostgreSQL"
 docker network create "$RESEAU" >/dev/null
 docker run --detach --name "$BASE" --network "$RESEAU" \
   -e POSTGRES_DB=ocrnative -e POSTGRES_USER=ocrnative -e POSTGRES_PASSWORD=ocrnative \
-  postgres:17-alpine >/dev/null
+  "$IMAGE_POSTGRES" >/dev/null
 docker run --detach --name "$BACKEND" --network "$RESEAU" \
   -e DATABASE_URL=jdbc:postgresql://"$BASE":5432/ocrnative \
   -e DATABASE_USERNAME=ocrnative -e DATABASE_PASSWORD=ocrnative \

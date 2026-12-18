@@ -1,0 +1,9 @@
+# Débogage : publie aussi le backend et la base sur l'hôte.
+# docker compose -f docker-compose.yml -f compose.debug.yml up --build
+services:
+  backend:
+    ports:
+      - "8080:8080"
+  postgres:
+    ports:
+      - "5432:5432"

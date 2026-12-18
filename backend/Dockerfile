@@ -35,10 +35,11 @@ USER ocrnative
 EXPOSE 8080
 
 # Base de données : DATABASE_URL, DATABASE_USERNAME, DATABASE_PASSWORD (voir application.yml).
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
 
 # Le statut agrégé inclut la base : « healthy » signifie application et base disponibles.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=3 \
   CMD wget -qO- http://localhost:8080/actuator/health > /dev/null || exit 1
 
-ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+# Option de mémoire dans la commande : JAVA_TOOL_OPTIONS et JDK_JAVA_OPTIONS afficheraient
+# « Picked up … » sur stderr à chaque lancement de java. JAVA_TOOL_OPTIONS reste utilisable pour surcharger.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "org.springframework.boot.loader.launch.JarLauncher"]

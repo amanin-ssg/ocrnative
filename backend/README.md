@@ -19,8 +19,8 @@ et un test négatif prouve qu'elles détectent une classe fautive.
   dans une `@Configuration` de l'infrastructure.
 - **Tests d'intégration** : annoter les `*IT` avec `@IntegrationTest` (port aléatoire + PostgreSQL Testcontainers),
   pour que tous partagent le même contexte Spring et le même conteneur.
-- **Image PostgreSQL** : `postgres:17-alpine`, définie dans `PostgresTestcontainersConfiguration`.
-  Le `docker-compose.yml` de la démo doit utiliser la même image.
+- **Image PostgreSQL** : source unique dans le `docker-compose.yml` de la démo (service `postgres`).
+  `PostgresTestcontainersConfiguration` la lit avec `ComposeImageReader` ; elle doit rester écrite en dur, sans `${…}`.
 
 ## Tests
 
@@ -50,6 +50,7 @@ puis exécution sur Temurin 25 JRE alpine, jar extrait en couches Spring Boot.
 
 - utilisateur non root `ocrnative` (uid 10001), port 8080 ;
 - base de données par `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` ;
+- `-XX:MaxRAMPercentage=75` dans la commande de lancement (surchargeable par `JAVA_TOOL_OPTIONS`) ;
 - `HEALTHCHECK` sur `/actuator/health`, qui ne renvoie que le statut agrégé (`{"status":"UP"}`) : il inclut la base,
   donc « healthy » signifie application et base disponibles ;
 - `/var/lib/ocrnative/documents` créé pour le stockage des pièces (#6).

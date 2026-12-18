@@ -1,1 +1,42 @@
-# ocrnative
+# OcérisationNative
+
+Démonstrateur de vérification de pièces d'identité par océrisation : l'usager dépose sa pièce,
+un agent compare les données lues par l'OCR à la saisie.
+
+| Dossier | Contenu |
+| --- | --- |
+| [`backend/`](backend/README.md) | Java 25, Spring Boot 4, architecture hexagonale, PostgreSQL |
+| [`frontend/`](frontend/README.md) | React, TypeScript, DSFR, servi par nginx |
+
+## Lancer la démo
+
+Prérequis : Docker avec Compose v2 (Docker Desktop sous Windows et macOS). Rien d'autre : ni Java, ni Node.
+
+```bash
+docker compose up --build
+```
+
+Puis ouvrir **http://localhost:3000**. Le premier lancement construit les images (quelques minutes).
+Les services démarrent dans l'ordre (base, backend, front), chacun attendant que le précédent soit `healthy`.
+L'espace usager affiche « Service disponible » quand toute la chaîne répond.
+
+| Action | Commande |
+| --- | --- |
+| Lancer en arrière-plan et attendre que tout soit prêt | `docker compose up --build --wait` |
+| Voir l'état des services | `docker compose ps` |
+| Arrêter (les données sont conservées) | `docker compose down` |
+| Remettre à zéro (supprime la base et les documents) | `docker compose down -v` |
+| Publier aussi le backend (8080) et la base (5432) | `docker compose -f docker-compose.yml -f compose.debug.yml up --build` |
+
+Seul le front est exposé : nginx sert l'application et transmet `/api/` et `/actuator/health` au backend.
+
+### Configuration
+
+Les identifiants de la base sont des valeurs de démo, utilisées par défaut. Pour les changer, ou changer le port :
+
+```bash
+cp .env.example .env   # puis modifier .env, qui n'est pas versionné
+```
+
+La version de PostgreSQL est écrite une seule fois, dans `docker-compose.yml` : les tests d'intégration du backend
+lisent la même image.
