@@ -5,22 +5,27 @@ const LONGUEUR_MAXIMALE = 100;
 
 /** Lettres (accentuées comprises), espace, trait d'union, apostrophes droite et typographique. */
 const BASE = String.raw`\p{L} '’\-`;
+/** Au moins une lettre : « - » ou « (69) » seuls sont refusés. */
+const motif = (autorises: string) => new RegExp(`^(?=.*\\p{L})[${autorises}]+$`, "u");
 const CARACTERES_AUTORISES: Record<Exclude<ChampTexte, "numeroDocument">, RegExp> = {
-  nomDeNaissance: new RegExp(`^[${BASE}]+$`, "u"),
-  nomDUsage: new RegExp(`^[${BASE}]+$`, "u"),
-  prenoms: new RegExp(`^[${BASE},]+$`, "u"),
-  lieuDeNaissance: new RegExp(`^[${BASE}0-9()]+$`, "u"),
+  nomDeNaissance: motif(BASE),
+  nomDUsage: motif(BASE),
+  prenoms: motif(`${BASE},`),
+  lieuDeNaissance: motif(`${BASE}0-9()`),
 };
 const NUMERO_DOCUMENT = /^[A-Z0-9]{9}$/;
 
-/** Espaces de début et de fin retirés, espaces multiples réduits à un seul. */
+/**
+ * Forme NFC (un accent saisi en caractère combinant devient la lettre accentuée), puis espaces
+ * de début et de fin retirés et espaces multiples réduits à un seul.
+ */
 export function normaliserTexte(brut: string): string {
-  return brut.trim().replace(/\s+/g, " ");
+  return brut.normalize("NFC").trim().replace(/\s+/g, " ");
 }
 
 /** Majuscules, tous les espaces retirés : « ab12 cd345 » devient « AB12CD345 ». */
 export function normaliserNumeroDocument(brut: string): string {
-  return brut.replace(/\s+/g, "").toUpperCase();
+  return brut.normalize("NFC").replace(/\s+/g, "").toUpperCase();
 }
 
 /**
