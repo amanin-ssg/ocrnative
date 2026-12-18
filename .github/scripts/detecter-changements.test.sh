@@ -31,6 +31,8 @@ cas "scripts de CI : tout"                "true true true"         .github/scrip
 cas ".gitattributes : tout"               "true true true"         .gitattributes
 cas ".nvmrc racine : tout"                "true true true"         .nvmrc
 cas "nom proche sans être un dossier"     "false false false"      frontend-notes.md backendlike.txt
+cas "table des règles de saisie"         "true true true"         docs/regles-saisie-identite.csv
+cas "autre document de docs/"            "false false false"      docs/autre.md
 cas "plusieurs zones"                     "true true true"         README.md backend/x frontend/y
 
 if [ "$ERREURS" -ne 0 ]; then

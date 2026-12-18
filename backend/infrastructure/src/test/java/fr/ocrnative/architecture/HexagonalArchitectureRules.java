@@ -22,10 +22,8 @@ final class HexagonalArchitectureRules {
         return classes()
                 .that().resideInAPackage(domain(basePackage))
                 .should().onlyDependOnClassesThat().resideInAnyPackage("java..", domain(basePackage))
-                .as("le domaine ne dépend que du JDK et de lui-même")
-                // TODO(#6) : retirer allowEmptyShould quand le domaine aura ses premières classes (Dossier).
-                // Tant qu'il est là, un domaine créé hors de fr.ocrnative.domain passerait sans rien vérifier.
-                .allowEmptyShould(true);
+                // Pas d'allowEmptyShould : un domaine vide veut dire qu'il a quitté fr.ocrnative.domain.
+                .as("le domaine ne dépend que du JDK et de lui-même");
     }
 
     static ArchRule applicationDoesNotDependOnInfrastructure(String basePackage) {
