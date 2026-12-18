@@ -10,6 +10,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,13 +21,14 @@ class HealthEndpointIT {
     private int port;
 
     @Test
-    void reports_the_application_and_its_database_as_up() throws IOException, InterruptedException {
+    void reports_the_application_as_up_without_exposing_its_components() throws IOException, InterruptedException {
         HttpResponse<String> response = get("/actuator/health");
 
         assertThat(response.statusCode()).isEqualTo(200);
         DocumentContext health = JsonPath.parse(response.body());
         assertThat(health.read("$.status", String.class)).isEqualTo("UP");
-        assertThat(health.read("$.components.db.status", String.class)).isEqualTo("UP");
+        // La santé est publique (via nginx) : on n'expose pas le détail des composants.
+        assertThat(health.read("$", Map.class)).containsOnlyKeys("status");
     }
 
     private HttpResponse<String> get(String path) throws IOException, InterruptedException {
