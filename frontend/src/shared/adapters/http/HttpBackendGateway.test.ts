@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { EtatService } from "../../backend/BackendGateway";
-import { verifierContratBackendGateway } from "../../backend/backendGatewayContract";
+import { verifierContratBackendGateway } from "../../../test/contrats/backendGatewayContract";
 import { HttpBackendGateway } from "./HttpBackendGateway";
 
 const BACKEND = "http://backend.test";

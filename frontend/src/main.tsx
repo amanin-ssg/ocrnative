@@ -1,9 +1,11 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { createRoutes } from "./routes";
 import { HttpBackendGateway } from "./shared/adapters/http/HttpBackendGateway";
 import { BackendGatewayProvider } from "./shared/backend/BackendGatewayContext";
+import { creerQueryClient } from "./shared/donnees/creerQueryClient";
 import { startDsfr } from "./shared/dsfr/startDsfr";
 
 // Racine de composition : seul fichier de l'application qui choisit un adaptateur.
@@ -18,8 +20,10 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <BackendGatewayProvider gateway={new HttpBackendGateway()}>
-      <RouterProvider router={router} />
-    </BackendGatewayProvider>
+    <QueryClientProvider client={creerQueryClient()}>
+      <BackendGatewayProvider gateway={new HttpBackendGateway()}>
+        <RouterProvider router={router} />
+      </BackendGatewayProvider>
+    </QueryClientProvider>
   </StrictMode>,
 );
