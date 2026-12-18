@@ -29,6 +29,14 @@ const AUTRES: Partial<Record<CodeErreur, string>> = {
   TROP_LONG: "100 caractères au maximum",
   FORMAT_NUMERO_DOCUMENT:
     "Le numéro du document comporte 9 lettres ou chiffres, par exemple AB12CD345",
+  DATE_MAL_FORMEE:
+    "La date doit comporter un jour, un mois et une année en chiffres, par exemple 14 07 1990",
+  DATE_INEXISTANTE: "Cette date n'existe pas",
+  DATE_NAISSANCE_FUTURE: "La date de naissance doit être dans le passé",
+  AGE_MAXIMAL_DEPASSE: "Vérifiez l'année de naissance",
+  DOCUMENT_EXPIRE:
+    "Votre carte est expirée : la date d'expiration doit être aujourd'hui ou plus tard",
+  EXPIRATION_AVANT_NAISSANCE: "La date d'expiration doit être après la date de naissance",
 };
 
 /**

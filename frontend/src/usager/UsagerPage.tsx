@@ -1,5 +1,6 @@
 import { Stepper } from "@codegouvfr/react-dsfr/Stepper";
 import { useId, useState } from "react";
+import { useHorloge } from "../shared/horloge/useHorloge";
 import { PageTitle } from "../shared/page/PageTitle";
 import { AideCarte } from "./saisie/AideCarte";
 import { FormulaireIdentite } from "./saisie/FormulaireIdentite";
@@ -18,6 +19,7 @@ export function UsagerPage() {
   const titreId = useId();
   // En mémoire seulement : ni localStorage ni sessionStorage (arbitrage du business owner).
   const [saisie, setSaisie] = useState<SaisieIdentite>(SAISIE_VIDE);
+  const horloge = useHorloge();
   // Validés à la soumission ; ensuite, les champs signalés à la dernière soumission sont
   // revalidés à chaque modification (l'erreur disparaît dès que le champ est corrigé).
   const [erreurs, setErreurs] = useState<ErreursSaisie>({});
@@ -26,7 +28,7 @@ export function UsagerPage() {
   const revalider = (nouvelle: SaisieIdentite, champs: readonly Champ[]) => {
     const revalidees: ErreursSaisie = {};
     for (const champ of champs) {
-      const code = validerChamp(nouvelle, champ);
+      const code = validerChamp(nouvelle, champ, horloge.aujourdhui());
       if (code !== undefined) revalidees[champ] = code;
     }
     return revalidees;
@@ -38,7 +40,7 @@ export function UsagerPage() {
   };
 
   const soumettre = () => {
-    const trouvees = validerSaisie(saisie);
+    const trouvees = validerSaisie(saisie, horloge.aujourdhui());
     setErreurs(trouvees);
     setChampsSignales(CHAMPS_DANS_L_ORDRE.filter((champ) => trouvees[champ] !== undefined));
   };

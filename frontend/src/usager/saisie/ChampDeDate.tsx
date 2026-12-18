@@ -1,5 +1,8 @@
 import { Input } from "@codegouvfr/react-dsfr/Input";
-import type { DateSaisie } from "./saisieIdentite";
+import type { ChampDate, DateSaisie } from "./saisieIdentite";
+import type { CodeErreur } from "./validation/codes";
+import { messageErreur } from "./validation/messages";
+import { partiesEnErreur } from "./validation/validationDate";
 
 type Partie = keyof DateSaisie;
 
@@ -16,50 +19,74 @@ const PARTIES: { partie: Partie; libelle: string; autocomplete: string; classe: 
 ];
 
 type ChampDeDateProps = {
-  id: string;
+  id: ChampDate;
   legende: string;
   aide: string;
   valeur: DateSaisie;
+  erreur: CodeErreur | undefined;
   onChange: (valeur: DateSaisie) => void;
   /** Préfixe d'autocomplete (« bday » pour la naissance), sinon aucun. */
   autocomplete?: string;
 };
 
-/** Date en trois champs (jour, mois, année) regroupés sous une légende (RGAA 11.5). */
+/**
+ * Date en trois champs (jour, mois, année) regroupés sous une légende (RGAA 11.5). L'erreur
+ * porte sur le groupe : message sous les champs, relié au fieldset ; seuls les champs fautifs
+ * sont marqués invalides.
+ */
 export function ChampDeDate({
   id,
   legende,
   aide,
   valeur,
+  erreur,
   onChange,
   autocomplete,
 }: ChampDeDateProps) {
   const aideId = `${id}-aide`;
+  const messageId = `${id}-message`;
+  const fautives = erreur === undefined ? [] : partiesEnErreur(valeur, erreur);
   return (
-    <fieldset className="fr-fieldset" aria-describedby={aideId}>
+    <fieldset
+      className={erreur === undefined ? "fr-fieldset" : "fr-fieldset fr-fieldset--error"}
+      aria-describedby={erreur === undefined ? aideId : `${aideId} ${messageId}`}
+    >
       <legend className="fr-fieldset__legend fr-fieldset__legend--regular">
         {legende}
         <span className="fr-hint-text" id={aideId}>
           {aide}
         </span>
       </legend>
-      {PARTIES.map(({ partie, libelle, autocomplete: suffixe, classe }) => (
-        <div key={partie} className={`fr-fieldset__element fr-fieldset__element--inline ${classe}`}>
-          <Input
-            label={libelle}
-            nativeInputProps={{
-              id: `${id}-${partie}`,
-              name: `${id}-${partie}`,
-              inputMode: "numeric",
-              autoComplete: autocomplete ? `${autocomplete}-${suffixe}` : "off",
-              value: valeur[partie],
-              onChange: (event) => {
-                onChange({ ...valeur, [partie]: event.target.value });
-              },
-            }}
-          />
-        </div>
-      ))}
+      {PARTIES.map(({ partie, libelle, autocomplete: suffixe, classe }) => {
+        const fautive = fautives.includes(partie);
+        return (
+          <div
+            key={partie}
+            className={`fr-fieldset__element fr-fieldset__element--inline ${classe}`}
+          >
+            <Input
+              label={libelle}
+              nativeInputProps={{
+                id: `${id}-${partie}`,
+                name: `${id}-${partie}`,
+                inputMode: "numeric",
+                autoComplete: autocomplete ? `${autocomplete}-${suffixe}` : "off",
+                value: valeur[partie],
+                "aria-invalid": fautive ? true : undefined,
+                className: fautive ? "fr-input--error" : undefined,
+                onChange: (event) => {
+                  onChange({ ...valeur, [partie]: event.target.value });
+                },
+              }}
+            />
+          </div>
+        );
+      })}
+      <div className="fr-messages-group" id={messageId} aria-live="polite">
+        {erreur !== undefined && (
+          <p className="fr-message fr-message--error">{messageErreur(id, erreur)}</p>
+        )}
+      </div>
     </fieldset>
   );
 }
