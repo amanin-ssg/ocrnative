@@ -1,4 +1,13 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
+import { Layout } from "./shared/layout/Layout";
+import { UsagerPage } from "./usager/UsagerPage";
 
-// À implémenter (US-3.1)
-export const routes: RouteObject[] = [{ path: "*", element: null }];
+export const routes: RouteObject[] = [
+  {
+    element: <Layout />,
+    children: [
+      { index: true, element: <Navigate to="/usager" replace /> },
+      { path: "usager", element: <UsagerPage /> },
+    ],
+  },
+];
