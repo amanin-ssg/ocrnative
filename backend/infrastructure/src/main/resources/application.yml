@@ -13,4 +13,8 @@ management:
         include: health
   endpoint:
     health:
-      show-components: always
+      # santé publique (via nginx) : seul le statut agrégé, qui inclut la base
+      show-components: never
+      # pas de sondes liveness/readiness pour le POC (pas de Kubernetes)
+      probes:
+        enabled: false
