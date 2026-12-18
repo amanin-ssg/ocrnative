@@ -18,7 +18,7 @@ Node 24 LTS (voir le `.nvmrc` à la racine du dépôt, `nvm use`) ou plus récen
 
 ## Intégration continue
 
-`.github/workflows/frontend.yml` tourne sur chaque PR qui touche `frontend/` : installation, types, lint, mise en forme, dépendances, tests puis build, une étape par contrôle pour que la CI nomme celui qui échoue. `eslint.config.js` importe `eslint.architecture.config.js` : une seule source pour les règles d'architecture.
+Le job `frontend` de `.github/workflows/ci.yml` tourne sur chaque PR qui touche `frontend/` : installation, types, lint, mise en forme, dépendances, tests puis build, une étape par contrôle pour que la CI nomme celui qui échoue. `eslint.config.js` importe `eslint.architecture.config.js` : une seule source pour les règles d'architecture.
 
 ## Image Docker (nginx)
 

@@ -6,7 +6,7 @@
 #   4. le processus ne tourne pas en root.
 # Usage : backend/docker/verifier-image.sh   (depuis n'importe où ; Docker requis)
 #   CONSTRUIRE=non IMAGE=<tag> backend/docker/verifier-image.sh : vérifie une image déjà construite
-# Lancé en CI (backend.yml) ; remplacé par l'e2e docker-compose en US-4.5.
+# Lancé en CI par le job e2e de ci.yml, sur l'image construite par docker compose.
 set -eu
 
 IMAGE=${IMAGE:-ocrnative-backend:verification}

@@ -51,3 +51,17 @@ cd e2e && npm ci && npx playwright install chromium && npm test
 ```
 
 Voir [`e2e/README.md`](e2e/README.md). Node 24 (`.nvmrc` à la racine, partagé par `frontend/` et `e2e/`).
+
+## Intégration continue
+
+Un seul workflow, [`.github/workflows/ci.yml`](.github/workflows/ci.yml), et un seul check à exiger avant la fusion : **`ci-ok`**.
+
+| Job | Lancé quand la PR touche |
+| --- | --- |
+| `changements` | toujours : liste les fichiers modifiés depuis la base de la PR ([`detecter-changements.sh`](.github/scripts/detecter-changements.sh), testé par son `.test.sh`) |
+| `backend` | `backend/`, `docker-compose.yml` (image PostgreSQL des tests) |
+| `frontend` | `frontend/` |
+| `e2e` | `backend/`, `frontend/`, `e2e/`, un fichier compose : images construites et vérifiées, démo lancée, Playwright, puis backend arrêté (#35) ; traces en artefact si échec |
+| `ci-ok` | toujours : échoue si un job lancé a échoué ou a été annulé ; un job sauté est accepté |
+
+La CI elle-même (`.github/`), `.gitattributes` et `.nvmrc` lancent tout, comme chaque push sur `main`.
