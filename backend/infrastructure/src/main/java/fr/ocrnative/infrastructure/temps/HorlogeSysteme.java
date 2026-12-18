@@ -4,11 +4,15 @@ import fr.ocrnative.domain.Horloge;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 /**
  * Adaptateur du port {@link Horloge} sur l'horloge système.
+ * La date du jour est celle de Paris, quel que soit le fuseau du serveur (souvent UTC en conteneur).
  */
 public class HorlogeSysteme implements Horloge {
+
+    static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
     private final Clock horloge;
 
@@ -18,6 +22,6 @@ public class HorlogeSysteme implements Horloge {
 
     @Override
     public LocalDate aujourdhui() {
-        throw new UnsupportedOperationException("à implémenter");
+        return LocalDate.ofInstant(horloge.instant(), PARIS);
     }
 }
