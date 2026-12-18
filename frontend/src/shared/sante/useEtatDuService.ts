@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useBackendGateway } from "../backend/BackendGatewayContext";
+import { useBackendGateway } from "../backend/useBackendGateway";
 
 /** Intervalle de rafraîchissement de l'état du service. */
 export const RAFRAICHISSEMENT_SANTE_MS = 30_000;

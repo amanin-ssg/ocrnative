@@ -2,7 +2,8 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { BackendGatewayEnMemoire } from "../adapters/memoire/BackendGatewayEnMemoire";
-import { BackendGatewayProvider, useBackendGateway } from "./BackendGatewayContext";
+import { BackendGatewayProvider } from "./BackendGatewayProvider";
+import { useBackendGateway } from "./useBackendGateway";
 
 describe("Injection du port par contexte React", () => {
   it("fournit la passerelle donnée au Provider", () => {
@@ -17,7 +18,7 @@ describe("Injection du port par contexte React", () => {
   });
 
   it("échoue clairement si aucun Provider n'est posé", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     expect(() => renderHook(() => useBackendGateway())).toThrow(
       "useBackendGateway doit être utilisé sous un BackendGatewayProvider",

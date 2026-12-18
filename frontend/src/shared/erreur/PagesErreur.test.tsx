@@ -43,8 +43,8 @@ describe("Erreur inattendue (relecture PR 22)", () => {
 
   beforeEach(() => {
     // React Router journalise l'erreur capturée : attendu ici, on n'encombre pas la sortie.
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
   });
 
   afterEach(() => {

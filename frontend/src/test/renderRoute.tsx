@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { createRoutes, type RoutesOptions } from "../routes";
 import { BackendGatewayEnMemoire } from "../shared/adapters/memoire/BackendGatewayEnMemoire";
 import type { BackendGateway } from "../shared/backend/BackendGateway";
-import { BackendGatewayProvider } from "../shared/backend/BackendGatewayContext";
+import { BackendGatewayProvider } from "../shared/backend/BackendGatewayProvider";
 import { creerQueryClientDeTest } from "./creerQueryClientDeTest";
 
 type RenderRouteOptions = RoutesOptions & {

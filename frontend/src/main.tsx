@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { createRoutes } from "./routes";
 import { HttpBackendGateway } from "./shared/adapters/http/HttpBackendGateway";
-import { BackendGatewayProvider } from "./shared/backend/BackendGatewayContext";
+import { BackendGatewayProvider } from "./shared/backend/BackendGatewayProvider";
 import { creerQueryClient } from "./shared/donnees/creerQueryClient";
 import { startDsfr } from "./shared/dsfr/startDsfr";
 

@@ -17,7 +17,10 @@ export default defineConfig(
     plugins: { "@typescript-eslint": tseslint.plugin },
     linterOptions: { reportUnusedDisableDirectives: "off" },
     rules: {
-      "no-restricted-globals": ["error", ...APPELS_RESEAU.map((name) => ({ name, message: MESSAGE }))],
+      "no-restricted-globals": [
+        "error",
+        ...APPELS_RESEAU.map((name) => ({ name, message: MESSAGE })),
+      ],
       "no-restricted-properties": [
         "error",
         ...["window", "globalThis", "self"].flatMap((object) =>

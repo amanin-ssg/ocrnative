@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig(({ mode }) => {
   // Adresse du backend Spring Boot en développement (surchargée par BACKEND_URL).
-  const backend = loadEnv(mode, process.cwd(), "").BACKEND_URL ?? "http://localhost:8080";
+  const { BACKEND_URL: backend = "http://localhost:8080" } = loadEnv(mode, process.cwd(), "");
 
   return {
     plugins: [react()],
