@@ -1,0 +1,30 @@
+{
+  "name": "ocrnative-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Tests de bout en bout de la démo docker-compose (US-4.4)",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "playwright test --grep-invert @backend-arrete",
+    "test:backend-arrete": "playwright test --grep @backend-arrete",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-playwright": "2.12.3",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0"
+  }
+}
