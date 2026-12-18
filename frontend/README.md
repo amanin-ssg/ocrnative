@@ -4,7 +4,7 @@ React + Vite + TypeScript (strict), design système de l'État (DSFR) via [`@cod
 
 ## Prérequis
 
-Node 24 LTS (voir `.nvmrc`, `nvm use`) ou plus récent : `engines` impose `>=24` et `engine-strict` refuse les versions antérieures.
+Node 24 LTS (voir le `.nvmrc` à la racine du dépôt, `nvm use`) ou plus récent : `engines` impose `>=24` et `engine-strict` refuse les versions antérieures.
 
 ## Commandes
 
