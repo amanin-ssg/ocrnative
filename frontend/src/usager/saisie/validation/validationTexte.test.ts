@@ -8,6 +8,7 @@ describe("Normalisation (US-5.2)", () => {
     ["Le   Gall", "Le Gall"],
     ["\tMarie,  Louise ", "Marie, Louise"],
     ["   ", ""],
+    ["He\u0301loi\u0308se", "Héloïse"],
   ])("normalise « %s » en « %s »", (brut, attendu) => {
     expect(normaliserTexte(brut)).toBe(attendu);
   });
@@ -30,6 +31,11 @@ describe("Règles des champs texte (US-5.2)", () => {
     ["nomDeNaissance", "D’Artagnan", undefined],
     ["nomDeNaissance", "Le Gall", undefined],
     ["nomDeNaissance", "Héloïse", undefined],
+    ["nomDeNaissance", "He\u0301loi\u0308se", undefined],
+    ["nomDeNaissance", "-", "CARACTERES_INTERDITS"],
+    ["nomDeNaissance", "' -", "CARACTERES_INTERDITS"],
+    ["prenoms", ",", "CARACTERES_INTERDITS"],
+    ["lieuDeNaissance", "(69)", "CARACTERES_INTERDITS"],
     ["nomDeNaissance", "Dupont2", "CARACTERES_INTERDITS"],
     ["nomDeNaissance", "Dupont@", "CARACTERES_INTERDITS"],
     ["nomDeNaissance", "Marie, Louise", "CARACTERES_INTERDITS"],
