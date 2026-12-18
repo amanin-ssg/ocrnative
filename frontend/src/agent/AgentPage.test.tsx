@@ -22,7 +22,7 @@ describe("Espace agent (US-3.2)", () => {
   it("mène de /usager à /agent par le lien « Espace agent » de l'en-tête", async () => {
     const user = userEvent.setup();
     const { router } = renderRoute("/usager");
-    await screen.findByRole("heading", { level: 1, name: "Déposer ma pièce d'identité" });
+    await screen.findByRole("heading", { level: 1, name: "Vos informations d'identité" });
 
     const navigation = within(screen.getByRole("banner")).getByRole("navigation", {
       name: "Menu principal",

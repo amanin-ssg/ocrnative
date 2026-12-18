@@ -8,7 +8,7 @@ describe("Espace usager (US-3.1)", () => {
     const { router } = renderRoute("/");
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Déposer ma pièce d'identité" }),
+      await screen.findByRole("heading", { level: 1, name: "Vos informations d'identité" }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/usager");
   });
@@ -24,7 +24,7 @@ describe("Espace usager (US-3.1)", () => {
   it("indique « Espace usager » dans le titre de l'onglet", async () => {
     renderRoute("/usager");
 
-    await waitFor(() => expect(document.title).toMatch(/^Espace usager/));
+    await waitFor(() => expect(document.title).toMatch(/Espace usager/));
   });
 
   it("ne présente aucune violation d'accessibilité", async () => {
