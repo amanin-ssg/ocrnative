@@ -14,7 +14,7 @@ test.describe("Fumée : la démo répond de bout en bout", () => {
   test("rechargement direct de l'espace agent", async ({ page }) => {
     await page.goto("/agent");
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dossiers à vérifier");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dossiers à vérifier (cassé exprès)");
   });
 
   test("page inconnue", async ({ page }) => {
