@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+# copié par `react-dsfr copy-dsfr-to-public` à l'installation
+public/dsfr/
