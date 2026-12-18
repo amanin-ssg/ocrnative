@@ -65,3 +65,5 @@ Un seul workflow, [`.github/workflows/ci.yml`](.github/workflows/ci.yml), et un 
 | `ci-ok` | toujours : échoue si un job lancé a échoué ou a été annulé ; un job sauté est accepté |
 
 La CI elle-même (`.github/`), `.gitattributes` et `.nvmrc` lancent tout, comme chaque push sur `main` et chaque lancement manuel (`workflow_dispatch`, onglet Actions).
+
+<!-- Recette US-4.5 : PR de test, à fermer sans fusion. -->
