@@ -13,6 +13,7 @@ function SchemaCarte() {
     { n: 4, x: 206, y: 108 },
     { n: 6, x: 118, y: 154 },
   ];
+  // Couleurs DSFR en variables : le schéma suit le thème clair ou sombre.
   return (
     <svg
       data-schema-carte
@@ -28,12 +29,12 @@ function SchemaCarte() {
         width="290"
         height="182"
         rx="12"
-        fill="#f5f5fe"
-        stroke="#3a3a3a"
+        fill="var(--background-alt-blue-france)"
+        stroke="var(--border-plain-grey)"
         strokeWidth="2"
       />
-      <rect x="16" y="40" width="72" height="92" rx="4" fill="#dddddd" />
-      <g fill="#929292">
+      <rect x="16" y="40" width="72" height="92" rx="4" fill="var(--background-contrast-grey)" />
+      <g fill="var(--border-default-grey)">
         <rect x="104" y="16" width="120" height="10" rx="2" />
         <rect x="104" y="44" width="90" height="8" rx="2" />
         <rect x="104" y="64" width="130" height="8" rx="2" />
@@ -42,11 +43,17 @@ function SchemaCarte() {
         <rect x="104" y="104" width="90" height="8" rx="2" />
         <rect x="16" y="150" width="90" height="8" rx="2" />
       </g>
-      <g fontSize="12" fontWeight="700" fontFamily="Arial, sans-serif">
+      <g fontSize="12" fontWeight="700">
         {reperes.map(({ n, x, y }) => (
           <g key={n}>
-            <circle cx={x} cy={y} r="10" fill="#000091" />
-            <text x={x - 4} y={y + 4} fill="#ffffff">
+            <circle cx={x} cy={y} r="10" fill="var(--background-action-high-blue-france)" />
+            <text
+              x={x}
+              y={y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill="var(--text-inverted-blue-france)"
+            >
               {n}
             </text>
           </g>
@@ -68,9 +75,7 @@ function ContenuAide() {
         <li>Numéro du document, en haut à droite</li>
         <li>Date d'expiration</li>
       </ol>
-      <p className="fr-text--xs fr-mb-0">
-        Schéma indicatif, à caler sur un spécimen officiel de la carte.
-      </p>
+      <p className="fr-text--xs fr-mb-0">Schéma simplifié du recto de la carte.</p>
     </>
   );
 }

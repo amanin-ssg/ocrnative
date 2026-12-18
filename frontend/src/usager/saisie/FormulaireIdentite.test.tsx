@@ -190,8 +190,8 @@ describe("Formulaire guidé de saisie d'identité (US-5.1)", () => {
 
       expect(bouton).toHaveAttribute("aria-expanded", "true");
       const contenu = document.getElementById(bouton.getAttribute("aria-controls") ?? "");
-      expect(contenu).not.toBeNull();
-      expect(within(contenu as HTMLElement).getAllByRole("listitem")).toHaveLength(6);
+      if (contenu === null) throw new Error("contenu de l'accordéon introuvable");
+      expect(within(contenu).getAllByRole("listitem")).toHaveLength(6);
     });
   });
 
