@@ -1,0 +1,200 @@
+name: CI
+
+# Un seul check à exiger avant la fusion : « ci-ok » (US-4.5).
+# Les jobs backend, frontend et e2e ne tournent que si leur zone a changé ;
+# ci-ok tourne toujours et échoue si un job lancé a échoué ou a été annulé.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Relance complète à la main, sur n'importe quelle branche (onglet Actions).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changements:
+    name: changements
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.detection.outputs.backend }}
+      frontend: ${{ steps.detection.outputs.frontend }}
+      e2e: ${{ steps.detection.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Tests de la détection
+        run: .github/scripts/detecter-changements.test.sh
+
+      # PR : fichiers modifiés depuis la base de la PR. Push sur main ou lancement manuel : tout est lancé.
+      - name: Détection
+        id: detection
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            git diff --name-only "$BASE...HEAD" | tee /dev/stderr \
+              | .github/scripts/detecter-changements.sh >> "$GITHUB_OUTPUT"
+          else
+            printf 'backend=true\nfrontend=true\ne2e=true\n' >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  backend:
+    name: backend (mvn verify)
+    needs: changements
+    if: needs.changements.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: backend/**/pom.xml
+
+      # Tests unitaires (Surefire) puis tests d'intégration Testcontainers (Failsafe)
+      - run: ./mvnw -B -ntp verify
+
+  frontend:
+    name: frontend (types, lint, dépendances, tests, build)
+    needs: changements
+    if: needs.changements.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Une étape par contrôle : la CI nomme celui qui échoue.
+      - name: Installation
+        run: npm ci
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Mise en forme
+        run: npm run format:check
+
+      - name: Dépendances
+        run: npm run lint:deps
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  e2e:
+    name: e2e (images, démo docker-compose, Playwright)
+    needs: changements
+    if: needs.changements.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Qualité du paquet e2e
+        working-directory: e2e
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm run format:check
+
+      - name: Fichiers compose valides
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f compose.debug.yml config --quiet
+
+      # Images construites une seule fois, puis vérifiées seules avant la démo complète.
+      - name: Construction des images
+        run: docker compose build
+
+      - name: Vérification de l'image backend
+        run: CONSTRUIRE=non IMAGE=ocrnative-backend backend/docker/verifier-image.sh
+
+      - name: Vérification de l'image front
+        run: CONSTRUIRE=non IMAGE=ocrnative-frontend frontend/docker/verifier-image.sh
+
+      - name: Démarrage de la démo
+        run: docker compose up --wait --wait-timeout 300
+
+      - name: Navigateur Chromium
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests de bout en bout
+        working-directory: e2e
+        run: npm test
+
+      # Critère de #35 : backend arrêté, l'indisponibilité est signalée en moins de 5 s.
+      - name: Backend arrêté
+        working-directory: e2e
+        run: |
+          docker compose -f ../docker-compose.yml stop backend
+          npm run test:backend-arrete
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs
+
+      - name: Traces Playwright en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: traces-playwright
+          path: |
+            e2e/test-results/
+            e2e/playwright-report/
+          retention-days: 7
+
+      - name: Arrêt
+        if: always()
+        run: docker compose down -v
+
+  ci-ok:
+    name: ci-ok
+    needs: [changements, backend, frontend, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      # Un job sauté (zone non modifiée) est accepté ; un échec ou une annulation, non.
+      - name: Résultat des jobs
+        env:
+          RESULTATS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Résultats : $RESULTATS"
+          for resultat in $RESULTATS; do
+            case "$resultat" in
+              success | skipped) ;;
+              *) echo "Un job a échoué ou a été annulé ($resultat)." >&2; exit 1 ;;
+            esac
+          done

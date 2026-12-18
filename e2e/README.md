@@ -33,7 +33,7 @@ Si la démo ne répond pas, les tests s'arrêtent tout de suite avec un message 
 | Fichier                        | Vérifie                                                                                                                                                     |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tests/fumee.spec.ts`          | `/` mène à `/usager` avec « Service disponible » (front, back et base répondent) ; rechargement direct de `/agent` ; page inconnue ; `/actuator/env` en 404 |
-| `tests/accessibilite.spec.ts`  | aucune violation axe sur `/usager`, contrastes réels du DSFR compris (ce que jsdom ne peut pas vérifier)                                                    |
+| `tests/accessibilite.spec.ts`  | aucune violation axe sur `/usager`, `/agent` et la page 404, contrastes réels du DSFR compris (ce que jsdom ne peut pas vérifier)                           |
 | `tests/backend-arrete.spec.ts` | tag `@backend-arrete`, exclu de `npm test`                                                                                                                  |
 
 Les parcours métier viendront avec #6 et #12.
