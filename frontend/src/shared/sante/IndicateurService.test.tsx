@@ -50,6 +50,9 @@ describe("Indicateur de disponibilité du service (US-3.5)", () => {
     const gateway: BackendGateway = { etatDuService: () => Promise.resolve(etat) };
     renderRoute("/usager", { gateway });
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+    // Zone annoncée persistante : NVDA et VoiceOver n'annoncent pas toujours
+    // une région status insérée avec son contenu déjà présent.
+    const zoneStatus = screen.getByRole("status");
 
     etat = "disponible";
     await act(() => vi.advanceTimersByTimeAsync(29_000));
@@ -58,6 +61,8 @@ describe("Indicateur de disponibilité du service (US-3.5)", () => {
     await act(() => vi.advanceTimersByTimeAsync(1_000));
     expect(await screen.findByText("Service disponible")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBe(zoneStatus);
+    expect(zoneStatus).toHaveTextContent("Service disponible");
   });
 
   it.each<EtatService>(["disponible", "indisponible"])(
