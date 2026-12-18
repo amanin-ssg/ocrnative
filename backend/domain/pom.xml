@@ -13,4 +13,19 @@
     <artifactId>domain</artifactId>
     <name>ocrnative-domain</name>
     <description>Modèle métier en Java pur : aucune dépendance de production</description>
+
+    <build>
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
+            <!-- Table unique des règles de saisie, partagée avec le front (US-5.5) -->
+            <testResource>
+                <directory>../../docs</directory>
+                <includes>
+                    <include>regles-saisie-identite.csv</include>
+                </includes>
+            </testResource>
+        </testResources>
+    </build>
 </project>
