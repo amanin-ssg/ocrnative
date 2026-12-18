@@ -1,0 +1,66 @@
+# Configuration nginx du front (US-4.2), rendue au démarrage par l'image nginx-unprivileged :
+# ${BACKEND_ORIGIN} est remplacé par envsubst (défaut : http://backend:8080, voir Dockerfile).
+# nginx est la seule porte d'entrée de la démo, comme le proxy Vite en développement.
+
+# Cache selon la ressource. Une seule directive add_header au niveau du serveur :
+# un add_header dans une location annulerait les en-têtes du serveur.
+map $uri $cache_control {
+    ~^/assets/          "public, max-age=31536000, immutable"; # noms hachés par Vite
+    ~^/dsfr/            "public, max-age=604800";              # versionnés par ?v=, polices non hachées
+    ~^/(api|actuator)/  "";                                    # laissé au backend
+    default             "no-cache";                            # index.html : toujours revalidé
+}
+
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    # Écoconception (RGESN) : textes compressés.
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript image/svg+xml application/json application/manifest+json;
+
+    add_header Cache-Control $cache_control always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    add_header X-Frame-Options DENY always;
+    # CSP à étudier (voir README) : react-dsfr injecte un script de thème.
+
+    # Taille maximale des envois : fixée avec la règle métier du dépôt de pièce (#6).
+    # client_max_body_size ...;
+
+    location /api/ {
+        proxy_pass ${BACKEND_ORIGIN};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Seule la santé agrégée est publique ; le reste d'Actuator n'est pas exposé.
+    location = /actuator/health {
+        proxy_pass ${BACKEND_ORIGIN};
+        proxy_set_header Host $host;
+    }
+    location = /actuator {
+        return 404;
+    }
+    location /actuator/ {
+        return 404;
+    }
+
+    # Ressources statiques : un fichier absent est une 404, jamais index.html mis en cache long.
+    location /assets/ {
+        try_files $uri =404;
+    }
+    location /dsfr/ {
+        try_files $uri =404;
+    }
+
+    # Repli SPA : toute autre adresse sert l'application, qui affiche sa propre page 404.
+    location / {
+        try_files $uri /index.html;
+    }
+}
