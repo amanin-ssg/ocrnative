@@ -2,6 +2,7 @@ import { Footer } from "@codegouvfr/react-dsfr/Footer";
 import { Header } from "@codegouvfr/react-dsfr/Header";
 import { SkipLinks } from "@codegouvfr/react-dsfr/SkipLinks";
 import { Outlet, useMatch } from "react-router";
+import { IndicateurService } from "../sante/IndicateurService";
 
 const brandTop = (
   <>
@@ -39,6 +40,11 @@ export function Layout() {
           { text: "Espace agent", linkProps: { to: "/agent" }, isActive: agentActif },
         ]}
       />
+      {/* Sous l'en-tête plutôt que dans ses accès rapides, que le DSFR rend deux fois
+          (bureau et menu mobile) : une seule zone annoncée aux lecteurs d'écran. */}
+      <div className="fr-container fr-pt-2w">
+        <IndicateurService />
+      </div>
       <main id={CONTENU} className="fr-container fr-py-6w" tabIndex={-1}>
         <Outlet />
       </main>
