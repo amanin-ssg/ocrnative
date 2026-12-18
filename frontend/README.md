@@ -20,6 +20,22 @@ Node 24 LTS (voir `.nvmrc`, `nvm use`) ou plus récent : `engines` impose `>=24`
 
 `.github/workflows/frontend.yml` tourne sur chaque PR qui touche `frontend/` : installation, types, lint, mise en forme, dépendances, tests puis build, une étape par contrôle pour que la CI nomme celui qui échoue. `eslint.config.js` importe `eslint.architecture.config.js` : une seule source pour les règles d'architecture.
 
+## Image Docker (nginx)
+
+`frontend/Dockerfile` construit l'application sur Node 24, puis la sert avec `nginx-unprivileged` (non root, port 8080).
+La configuration `nginx/default.conf.template` est rendue au démarrage : `BACKEND_ORIGIN` (défaut `http://backend:8080`).
+
+- **repli SPA** : toute adresse inconnue sert `index.html`, et l'application affiche sa page 404 (« soft 404 », code 200, assumé pour le POC) ;
+- **proxy** : `/api/` et **uniquement** `/actuator/health` vers le backend ; le reste de `/actuator` répond 404 ;
+- **cache** : `index.html` en `no-cache`, `/assets/` (noms hachés) en `immutable` 1 an, `/dsfr/` 7 jours ; un fichier statique absent répond 404 ;
+- **en-têtes** : `nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`, version de nginx masquée ; gzip ;
+- **CSP à étudier** : non posée pour le POC, react-dsfr injectant un script de thème ;
+- `client_max_body_size` sera fixé avec la règle métier du dépôt (#6).
+
+```bash
+frontend/docker/verifier-image.sh   # image lancée seule, backend injoignable : /api et /actuator/health en 502
+```
+
 ## Ressources DSFR et `index.html`
 
 - `public/dsfr/` est copié à chaque installation (`postinstall`) et n'est pas versionné ; `public/` est gardé dans git par `.gitkeep`, sans quoi la copie échoue sur un clone propre.

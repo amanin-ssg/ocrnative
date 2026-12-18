@@ -55,3 +55,13 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  image:
+    name: image Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Build (nginx -t inclus), puis repli SPA, surface Actuator, cache, en-têtes,
+      # gzip et non root, sur l'image lancée seule. Remplacé par l'e2e en US-4.5.
+      - run: frontend/docker/verifier-image.sh
