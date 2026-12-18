@@ -12,6 +12,7 @@ import static fr.ocrnative.domain.identite.CodeErreur.DOCUMENT_EXPIRE;
 import static fr.ocrnative.domain.identite.CodeErreur.FORMAT_NUMERO_DOCUMENT;
 import static fr.ocrnative.domain.identite.CodeErreur.OBLIGATOIRE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class IdentiteDeclareeTest {
 
@@ -96,6 +97,32 @@ class IdentiteDeclareeTest {
                 new ErreurDeSaisie(Champ.LIEU_DE_NAISSANCE, OBLIGATOIRE),
                 new ErreurDeSaisie(NUMERO_DOCUMENT, OBLIGATOIRE),
                 new ErreurDeSaisie(DATE_EXPIRATION, OBLIGATOIRE));
+    }
+
+    @Test
+    void un_nom_saisi_en_accents_combinants_est_normalise_en_nfc() {
+        SaisieIdentite saisie = saisieConforme();
+        String heloiseNfd = "He\u0301loi\u0308se";
+        SaisieIdentite enNfd = new SaisieIdentite(heloiseNfd, saisie.nomDUsage(), saisie.prenoms(),
+                saisie.dateDeNaissance(), saisie.lieuDeNaissance(), saisie.numeroDocument(), saisie.dateExpiration());
+
+        NomDeNaissance nom = valide(enNfd).nomDeNaissance();
+
+        assertThat(nom.brute()).isEqualTo(heloiseNfd);
+        assertThat(nom.valeur()).isEqualTo("H\u00e9lo\u00efse");
+    }
+
+    @Test
+    void une_identite_ne_peut_pas_etre_assemblee_avec_une_expiration_avant_la_naissance() {
+        IdentiteDeclaree identite = valide(saisieConforme());
+        Horloge en2040 = () -> LocalDate.of(2040, 1, 1);
+        ResultatValidation autreValidation = IdentiteDeclaree.valider(new SaisieIdentite("Dupont", null, "Marie",
+                new SaisieDate("01", "01", "2035"), "Lyon (69)", "AB12CD345", new SaisieDate("01", "01", "2050")), en2040);
+        DateDeNaissance neeEn2035 = ((ResultatValidation.Valide) autreValidation).identite().dateDeNaissance();
+
+        assertThatThrownBy(() -> new IdentiteDeclaree(identite.nomDeNaissance(), identite.nomDUsage(), identite.prenoms(),
+                neeEn2035, identite.lieuDeNaissance(), identite.numeroDocument(), identite.dateExpiration()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private static IdentiteDeclaree valide(SaisieIdentite saisie) {
