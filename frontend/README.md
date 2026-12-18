@@ -31,7 +31,7 @@ Node 24 LTS (voir `.nvmrc`, `nvm use`) ou plus récent : `engines` impose `>=24`
 ## Ports et adaptateurs
 
 - **Port** `src/shared/backend/BackendGateway.ts` : seule porte vers le backend, injectée par `BackendGatewayProvider` et lue par `useBackendGateway()`.
-- **Adaptateurs** `src/shared/adapters/` : `http/` (`fetch`, seul endroit autorisé) et `memoire/` (faux pour les tests). Les deux passent la même suite de contrat (`backendGatewayContract.ts`).
+- **Adaptateurs** `src/shared/adapters/` : `http/` (`fetch`, seul endroit autorisé) et `memoire/` (faux pour les tests). Les deux passent la même suite de contrat (`src/test/contrats/backendGatewayContract.ts`).
 - **Racine de composition** `src/main.tsx` : seul fichier de l'application qui choisit un adaptateur.
 
 Règles vérifiées par `npm run lint:deps` :

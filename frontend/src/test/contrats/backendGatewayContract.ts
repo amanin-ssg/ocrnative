@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BackendGateway, EtatService } from "./BackendGateway";
+import type { BackendGateway, EtatService } from "../../shared/backend/BackendGateway";
 
 /**
  * Suite de tests du port, jouée par chaque implémentation (faux en mémoire,
