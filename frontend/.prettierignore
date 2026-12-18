@@ -1,0 +1,6 @@
+dist
+coverage
+public/dsfr
+package-lock.json
+# réécrit en partie par les scripts DSFR (postinstall, predev, prebuild)
+index.html

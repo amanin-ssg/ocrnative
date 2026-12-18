@@ -5,7 +5,9 @@ import { BackendGatewayEnMemoire } from "../adapters/memoire/BackendGatewayEnMem
 import type { BackendGateway, EtatService } from "../backend/BackendGateway";
 import { renderRoute } from "../../test/renderRoute";
 
-const enAttente: BackendGateway = { etatDuService: () => new Promise<EtatService>(() => {}) };
+const enAttente: BackendGateway = {
+  etatDuService: () => new Promise<EtatService>(() => undefined),
+};
 
 describe("Indicateur de disponibilité du service (US-3.5)", () => {
   afterEach(() => {

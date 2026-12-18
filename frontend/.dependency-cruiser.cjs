@@ -36,7 +36,12 @@ module.exports = {
       severity: "error",
       from: {
         path: "(^|/)src/",
-        pathNot: ["(^|/)src/main\\.tsx$", "(^|/)src/test/", "\\.test\\.tsx?$", "(^|/)src/shared/adapters/"],
+        pathNot: [
+          "(^|/)src/main\\.tsx$",
+          "(^|/)src/test/",
+          "\\.test\\.tsx?$",
+          "(^|/)src/shared/adapters/",
+        ],
       },
       to: { path: "(^|/)src/shared/adapters/" },
     },

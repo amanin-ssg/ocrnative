@@ -8,13 +8,17 @@ Node 24 LTS (voir `.nvmrc`, `nvm use`) ou plus récent : `engines` impose `>=24`
 
 ## Commandes
 
-| Commande | Rôle |
-| --- | --- |
-| `npm ci` | installe les dépendances et copie les ressources DSFR dans `public/dsfr` |
-| `npm run dev` | serveur de développement ; `/api` et `/actuator` sont transmis au backend (`BACKEND_URL`, par défaut `http://localhost:8080`) |
-| `npm test` | tests Vitest : projet `interface` (jsdom, Testing Library, vitest-axe, MSW) et projet `architecture` (règles ci-dessous) |
-| `npm run lint:deps` | règles d'architecture : dependency-cruiser puis ESLint (`eslint.architecture.config.js`) |
-| `npm run build` | contrôle de types puis build de production |
+| Commande            | Rôle                                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `npm ci`            | installe les dépendances et copie les ressources DSFR dans `public/dsfr`                                                      |
+| `npm run dev`       | serveur de développement ; `/api` et `/actuator` sont transmis au backend (`BACKEND_URL`, par défaut `http://localhost:8080`) |
+| `npm test`          | tests Vitest : projet `interface` (jsdom, Testing Library, vitest-axe, MSW) et projet `architecture` (règles ci-dessous)      |
+| `npm run lint:deps` | règles d'architecture : dependency-cruiser puis ESLint (`eslint.architecture.config.js`)                                      |
+| `npm run build`     | contrôle de types puis build de production                                                                                    |
+
+## Intégration continue
+
+`.github/workflows/frontend.yml` tourne sur chaque PR qui touche `frontend/` : installation, types, lint, mise en forme, dépendances, tests puis build, une étape par contrôle pour que la CI nomme celui qui échoue. `eslint.config.js` importe `eslint.architecture.config.js` : une seule source pour les règles d'architecture.
 
 ## Ressources DSFR et `index.html`
 
@@ -36,13 +40,13 @@ Node 24 LTS (voir `.nvmrc`, `nvm use`) ou plus récent : `engines` impose `>=24`
 
 Règles vérifiées par `npm run lint:deps` :
 
-| Règle | Outil |
-| --- | --- |
-| pas de `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` hors de `src/shared/adapters/http` | ESLint |
-| `usager` et `agent` indépendants l'un de l'autre | dependency-cruiser |
-| `shared` ne dépend d'aucun espace | dependency-cruiser |
-| les composants n'importent pas d'adaptateur (sauf `main.tsx` et les tests) | dependency-cruiser |
-| pas de dépendance circulaire | dependency-cruiser |
+| Règle                                                                                           | Outil              |
+| ----------------------------------------------------------------------------------------------- | ------------------ |
+| pas de `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` hors de `src/shared/adapters/http` | ESLint             |
+| `usager` et `agent` indépendants l'un de l'autre                                                | dependency-cruiser |
+| `shared` ne dépend d'aucun espace                                                               | dependency-cruiser |
+| les composants n'importent pas d'adaptateur (sauf `main.tsx` et les tests)                      | dependency-cruiser |
+| pas de dépendance circulaire                                                                    | dependency-cruiser |
 
 `architecture/architecture.test.ts` vérifie que chaque règle passe sur `src` et échoue, en nommant le fichier, sur les fixtures fautives de `architecture/fixtures`.
 
