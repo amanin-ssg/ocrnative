@@ -64,4 +64,4 @@ Un seul workflow, [`.github/workflows/ci.yml`](.github/workflows/ci.yml), et un 
 | `e2e` | `backend/`, `frontend/`, `e2e/`, un fichier compose : images construites et vérifiées, démo lancée, Playwright, puis backend arrêté (#35) ; traces en artefact si échec |
 | `ci-ok` | toujours : échoue si un job lancé a échoué ou a été annulé ; un job sauté est accepté |
 
-La CI elle-même (`.github/`), `.gitattributes` et `.nvmrc` lancent tout, comme chaque push sur `main`.
+La CI elle-même (`.github/`), `.gitattributes` et `.nvmrc` lancent tout, comme chaque push sur `main` et chaque lancement manuel (`workflow_dispatch`, onglet Actions).

@@ -7,6 +7,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Relance complète à la main, sur n'importe quelle branche (onglet Actions).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,7 +33,7 @@ jobs:
       - name: Tests de la détection
         run: .github/scripts/detecter-changements.test.sh
 
-      # PR : fichiers modifiés depuis la base de la PR. Push sur main : tout est lancé.
+      # PR : fichiers modifiés depuis la base de la PR. Push sur main ou lancement manuel : tout est lancé.
       - name: Détection
         id: detection
         env:
