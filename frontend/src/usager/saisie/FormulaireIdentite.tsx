@@ -3,28 +3,44 @@ import { Input } from "@codegouvfr/react-dsfr/Input";
 import type { InputHTMLAttributes, SyntheticEvent } from "react";
 import { ChampDeDate } from "./ChampDeDate";
 import type { ChampTexte, SaisieIdentite } from "./saisieIdentite";
+import type { CodeErreur } from "./validation/codes";
+import { messageErreur } from "./validation/messages";
+import type { ErreursSaisie } from "./validation/validerSaisie";
 
 type ChampTexteProps = {
   champ: ChampTexte;
   libelle: string;
   aide: string;
   valeur: string;
+  erreur: CodeErreur | undefined;
   onChange: (valeur: string) => void;
   attributs?: InputHTMLAttributes<HTMLInputElement>;
 };
 
 /** Champ texte DSFR dont l'aide de format est annoncée avec le champ (aria-describedby). */
-function ChampTexte({ champ, libelle, aide, valeur, onChange, attributs }: ChampTexteProps) {
+function ChampTexte({
+  champ,
+  libelle,
+  aide,
+  valeur,
+  erreur,
+  onChange,
+  attributs,
+}: ChampTexteProps) {
   const aideId = `${champ}-aide`;
   return (
     <Input
       label={libelle}
       hintText={<span id={aideId}>{aide}</span>}
+      // Erreur DSFR : texte et icône sous le champ, pas seulement la couleur (RGAA 3.1).
+      state={erreur === undefined ? "default" : "error"}
+      stateRelatedMessage={erreur === undefined ? undefined : messageErreur(champ, erreur)}
       nativeInputProps={{
         ...attributs,
         id: champ,
         name: champ,
         value: valeur,
+        "aria-invalid": erreur === undefined ? undefined : true,
         "aria-describedby": aideId,
         onChange: (event) => {
           onChange(event.target.value);
@@ -38,6 +54,7 @@ type FormulaireIdentiteProps = {
   /** Identifiant du titre qui nomme le formulaire. */
   titreId: string;
   saisie: SaisieIdentite;
+  erreurs: ErreursSaisie;
   onChange: (saisie: SaisieIdentite) => void;
   onSubmit: () => void;
 };
@@ -46,6 +63,7 @@ type FormulaireIdentiteProps = {
 export function FormulaireIdentite({
   titreId,
   saisie,
+  erreurs,
   onChange,
   onSubmit,
 }: FormulaireIdentiteProps) {
@@ -68,6 +86,7 @@ export function FormulaireIdentite({
         libelle="Nom de naissance"
         aide="Ligne « Nom » de votre carte."
         valeur={saisie.nomDeNaissance}
+        erreur={erreurs.nomDeNaissance}
         onChange={modifier("nomDeNaissance")}
         attributs={{ autoComplete: "family-name" }}
       />
@@ -76,6 +95,7 @@ export function FormulaireIdentite({
         libelle="Nom d'usage (facultatif)"
         aide="Seulement s'il figure sur votre carte."
         valeur={saisie.nomDUsage}
+        erreur={erreurs.nomDUsage}
         onChange={modifier("nomDUsage")}
         attributs={{ autoComplete: "off" }}
       />
@@ -84,6 +104,7 @@ export function FormulaireIdentite({
         libelle="Prénoms"
         aide="Tous vos prénoms, dans l'ordre de la carte. Exemple : Marie, Louise"
         valeur={saisie.prenoms}
+        erreur={erreurs.prenoms}
         onChange={modifier("prenoms")}
         attributs={{ autoComplete: "given-name" }}
       />
@@ -100,6 +121,7 @@ export function FormulaireIdentite({
         libelle="Lieu de naissance"
         aide="Comme sur la carte, avec ce qui est entre parenthèses. Exemple : Lyon (69)"
         valeur={saisie.lieuDeNaissance}
+        erreur={erreurs.lieuDeNaissance}
         onChange={modifier("lieuDeNaissance")}
         attributs={{ autoComplete: "off" }}
       />
@@ -108,6 +130,7 @@ export function FormulaireIdentite({
         libelle="Numéro du document"
         aide="9 lettres ou chiffres, en haut à droite de la carte. Exemple : AB12CD345"
         valeur={saisie.numeroDocument}
+        erreur={erreurs.numeroDocument}
         onChange={modifier("numeroDocument")}
         attributs={{ autoComplete: "off", autoCapitalize: "characters", spellCheck: false }}
       />
