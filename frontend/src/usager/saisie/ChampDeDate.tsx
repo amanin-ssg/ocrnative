@@ -3,10 +3,16 @@ import type { DateSaisie } from "./saisieIdentite";
 
 type Partie = keyof DateSaisie;
 
-const PARTIES: { partie: Partie; libelle: string; largeur: string }[] = [
-  { partie: "jour", libelle: "Jour", largeur: "4rem" },
-  { partie: "mois", libelle: "Mois", largeur: "4rem" },
-  { partie: "annee", libelle: "Année", largeur: "6rem" },
+/** Motif DSFR « date en trois champs » : largeurs données par les classes du fieldset. */
+const PARTIES: { partie: Partie; libelle: string; autocomplete: string; classe: string }[] = [
+  { partie: "jour", libelle: "Jour", autocomplete: "day", classe: "fr-fieldset__element--number" },
+  {
+    partie: "mois",
+    libelle: "Mois",
+    autocomplete: "month",
+    classe: "fr-fieldset__element--number",
+  },
+  { partie: "annee", libelle: "Année", autocomplete: "year", classe: "fr-fieldset__element--year" },
 ];
 
 type ChampDeDateProps = {
@@ -37,21 +43,15 @@ export function ChampDeDate({
           {aide}
         </span>
       </legend>
-      {PARTIES.map(({ partie, libelle, largeur }) => (
-        <div
-          key={partie}
-          className="fr-fieldset__element fr-fieldset__element--inline fr-fieldset__element--number"
-        >
+      {PARTIES.map(({ partie, libelle, autocomplete: suffixe, classe }) => (
+        <div key={partie} className={`fr-fieldset__element fr-fieldset__element--inline ${classe}`}>
           <Input
             label={libelle}
-            style={{ width: largeur }}
             nativeInputProps={{
               id: `${id}-${partie}`,
               name: `${id}-${partie}`,
               inputMode: "numeric",
-              autoComplete: autocomplete
-                ? `${autocomplete}-${partie === "annee" ? "year" : partie === "mois" ? "month" : "day"}`
-                : "off",
+              autoComplete: autocomplete ? `${autocomplete}-${suffixe}` : "off",
               value: valeur[partie],
               onChange: (event) => {
                 onChange({ ...valeur, [partie]: event.target.value });

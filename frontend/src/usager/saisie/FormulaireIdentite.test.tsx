@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { renderRoute } from "../../test/renderRoute";
 
@@ -91,10 +92,11 @@ describe("Formulaire guidé de saisie d'identité (US-5.1)", () => {
       await ouvrirFormulaire();
 
       const formulaire = screen.getByRole("form", { name: "Vos informations d'identité" });
-      const libelles = within(formulaire)
+      // Les id servent d'ancres aux liens du récapitulatif des erreurs (US-5.4).
+      const ids = within(formulaire)
         .getAllByRole("textbox")
         .map((champ) => champ.id);
-      expect(libelles).toEqual([
+      expect(ids).toEqual([
         "nomDeNaissance",
         "nomDUsage",
         "prenoms",
@@ -159,6 +161,7 @@ describe("Formulaire guidé de saisie d'identité (US-5.1)", () => {
         "true",
       );
       expect(within(aide).getAllByRole("listitem")).toHaveLength(6);
+      expect(aide).not.toHaveTextContent(/spécimen/);
     });
   });
 
@@ -167,18 +170,28 @@ describe("Formulaire guidé de saisie d'identité (US-5.1)", () => {
       vi.unstubAllGlobals();
     });
 
-    it("replie l'aide dans un bloc « Où trouver ces informations ? » que l'on peut déplier", async () => {
+    it("replie l'aide avant le formulaire, dans un bloc que l'on peut déplier", async () => {
       vi.stubGlobal("matchMedia", (requete: string) => ({
         matches: requete.includes("max-width"),
         media: requete,
         addEventListener: () => undefined,
         removeEventListener: () => undefined,
       }));
+      const utilisateur = userEvent.setup();
       await ouvrirFormulaire();
 
       const bouton = screen.getByRole("button", { name: "Où trouver ces informations ?" });
       expect(bouton).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+      const formulaire = screen.getByRole("form", { name: "Vos informations d'identité" });
+      expect(bouton.compareDocumentPosition(formulaire)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+      await utilisateur.click(bouton);
+
+      expect(bouton).toHaveAttribute("aria-expanded", "true");
+      const contenu = document.getElementById(bouton.getAttribute("aria-controls") ?? "");
+      if (contenu === null) throw new Error("contenu de l'accordéon introuvable");
+      expect(within(contenu).getAllByRole("listitem")).toHaveLength(6);
     });
   });
 
