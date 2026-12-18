@@ -4,7 +4,7 @@ React + Vite + TypeScript (strict), design système de l'État (DSFR) via [`@cod
 
 ## Prérequis
 
-Node 24 LTS (voir `.nvmrc`, `nvm use`). `engine-strict` refuse les autres versions.
+Node 24 LTS (voir `.nvmrc`, `nvm use`) ou plus récent : `engines` impose `>=24` et `engine-strict` refuse les versions antérieures.
 
 ## Commandes
 
@@ -14,6 +14,11 @@ Node 24 LTS (voir `.nvmrc`, `nvm use`). `engine-strict` refuse les autres versio
 | `npm run dev` | serveur de développement |
 | `npm test` | tests Vitest + Testing Library + vitest-axe |
 | `npm run build` | contrôle de types puis build de production |
+
+## Ressources DSFR et `index.html`
+
+- `public/dsfr/` est copié à chaque installation (`postinstall`) et n'est pas versionné ; `public/` est gardé dans git par `.gitkeep`, sans quoi la copie échoue sur un clone propre.
+- Ces scripts réécrivent les liens de `index.html` : `?v=<version DSFR>` (`postinstall`) et `?hash=…` sur `icons.min.css` (`predev`, `prebuild`, qui ne gardent que les icônes utilisées). La version versionnée est déjà à jour : `npm ci` puis `npm run build` laissent l'arbre propre. Un diff sur `index.html` n'apparaît qu'après une montée de version du DSFR ou l'usage d'une nouvelle icône ; il faut alors le committer.
 
 ## Organisation
 
