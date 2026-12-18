@@ -19,7 +19,7 @@ class HexagonalArchitectureRulesTest {
 
     @Test
     void rejects_a_domain_class_that_imports_spring() {
-        assertThatThrownBy(() -> HexagonalArchitectureRules.domainDoesNotDependOnFrameworks(FIXTURE_PACKAGE)
+        assertThatThrownBy(() -> HexagonalArchitectureRules.domainOnlyDependsOnJdkAndItself(FIXTURE_PACKAGE)
                 .check(fixtureClasses))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("DomainClassUsingSpring")
@@ -28,7 +28,7 @@ class HexagonalArchitectureRulesTest {
 
     @Test
     void rejects_a_domain_class_that_imports_jakarta() {
-        assertThatThrownBy(() -> HexagonalArchitectureRules.domainDoesNotDependOnFrameworks(FIXTURE_PACKAGE)
+        assertThatThrownBy(() -> HexagonalArchitectureRules.domainOnlyDependsOnJdkAndItself(FIXTURE_PACKAGE)
                 .check(fixtureClasses))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("DomainClassUsingJakarta")
@@ -36,8 +36,17 @@ class HexagonalArchitectureRulesTest {
     }
 
     @Test
+    void rejects_a_domain_class_that_imports_any_third_party_library() {
+        assertThatThrownBy(() -> HexagonalArchitectureRules.domainOnlyDependsOnJdkAndItself(FIXTURE_PACKAGE)
+                .check(fixtureClasses))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("DomainClassUsingJackson")
+                .hasMessageContaining("com.fasterxml.jackson");
+    }
+
+    @Test
     void rejects_a_domain_class_that_depends_on_infrastructure() {
-        assertThatThrownBy(() -> HexagonalArchitectureRules.domainDoesNotDependOnOuterLayers(FIXTURE_PACKAGE)
+        assertThatThrownBy(() -> HexagonalArchitectureRules.domainOnlyDependsOnJdkAndItself(FIXTURE_PACKAGE)
                 .check(fixtureClasses))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("DomainClassUsingInfrastructure")
@@ -58,8 +67,7 @@ class HexagonalArchitectureRulesTest {
         JavaClasses noClasses = new ClassFileImporter().importPackages("fr.ocrnative.architecture.fixture.empty");
 
         assertThatCode(() -> {
-            HexagonalArchitectureRules.domainDoesNotDependOnFrameworks(FIXTURE_PACKAGE + ".empty").check(noClasses);
-            HexagonalArchitectureRules.domainDoesNotDependOnOuterLayers(FIXTURE_PACKAGE + ".empty").check(noClasses);
+            HexagonalArchitectureRules.domainOnlyDependsOnJdkAndItself(FIXTURE_PACKAGE + ".empty").check(noClasses);
             HexagonalArchitectureRules.applicationDoesNotDependOnInfrastructure(FIXTURE_PACKAGE + ".empty").check(noClasses);
         }).doesNotThrowAnyException();
     }

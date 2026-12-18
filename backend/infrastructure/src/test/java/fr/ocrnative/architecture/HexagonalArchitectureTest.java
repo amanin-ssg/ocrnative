@@ -23,13 +23,8 @@ class HexagonalArchitectureTest {
     }
 
     @Test
-    void domain_does_not_depend_on_frameworks() {
-        HexagonalArchitectureRules.domainDoesNotDependOnFrameworks(BASE_PACKAGE).check(productionClasses);
-    }
-
-    @Test
-    void domain_does_not_depend_on_outer_layers() {
-        HexagonalArchitectureRules.domainDoesNotDependOnOuterLayers(BASE_PACKAGE).check(productionClasses);
+    void domain_only_depends_on_the_jdk_and_itself() {
+        HexagonalArchitectureRules.domainOnlyDependsOnJdkAndItself(BASE_PACKAGE).check(productionClasses);
     }
 
     @Test
