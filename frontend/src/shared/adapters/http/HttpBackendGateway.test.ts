@@ -1,9 +1,9 @@
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { EtatService } from "../../backend/BackendGateway";
 import { verifierContratBackendGateway } from "../../../test/contrats/backendGatewayContract";
-import { HttpBackendGateway } from "./HttpBackendGateway";
+import { DELAI_MAXIMAL_SANTE_MS, HttpBackendGateway } from "./HttpBackendGateway";
 
 const BACKEND = "http://backend.test";
 const SANTE = `${BACKEND}/actuator/health`;
@@ -53,5 +53,28 @@ describe("HttpBackendGateway : traduction des réponses de /actuator/health", ()
     server.use(http.get(SANTE, reponse));
 
     await expect(gateway.etatDuService()).resolves.toBe("indisponible");
+  });
+});
+
+describe("HttpBackendGateway : backend qui ne répond pas", () => {
+  it("abandonne après le délai maximal et répond « injoignable »", async () => {
+    server.use(
+      http.get(SANTE, async () => {
+        await delay("infinite");
+        return HttpResponse.json({ status: "UP" });
+      }),
+    );
+    const gateway = new HttpBackendGateway(BACKEND, { delaiMaximalMs: 50 });
+
+    await expect(gateway.etatDuService()).resolves.toBe("injoignable");
+  });
+
+  it("laisse nginx répondre en premier (504, donc « indisponible ») et reste sous le seuil de 5 s de #35", () => {
+    // proxy_read_timeout de /actuator/health dans nginx/default.conf.template
+    const NGINX_READ_TIMEOUT_SANTE_MS = 3_000;
+    const SEUIL_ANOMALIE_35_MS = 5_000;
+
+    expect(DELAI_MAXIMAL_SANTE_MS).toBeGreaterThan(NGINX_READ_TIMEOUT_SANTE_MS);
+    expect(DELAI_MAXIMAL_SANTE_MS).toBeLessThan(SEUIL_ANOMALIE_35_MS);
   });
 });
