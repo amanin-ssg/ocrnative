@@ -14,6 +14,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-ocrnative}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ocrnative}
     volumes:
+      # Attention : à partir de postgres:18, PGDATA devient /var/lib/postgresql/18/docker ;
+      # il faudra monter le volume sur /var/lib/postgresql et faire down -v ou migrer les données.
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
