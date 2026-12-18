@@ -5,10 +5,11 @@
 #   3. /actuator/health renvoie UP ;
 #   4. le processus ne tourne pas en root.
 # Usage : backend/docker/verifier-image.sh   (depuis n'importe où ; Docker requis)
+#   CONSTRUIRE=non IMAGE=<tag> backend/docker/verifier-image.sh : vérifie une image déjà construite
 # Lancé en CI (backend.yml) ; remplacé par l'e2e docker-compose en US-4.5.
 set -eu
 
-IMAGE=ocrnative-backend:verification
+IMAGE=${IMAGE:-ocrnative-backend:verification}
 RESEAU=ocrnative-verification
 BASE=ocrnative-verification-postgres
 BACKEND=ocrnative-verification-backend
@@ -26,8 +27,12 @@ echec() {
 trap nettoyer EXIT
 nettoyer
 
-echo "1/4 Construction de l'image"
-docker build --tag "$IMAGE" "$DOSSIER_BACKEND"
+if [ "${CONSTRUIRE:-oui}" = oui ]; then
+  echo "1/4 Construction de l'image"
+  docker build --tag "$IMAGE" "$DOSSIER_BACKEND"
+else
+  echo "1/4 Image existante : $IMAGE"
+fi
 
 echo "2/4 Démarrage avec PostgreSQL"
 docker network create "$RESEAU" >/dev/null
