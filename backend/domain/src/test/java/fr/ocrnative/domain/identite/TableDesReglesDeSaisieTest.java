@@ -20,7 +20,7 @@ class TableDesReglesDeSaisieTest {
     private static final String NAISSANCE_PAR_DEFAUT = "14/07/1990";
 
     @ParameterizedTest(name = "{0} « {1} » → {2}")
-    @CsvFileSource(files = "../../docs/regles-saisie-identite.csv", encoding = "UTF-8", delimiter = ';',
+    @CsvFileSource(resources = "/regles-saisie-identite.csv", encoding = "UTF-8", delimiter = ';',
             numLinesToSkip = 1, ignoreLeadingAndTrailingWhitespace = false, nullValues = {})
     void chaque_ligne_de_la_table_donne_le_code_attendu(String champ, String entree, String code, String dateDeNaissance) {
         SaisieIdentite saisie = saisieConformeAvec(Champ.depuisCle(champ), vide(entree), vide(dateDeNaissance));

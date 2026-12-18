@@ -1,5 +1,6 @@
 package fr.ocrnative.domain.identite;
 
+import java.text.Normalizer;
 import java.util.regex.Pattern;
 
 import static fr.ocrnative.domain.identite.CodeErreur.CARACTERES_INTERDITS;
@@ -13,21 +14,31 @@ final class Texte {
 
     static final int LONGUEUR_MAXIMALE = 100;
 
-    /** Lettres (accentuées comprises), espace, trait d'union, apostrophes droite et typographique. */
-    static final Pattern NOM = Pattern.compile("[\\p{L} '’-]+");
+    /**
+     * Lettres (accentuées comprises), espace, trait d'union, apostrophes droite et typographique,
+     * avec au moins une lettre : « - » ou « ' » seuls sont refusés.
+     */
+    static final Pattern NOM = Pattern.compile("(?=.*\\p{L})[\\p{L} '’-]+");
     /** Comme le nom, plus la virgule qui sépare les prénoms sur la carte. */
-    static final Pattern PRENOMS = Pattern.compile("[\\p{L} ,'’-]+");
+    static final Pattern PRENOMS = Pattern.compile("(?=.*\\p{L})[\\p{L} ,'’-]+");
     /** Comme le nom, plus les chiffres ASCII et les parenthèses : « Paris 15e (75) ». */
-    static final Pattern LIEU = Pattern.compile("[\\p{L}0-9 ()'’-]+");
+    static final Pattern LIEU = Pattern.compile("(?=.*\\p{L})[\\p{L}0-9 ()'’-]+");
 
     private static final Pattern ESPACES = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
 
     private Texte() {
     }
 
-    /** Espaces de début et de fin retirés, espaces multiples réduits à un seul. */
+    /**
+     * Composition Unicode NFC (un « e » suivi d'un accent combinant devient « é »),
+     * puis espaces de début et de fin retirés et espaces multiples réduits à un seul.
+     */
     static String normaliser(String brute) {
-        return brute == null ? "" : ESPACES.matcher(brute).replaceAll(" ").strip();
+        if (brute == null) {
+            return "";
+        }
+        String compose = Normalizer.normalize(brute, Normalizer.Form.NFC);
+        return ESPACES.matcher(compose).replaceAll(" ").strip();
     }
 
     static Verification<String> verifier(String brute, Pattern caracteresPermis) {

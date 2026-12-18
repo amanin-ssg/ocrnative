@@ -10,7 +10,8 @@ import java.util.Optional;
 
 /**
  * Identité déclarée par l'usager, conforme aux règles de saisie partagées avec le front
- * (docs/regles-saisie-identite.csv). Ne s'obtient que par {@link #valider}.
+ * (docs/regles-saisie-identite.csv). S'obtient par {@link #valider} ; le constructeur garantit
+ * en plus l'invariant croisé : expiration strictement après la naissance.
  */
 public record IdentiteDeclaree(
         NomDeNaissance nomDeNaissance,
@@ -29,6 +30,9 @@ public record IdentiteDeclaree(
         Objects.requireNonNull(lieuDeNaissance, "lieuDeNaissance");
         Objects.requireNonNull(numeroDocument, "numeroDocument");
         Objects.requireNonNull(dateExpiration, "dateExpiration");
+        if (!dateExpiration.valeur().isAfter(dateDeNaissance.valeur())) {
+            throw new IllegalArgumentException("La date d'expiration doit être après la date de naissance");
+        }
     }
 
     /**
@@ -56,7 +60,11 @@ public record IdentiteDeclaree(
                 lieuDeNaissance, numeroDocument, dateExpiration));
     }
 
-    /** La comparaison avec la naissance ne vaut que si la naissance est une date existante, même fautive par ailleurs. */
+    /**
+     * La comparaison avec la naissance ne vaut que si la naissance est une date existante, même fautive par ailleurs.
+     * On rejoue volontairement {@link Dates#verifier} : la {@link DateDeNaissance} retenue est null quand la naissance
+     * est future ou trop ancienne, alors que la règle EXPIRATION_AVANT_NAISSANCE doit encore s'appliquer.
+     */
     private static Optional<LocalDate> dateExistante(SaisieDate naissance) {
         return Dates.verifier(naissance) instanceof Verification.Conforme<LocalDate> conforme
                 ? Optional.of(conforme.valeur())
