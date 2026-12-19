@@ -12,12 +12,17 @@ export type FichierDeclare = { name: string; size: number; type: string };
 const KO = 1024;
 const MO = 1024 * KO;
 
-/** Extensions acceptées et types déclarés qui leur correspondent. */
-const FORMATS: Record<string, string> = {
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  pdf: "application/pdf",
+/**
+ * Extensions acceptées et types déclarés qui leur correspondent, alias compris : certains
+ * systèmes déclarent image/pjpeg ou application/x-pdf, que le backend accepte (il détecte le
+ * type par le contenu).
+ */
+const JPEG = ["image/jpeg", "image/pjpeg", "image/jpg"];
+const FORMATS: Record<string, readonly string[]> = {
+  jpg: JPEG,
+  jpeg: JPEG,
+  png: ["image/png", "image/x-png"],
+  pdf: ["application/pdf", "application/x-pdf"],
 };
 
 /** Valeur de l'attribut `accept` : une aide au choix, jamais une validation. */
@@ -28,11 +33,26 @@ export const EXTENSIONS_ACCEPTEES = Object.keys(FORMATS)
 const decimale = (valeur: number) =>
   (Math.round(valeur * 10) / 10).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
-/** Taille lisible, en base 1024 comme le backend : « 2,4 Mo », « 512 Ko », « 800 octets ». */
+/**
+ * Taille lisible arrondie au plus proche, en base 1024 comme le backend : « 10 Mo », « 512 Ko »,
+ * « 800 octets ». Pour la taille maximale, un nombre rond.
+ */
 export function formaterTaille(octets: number): string {
   if (octets >= MO) return `${decimale(octets / MO)} Mo`;
   if (octets >= KO) return `${decimale(octets / KO)} Ko`;
   return `${String(octets)} ${octets > 1 ? "octets" : "octet"}`;
+}
+
+/**
+ * Taille d'un fichier choisi, arrondie au dixième supérieur : un fichier à peine trop lourd
+ * ne s'affiche jamais « 10 Mo » sous le message « dépasse 10 Mo ». Calcul en entiers, sans
+ * erreur de flottant (2 516 582 octets restent « 2,4 Mo »).
+ */
+export function formaterTailleFichier(octets: number): string {
+  const enDixiemes = (unite: number) => Math.ceil((octets * 10) / unite) / 10;
+  if (octets >= MO) return `${enDixiemes(MO).toLocaleString("fr-FR")} Mo`;
+  if (octets >= KO) return `${enDixiemes(KO).toLocaleString("fr-FR")} Ko`;
+  return formaterTaille(octets);
 }
 
 /**
@@ -45,9 +65,12 @@ export function validerFichier(
 ): CodeFichier | undefined {
   if (fichier === undefined) return "FICHIER_OBLIGATOIRE";
   const extension = /\.([^.]+)$/.exec(fichier.name)?.[1]?.toLowerCase() ?? "";
-  const typeAttendu = FORMATS[extension];
+  const typesAttendus = FORMATS[extension];
   // Un type non déclaré (selon le navigateur ou le système) ne contredit pas l'extension.
-  if (typeAttendu === undefined || (fichier.type !== "" && fichier.type !== typeAttendu)) {
+  if (
+    typesAttendus === undefined ||
+    (fichier.type !== "" && !typesAttendus.includes(fichier.type))
+  ) {
     return "FORMAT_NON_ACCEPTE";
   }
   if (fichier.size === 0) return "FICHIER_ILLISIBLE";
