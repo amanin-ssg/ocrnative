@@ -103,11 +103,14 @@ describe("Passage à l'étape 2 : dépôt de la carte (US-5.6)", () => {
     expect(router.state.location.pathname).toBe("/usager");
   });
 
-  it("ne garde rien dans localStorage ni sessionStorage", async () => {
+  it("ne garde aucune information saisie dans localStorage ni sessionStorage", async () => {
     await arriverALEtape2();
 
-    expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
+    // Le DSFR y garde seulement le thème d'affichage (scheme) : aucune donnée de la saisie.
+    const contenu = [localStorage, sessionStorage].flatMap((stockage) =>
+      Object.keys(stockage).map((cle) => `${cle}=${stockage.getItem(cle) ?? ""}`),
+    );
+    expect(contenu.join("\n")).not.toMatch(/Dupont|Marie|Lyon|AB12|1990|2033/i);
   });
 
   it("n'a aucune violation axe à l'étape 2", async () => {

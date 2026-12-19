@@ -4,11 +4,14 @@ import { describe, expect, it } from "vitest";
 import { HorlogeFigee } from "../../shared/adapters/horloge/HorlogeFigee";
 import { HorlogeProvider } from "../../shared/horloge/HorlogeProvider";
 import { AUJOURDHUI_DES_TESTS } from "../../test/renderRoute";
+import { ParcoursUsagerProvider } from "../parcours/ParcoursUsagerProvider";
 import { SAISIE_VIDE, type SaisieIdentite } from "./saisieIdentite";
 import { useValidationSaisie } from "./useValidationSaisie";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <HorlogeProvider horloge={new HorlogeFigee(AUJOURDHUI_DES_TESTS)}>{children}</HorlogeProvider>
+  <HorlogeProvider horloge={new HorlogeFigee(AUJOURDHUI_DES_TESTS)}>
+    <ParcoursUsagerProvider>{children}</ParcoursUsagerProvider>
+  </HorlogeProvider>
 );
 
 const SAISIE_VALIDE: SaisieIdentite = {

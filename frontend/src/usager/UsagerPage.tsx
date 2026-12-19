@@ -1,6 +1,8 @@
 import { Stepper } from "@codegouvfr/react-dsfr/Stepper";
 import { useId } from "react";
+import { useNavigate } from "react-router";
 import { PageTitle } from "../shared/page/PageTitle";
+import { useParcoursUsager } from "./parcours/useParcoursUsager";
 import { AideCarte } from "./saisie/AideCarte";
 import { FormulaireIdentite } from "./saisie/FormulaireIdentite";
 import { RecapitulatifErreurs } from "./saisie/RecapitulatifErreurs";
@@ -11,6 +13,8 @@ import { useValidationSaisie } from "./saisie/useValidationSaisie";
 export function UsagerPage() {
   const titreId = useId();
   const { saisie, erreurs, soumission, modifier, soumettre } = useValidationSaisie();
+  const { valider } = useParcoursUsager();
+  const naviguer = useNavigate();
   const petitEcran = useEstPetitEcran();
 
   return (
@@ -47,7 +51,11 @@ export function UsagerPage() {
             erreurs={erreurs}
             onChange={modifier}
             onSubmit={() => {
-              soumettre();
+              const trouvees = soumettre();
+              if (Object.keys(trouvees).length === 0) {
+                valider(saisie);
+                void naviguer("/usager/carte");
+              }
             }}
           />
         </div>
