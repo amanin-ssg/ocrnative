@@ -3,6 +3,8 @@ package fr.ocrnative.application.port.out;
 import fr.ocrnative.domain.dossier.Dossier;
 import fr.ocrnative.domain.dossier.NumeroDossier;
 
+import java.util.Optional;
+
 /**
  * Port de persistance des dossiers.
  */
@@ -15,4 +17,6 @@ public interface Dossiers {
     NumeroDossier prochainNumero(int annee);
 
     void enregistrer(Dossier dossier);
+
+    Optional<Dossier> parNumero(NumeroDossier numero);
 }

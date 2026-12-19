@@ -11,6 +11,15 @@ public final class NomDUsage extends ValeurSaisie<String, String> {
         super(brute, valeur);
     }
 
+    /**
+     * Reconstitution par l'adaptateur de persistance, sans revalider : les valeurs ont été vérifiées au dépôt.
+     *
+     * @apiNote réservé à la réhydratation de valeurs déjà validées ; toute nouvelle saisie passe par {@link IdentiteDeclaree#valider}.
+     */
+    public static NomDUsage reconstituer(String brute, String valeur) {
+        return new NomDUsage(brute, valeur);
+    }
+
     static Verification<Optional<NomDUsage>> depuis(String brute) {
         if (Texte.normaliser(brute).isEmpty()) {
             return Verification.conforme(Optional.empty());
