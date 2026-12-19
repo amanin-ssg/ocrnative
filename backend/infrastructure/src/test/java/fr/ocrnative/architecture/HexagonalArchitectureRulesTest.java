@@ -62,6 +62,14 @@ class HexagonalArchitectureRulesTest {
     }
 
     @Test
+    void rejects_a_web_adapter_that_bypasses_the_inbound_ports() {
+        assertThatThrownBy(() -> HexagonalArchitectureRules.webAdaptersUseApplicationOnlyThroughInboundPorts(FIXTURE_PACKAGE)
+                .check(fixtureClasses))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("WebAdapterUsingApplicationService");
+    }
+
+    @Test
     void rejects_an_empty_domain_so_that_a_misplaced_domain_is_not_silently_skipped() {
         JavaClasses noClasses = new ClassFileImporter().importPackages("fr.ocrnative.architecture.fixture.empty");
 

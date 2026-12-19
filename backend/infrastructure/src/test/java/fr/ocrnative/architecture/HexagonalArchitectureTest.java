@@ -31,4 +31,9 @@ class HexagonalArchitectureTest {
     void application_does_not_depend_on_infrastructure() {
         HexagonalArchitectureRules.applicationDoesNotDependOnInfrastructure(BASE_PACKAGE).check(productionClasses);
     }
+
+    @Test
+    void web_adapters_use_the_application_only_through_inbound_ports() {
+        HexagonalArchitectureRules.webAdaptersUseApplicationOnlyThroughInboundPorts(BASE_PACKAGE).check(productionClasses);
+    }
 }
