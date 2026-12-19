@@ -3,6 +3,7 @@ import { useId } from "react";
 import {
   EXTENSIONS_ACCEPTEES,
   formaterTaille,
+  formaterTailleFichier,
   messageFichier,
   type CodeFichier,
 } from "./reglesFichier";
@@ -50,7 +51,7 @@ export function ChampFichier({ fichier, erreur, tailleMax, onChange }: ChampFich
       />
       {fichier !== undefined && (
         <p className="fr-mt-2w fr-text--sm" aria-live="polite">
-          {`${fichier.name} – ${formaterTaille(fichier.size)}`}
+          {`${fichier.name} – ${formaterTailleFichier(fichier.size)}`}
         </p>
       )}
       <p id={conseilsId} className="fr-mt-3w fr-mb-1w">
