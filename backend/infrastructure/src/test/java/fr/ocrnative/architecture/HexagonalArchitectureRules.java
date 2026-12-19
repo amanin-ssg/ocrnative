@@ -45,6 +45,34 @@ final class HexagonalArchitectureRules {
                 .as("les adaptateurs web n'utilisent l'application que par ses ports entrants");
     }
 
+    /**
+     * Les adaptateurs OCR (implémentations du port {@code OcrProvider}) vivent dans l'infrastructure.
+     * Vide tant qu'aucun adaptateur n'existe (#73).
+     */
+    static ArchRule ocrAdaptersResideInTheInfrastructure(String basePackage) {
+        return classes()
+                .that().implement(ocrProvider(basePackage))
+                .should().resideInAPackage(infrastructure(basePackage))
+                .allowEmptyShould(true)
+                .as("les adaptateurs OCR sont dans l'infrastructure");
+    }
+
+    /**
+     * Hors du paquet OCR de l'infrastructure (adaptateurs et leur configuration Spring), on ne connaît que le port :
+     * le cas d'usage ne sait pas quel fournisseur lit la carte.
+     */
+    static ArchRule ocrAdaptersAreKnownOnlyByTheOcrPackage(String basePackage) {
+        return classes()
+                .that().implement(ocrProvider(basePackage))
+                .should().onlyHaveDependentClassesThat().resideInAPackage(basePackage + ".infrastructure.ocr..")
+                .allowEmptyShould(true)
+                .as("seul le paquet OCR de l'infrastructure connaît les adaptateurs OCR");
+    }
+
+    private static String ocrProvider(String basePackage) {
+        return basePackage + ".application.port.out.OcrProvider";
+    }
+
     private static String domain(String basePackage) {
         return basePackage + ".domain..";
     }
