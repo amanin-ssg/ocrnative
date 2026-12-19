@@ -40,6 +40,30 @@ Seul le front est exposé : nginx sert l'application et transmet `/api/` et `/ac
   (variable `OCRNATIVE_DOCUMENTS_DIR`). Chaque fichier porte le nom de l'UUID de son dossier, jamais son nom d'origine.
 - Pas de purge automatique pour ce POC : `docker compose down -v` efface tous les dossiers et tous les fichiers.
 
+### API de dépôt du dossier
+
+`POST /api/dossiers`, en `multipart/form-data`, avec deux parties :
+
+- `identite` (`application/json`) : `nomDeNaissance`, `nomDUsage`, `prenoms`, `lieuDeNaissance`, `numeroDocument`, et les dates
+  `dateDeNaissance` et `dateExpiration` sous la forme `{"jour": "…", "mois": "…", "annee": "…"}` ;
+- `fichier` : la pièce, JPG, PNG ou PDF d'une seule page, 10 Mo au plus. Le type est lu dans le contenu, jamais
+  dans le nom ni dans l'en-tête `Content-Type`.
+
+| Réponse | Corps |
+| --- | --- |
+| `201 Created`, en-tête `Location: /api/dossiers/{numero}` | `{"numero": "OCR-2026-000001"}` |
+| `400 Bad Request` (saisie ou pièce refusée) | `{"erreurs": [{"champ": "nomDeNaissance", "code": "OBLIGATOIRE"}, …]}`, codes des tables `docs/regles-*.csv` |
+| `400 Bad Request` (requête illisible) | `{"message": "Requête mal formée"}` |
+| `413 Content Too Large` (pièce de plus de 10 Mo) | `{"erreurs": [{"champ": "fichier", "code": "FICHIER_TROP_LOURD"}]}` |
+| `500 Internal Server Error` | `{"message": "Erreur interne, réessayez plus tard"}` |
+
+Toutes les erreurs de saisie et de pièce sont renvoyées ensemble. Sur un refus, aucun numéro n'est consommé et
+aucun fichier n'est gardé. Les journaux ne contiennent ni le nom du fichier ni les données saisies.
+
+La taille maximale vient de `OCRNATIVE_DEPOT_TAILLE_MAX` (`10MB` par défaut) côté backend. nginx refuse lui-même,
+avec le même corps 413, toute requête de plus de 11 Mo (`TAILLE_MAX_REQUETE` dans `frontend/Dockerfile`, fixé à la
+construction de l'image) : les deux valeurs se changent ensemble.
+
 ### Configuration
 
 Les identifiants de la base sont des valeurs de démo, utilisées par défaut. Pour les changer, ou changer le port :

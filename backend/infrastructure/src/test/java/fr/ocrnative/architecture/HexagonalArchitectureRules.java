@@ -2,6 +2,8 @@ package fr.ocrnative.architecture;
 
 import com.tngtech.archunit.lang.ArchRule;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -32,6 +34,15 @@ final class HexagonalArchitectureRules {
                 .should().dependOnClassesThat().resideInAPackage(infrastructure(basePackage))
                 // Pas d'allowEmptyShould : une application vide veut dire qu'elle a quitté fr.ocrnative.application.
                 .as("l'application ne dépend pas de l'infrastructure");
+    }
+
+    /** Les adaptateurs web n'atteignent l'application que par ses ports entrants (cas d'usage). */
+    static ArchRule webAdaptersUseApplicationOnlyThroughInboundPorts(String basePackage) {
+        return noClasses()
+                .that().resideInAPackage(basePackage + ".infrastructure.web..")
+                .should().dependOnClassesThat(resideInAPackage(application(basePackage))
+                        .and(not(resideInAPackage(basePackage + ".application.port.in.."))))
+                .as("les adaptateurs web n'utilisent l'application que par ses ports entrants");
     }
 
     private static String domain(String basePackage) {

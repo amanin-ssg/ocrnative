@@ -17,7 +17,9 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        // pièces déposées dans un répertoire temporaire, partagé par tous les tests d'intégration
+        properties = "ocrnative.documents.repertoire=${java.io.tmpdir}/ocrnative-it-documents")
 @Import(PostgresTestcontainersConfiguration.class)
 public @interface IntegrationTest {
 }

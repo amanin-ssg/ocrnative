@@ -1,5 +1,5 @@
 # Configuration nginx du front (US-4.2), rendue au démarrage par l'image nginx-unprivileged :
-# ${BACKEND_ORIGIN} est remplacé par envsubst (défaut : http://backend:8080, voir Dockerfile).
+# ${BACKEND_ORIGIN} et ${TAILLE_MAX_REQUETE} sont remplacés par envsubst (défauts : voir Dockerfile).
 # nginx est la seule porte d'entrée de la démo, comme le proxy Vite en développement.
 
 # Cache selon le statut et la ressource. Une seule directive add_header au niveau du serveur :
@@ -37,8 +37,15 @@ server {
     # Backend arrêté ou injoignable : échec en 3 s au lieu des 60 s par défaut (#35).
     proxy_connect_timeout 3s;
 
-    # Taille maximale des envois : fixée avec la règle métier du dépôt de pièce (#6).
-    # client_max_body_size ...;
+    # Taille maximale des envois (#58) : celle du fichier (OCRNATIVE_DEPOT_TAILLE_MAX, 10 Mo) plus 1 Mo
+    # pour la partie identité et l'enveloppe multipart. Au-delà, nginx répond lui-même 413, sans solliciter
+    # le backend, avec le même corps JSON que lui.
+    client_max_body_size ${TAILLE_MAX_REQUETE};
+    error_page 413 = @trop_lourd;
+    location @trop_lourd {
+        default_type application/json;
+        return 413 '{"erreurs":[{"champ":"fichier","code":"FICHIER_TROP_LOURD"}]}';
+    }
 
     location /api/ {
         proxy_pass ${BACKEND_ORIGIN};

@@ -81,6 +81,20 @@ URL_MUET="http://$(docker port "$CONTENEUR_MUET" 8080/tcp | head -n 1)"
 reponse_muet=$(curl -s -o /dev/null -m 15 -w '%{http_code} %{time_total}' "$URL_MUET/actuator/health" || true)
 verifier "backend muet : 504 en moins de 5 s (#35)" \
   "$(echo "$reponse_muet" | awk '{ print $1 "/" ($2 < 5 ? "rapide" : "lent " $2 "s") }')" 504/rapide
+# Taille des envois (#58) : au-delà de client_max_body_size, nginx répond lui-même 413, en JSON, sans backend.
+ENVOI_LOURD=$(mktemp)
+head -c $((12 * 1024 * 1024)) /dev/zero > "$ENVOI_LOURD"
+reponse_lourde=$(curl -s -w '\n%{http_code}' -H 'Content-Type: multipart/form-data; boundary=x' \
+  --data-binary "@$ENVOI_LOURD" "$URL/api/dossiers")
+rm -f "$ENVOI_LOURD"
+verifier "envoi de 12 Mo : 413 par nginx" "$(echo "$reponse_lourde" | tail -n 1)" 413
+verifier "envoi de 12 Mo : erreur FICHIER_TROP_LOURD en JSON" "$(echo "$reponse_lourde" | head -n 1)" \
+  '{"erreurs":[{"champ":"fichier","code":"FICHIER_TROP_LOURD"}]}'
+ENVOI_MAX=$(mktemp)
+head -c $((10 * 1024 * 1024)) /dev/zero > "$ENVOI_MAX"
+verifier "envoi de 10 Mo : transmis au backend (502 sans backend)" \
+  "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: multipart/form-data; boundary=x' --data-binary "@$ENVOI_MAX" "$URL/api/dossiers")" 502
+rm -f "$ENVOI_MAX"
 verifier "/actuator/env non exposé" "$(statut /actuator/env)" 404
 verifier "/actuator non exposé" "$(statut /actuator)" 404
 verifier "/actuator/health/db non exposé" "$(statut /actuator/health/db)" 404

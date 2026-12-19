@@ -19,12 +19,14 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine
 
 # Rendu au démarrage par l'entrypoint de l'image (envsubst sur /etc/nginx/templates).
 ENV BACKEND_ORIGIN=http://backend:8080
+# Taille maximale d'une requête : fichier de 10 Mo plus 1 Mo de marge (#58).
+ENV TAILLE_MAX_REQUETE=11m
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
 # Valide la configuration dès le build. Le backend est remplacé par une adresse locale,
 # car l'hôte « backend » n'existe pas pendant le build ; le rendu réel a lieu au démarrage.
-RUN BACKEND_ORIGIN=http://127.0.0.1:8081 envsubst '${BACKEND_ORIGIN}' \
+RUN BACKEND_ORIGIN=http://127.0.0.1:8081 envsubst '${BACKEND_ORIGIN} ${TAILLE_MAX_REQUETE}' \
       < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf \
  && nginx -t
 
