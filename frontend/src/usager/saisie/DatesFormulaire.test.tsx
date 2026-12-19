@@ -87,6 +87,9 @@ describe("Saisir des dates valides et cohérentes (US-5.3), le 18/12/2026", () =
     expect(within(g).getByText("Saisissez la date d'expiration")).toBeInTheDocument();
     expect(within(g).getByLabelText("Année")).toHaveAttribute("aria-invalid", "true");
     expect(within(g).getByLabelText("Jour")).not.toHaveAttribute("aria-invalid");
+    // Encadré rouge DSFR sur le seul champ fautif, pas seulement l'attribut.
+    expect(within(g).getByLabelText("Année")).toHaveClass("fr-input--error");
+    expect(within(g).getByLabelText("Jour")).not.toHaveClass("fr-input--error");
   });
 
   it("efface l'erreur du groupe dès que la date est corrigée", async () => {
