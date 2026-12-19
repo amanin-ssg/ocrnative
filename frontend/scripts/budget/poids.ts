@@ -8,7 +8,8 @@ const GZIP_NIVEAU = 1;
  * Ressources chargées à l'ouverture de la page usager, chemins relatifs à `dist/` :
  * index.html, les feuilles de style et scripts qu'il référence (hors icônes et manifeste),
  * puis les autres morceaux JS et CSS du build, sauf ceux réservés à l'espace agent (chargé à
- * la demande). Les images et polices, chargées selon l'affichage, ne sont pas comptées.
+ * la demande, reconnu au préfixe « AgentPage- » de son morceau : si Vite le découpait un jour
+ * en plusieurs morceaux, les autres seraient comptés ici, d'où un dépassement soudain). Les images et polices, chargées selon l'affichage, ne sont pas comptées.
  */
 export function ressourcesDeLaPageUsager(indexHtml: string, assets: readonly string[]): string[] {
   const references = [

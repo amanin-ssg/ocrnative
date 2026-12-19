@@ -3,6 +3,7 @@ import { useId } from "react";
 import { Link, Navigate } from "react-router";
 import { PageTitle } from "../../shared/page/PageTitle";
 import { useParcoursUsager } from "../parcours/useParcoursUsager";
+import { CHANGEMENT_D_ETAPE, useTitreFocalise } from "../parcours/useTitreFocalise";
 import {
   LIBELLES,
   type ChampDate,
@@ -33,6 +34,7 @@ function valeurAffichee(saisie: SaisieIdentite, champ: ChampTexte | ChampDate): 
 export function CartePage() {
   const recapId = useId();
   const { saisieValidee } = useParcoursUsager();
+  const titre = useTitreFocalise<HTMLHeadingElement>();
   if (saisieValidee === undefined) return <Navigate to="/usager" replace />;
 
   const champs = CHAMPS_DANS_L_ORDRE.filter(
@@ -43,7 +45,9 @@ export function CartePage() {
     <>
       <PageTitle>Votre carte d'identité – Espace usager</PageTitle>
       {/* Le h1 précède le Stepper, dont react-dsfr rend le titre en h2. */}
-      <h1>Votre carte d'identité</h1>
+      <h1 ref={titre} tabIndex={-1}>
+        Votre carte d'identité
+      </h1>
       <Stepper currentStep={2} stepCount={2} title="Votre carte d'identité" />
       <p className="fr-text--lead">
         Le dépôt de la photo du recto de votre carte arrive dans une prochaine version.
@@ -60,7 +64,11 @@ export function CartePage() {
             </div>
           ))}
         </dl>
-        <Link to="/usager" className="fr-link fr-icon-arrow-left-line fr-link--icon-left">
+        <Link
+          to="/usager"
+          state={CHANGEMENT_D_ETAPE}
+          className="fr-link fr-icon-arrow-left-line fr-link--icon-left"
+        >
           Modifier mes informations
         </Link>
       </section>

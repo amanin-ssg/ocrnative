@@ -3,6 +3,7 @@ import { useId } from "react";
 import { useNavigate } from "react-router";
 import { PageTitle } from "../shared/page/PageTitle";
 import { useParcoursUsager } from "./parcours/useParcoursUsager";
+import { CHANGEMENT_D_ETAPE, useTitreFocalise } from "./parcours/useTitreFocalise";
 import { AideCarte } from "./saisie/AideCarte";
 import { FormulaireIdentite } from "./saisie/FormulaireIdentite";
 import { RecapitulatifErreurs } from "./saisie/RecapitulatifErreurs";
@@ -15,6 +16,7 @@ export function UsagerPage() {
   const { saisie, erreurs, soumission, modifier, soumettre } = useValidationSaisie();
   const { valider } = useParcoursUsager();
   const naviguer = useNavigate();
+  const titre = useTitreFocalise<HTMLHeadingElement>();
   const petitEcran = useEstPetitEcran();
 
   return (
@@ -23,7 +25,9 @@ export function UsagerPage() {
         {`${soumission === undefined ? "" : "Erreur : "}Vos informations d'identité – Espace usager`}
       </PageTitle>
       {/* Le h1 précède le Stepper, dont react-dsfr rend le titre en h2. */}
-      <h1 id={titreId}>Vos informations d'identité</h1>
+      <h1 id={titreId} ref={titre} tabIndex={-1}>
+        Vos informations d'identité
+      </h1>
       <Stepper
         currentStep={1}
         stepCount={2}
@@ -54,7 +58,7 @@ export function UsagerPage() {
               const trouvees = soumettre();
               if (Object.keys(trouvees).length === 0) {
                 valider(saisie);
-                void naviguer("/usager/carte");
+                void naviguer("/usager/carte", { state: CHANGEMENT_D_ETAPE });
               }
             }}
           />
