@@ -32,7 +32,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>Le conteneur est mis en pause, pas arrêté : un conteneur arrêté ferme son port et l'échec serait immédiat,
  * quel que soit le délai. Ce test a donc son propre conteneur et son propre contexte Spring, détruit à la fin.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        // comme IntegrationTest : le répertoire de production n'est pas accessible en écriture en CI
+        properties = "ocrnative.documents.repertoire=${java.io.tmpdir}/ocrnative-it-documents")
 @DirtiesContext
 class DepotBaseFigeeIT {
 
