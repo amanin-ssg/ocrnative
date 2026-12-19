@@ -77,7 +77,14 @@ est reconnue par son empreinte SHA-256 (`ocr-factice/correspondances.json`) et d
 | `carte-ecarts.png` | Dupont / Marie, Louise / 14 07 1990 / Lyon (69) / AB12CD345 / 03 05 2033 | 3 écarts : prénoms « MARIE » seul, lieu illisible, numéro « AB12CD845 » |
 | `carte-echec.png` | n'importe laquelle | une facture fictive : document non reconnu |
 
-Tout autre fichier reçoit le cas par défaut. Propriétés du faux fournisseur :
+Tout autre fichier reçoit le cas par défaut.
+
+Le fournisseur est choisi par `OCRNATIVE_OCR_FOURNISSEUR` (propriété `ocrnative.ocr.fournisseur`). La seule valeur
+possible est `factice`, qui est aussi la valeur par défaut : la démo démarre sans rien renseigner. L'adaptateur de
+l'IA (#13) ajoutera sa valeur. Une valeur inconnue empêche le démarrage : « Fournisseur OCR inconnu : … Valeurs
+possibles : factice ».
+
+Propriétés du faux fournisseur :
 
 | Variable | Propriété | Défaut | Rôle |
 | --- | --- | --- | --- |

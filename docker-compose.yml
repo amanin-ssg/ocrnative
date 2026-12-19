@@ -31,6 +31,8 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ocrnative}
       DATABASE_USERNAME: ${POSTGRES_USER:-ocrnative}
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-ocrnative}
+      # fournisseur OCR (#7) : factice par défaut, aucune variable à renseigner pour la démo
+      OCRNATIVE_OCR_FOURNISSEUR: ${OCRNATIVE_OCR_FOURNISSEUR:-factice}
     volumes:
       # stockage des pièces déposées (#6)
       - documents:/var/lib/ocrnative/documents
