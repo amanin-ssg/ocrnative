@@ -22,7 +22,9 @@ export function ConfirmationPage() {
       </h1>
       <div className="fr-alert fr-alert--success fr-mb-4w">
         <p className="fr-alert__title">Votre dossier est enregistré sous le numéro</p>
-        <p className="fr-h3 fr-mb-1w">{numeroDepose}</p>
+        <p className="fr-h5 fr-mb-1w" style={{ whiteSpace: "nowrap" }}>
+          {numeroDepose}
+        </p>
         <p>Conservez ce numéro : il identifie votre dossier.</p>
       </div>
       <section aria-labelledby={ensuiteId} className="fr-mb-4w">
