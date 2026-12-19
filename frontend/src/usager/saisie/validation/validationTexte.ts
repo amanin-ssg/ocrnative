@@ -3,10 +3,16 @@ import type { CodeErreur } from "./codes";
 
 const LONGUEUR_MAXIMALE = 100;
 
-/** Lettres (accentuées comprises), espace, trait d'union, apostrophes droite et typographique. */
-const BASE = String.raw`\p{L} '’\-`;
+/**
+ * Lettres latines, accentuées comprises (Latin-1 et Latin étendu A, sans × ni ÷) : la même
+ * classe explicite que le domaine (Texte.LETTRE, #49). \p{L} laisserait passer le cyrillique ou
+ * le grec, et \p{Script=Latin} les lettres pleine chasse, les chiffres romains ou les ligatures.
+ */
+const LETTRE = String.raw`A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u017F`;
+/** Lettres, espace, trait d'union, apostrophes droite et typographique. */
+const BASE = String.raw`${LETTRE} '’\-`;
 /** Au moins une lettre : « - » ou « (69) » seuls sont refusés. */
-const motif = (autorises: string) => new RegExp(`^(?=.*\\p{L})[${autorises}]+$`, "u");
+const motif = (autorises: string) => new RegExp(`^(?=.*[${LETTRE}])[${autorises}]+$`, "u");
 const CARACTERES_AUTORISES: Record<Exclude<ChampTexte, "numeroDocument">, RegExp> = {
   nomDeNaissance: motif(BASE),
   nomDUsage: motif(BASE),
