@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type MouseEvent } from "react";
+import { AlerteErreurs } from "../../shared/formulaire/AlerteErreurs";
 import { LIBELLES, type SaisieIdentite } from "./saisieIdentite";
 import type { CodeErreur } from "./validation/codes";
 import { messageErreur } from "./validation/messages";
@@ -18,56 +18,24 @@ type RecapitulatifErreursProps = {
   /** Erreurs et saisie de la dernière soumission : le récapitulatif ne change qu'à la suivante. */
   erreurs: ErreursSaisie;
   saisie: SaisieIdentite;
-  /** Numéro de la soumission : le focus revient sur l'alerte à chacune. */
   soumission: number;
 };
 
 /**
- * Alerte DSFR en tête du formulaire, qui reçoit le focus (RGAA 7.5, 12.7) : un lien par erreur,
- * dans l'ordre du formulaire, au texte « <libellé> : <message affiché sous le champ> ». Rôle
- * « alert » nommé par son titre (#55), pour être annoncé comme une alerte.
+ * Récapitulatif des erreurs de l'étape 1 : liens au texte « <libellé> : <message affiché sous
+ * le champ> », vers le champ texte ou la première partie fautive d'une date.
  */
 export function RecapitulatifErreurs({ erreurs, saisie, soumission }: RecapitulatifErreursProps) {
-  const alerte = useRef<HTMLDivElement>(null);
-  const titreId = useId();
-  useEffect(() => {
-    alerte.current?.focus();
-  }, [soumission]);
-
-  const liste = CHAMPS_DANS_L_ORDRE.flatMap((champ) => {
+  const liens = CHAMPS_DANS_L_ORDRE.flatMap((champ) => {
     const code = erreurs[champ];
-    return code === undefined ? [] : [{ champ, code, id: cible(champ, code, saisie) }];
+    return code === undefined
+      ? []
+      : [
+          {
+            cible: cible(champ, code, saisie),
+            texte: `${LIBELLES[champ]} : ${messageErreur(champ, code)}`,
+          },
+        ];
   });
-  const total = liste.length;
-
-  const allerAuChamp = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    const champ = document.getElementById(id);
-    // Centré, pour que l'en-tête ne le masque pas et que son libellé reste visible.
-    champ?.scrollIntoView({ block: "center" });
-    champ?.focus({ preventScroll: true });
-  };
-
-  return (
-    <div
-      ref={alerte}
-      tabIndex={-1}
-      role="alert"
-      aria-labelledby={titreId}
-      className="fr-alert fr-alert--error fr-mb-4w"
-    >
-      <h2 id={titreId} className="fr-alert__title">
-        Le formulaire contient {total} {total > 1 ? "erreurs" : "erreur"}
-      </h2>
-      <ul>
-        {liste.map(({ champ, code, id }) => (
-          <li key={champ}>
-            <a href={`#${id}`} onClick={allerAuChamp(id)}>
-              {`${LIBELLES[champ]} : ${messageErreur(champ, code)}`}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <AlerteErreurs liens={liens} soumission={soumission} />;
 }

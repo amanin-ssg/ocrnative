@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { BackendGatewayEnMemoire } from "../../shared/adapters/memoire/BackendGatewayEnMemoire";
@@ -7,6 +8,8 @@ import { arriverALEtape2 } from "../../test/parcoursUsager";
 const MO = 1024 * 1024;
 const LIBELLE = "Photo ou scan du recto de votre carte";
 const ENVOYER = "Envoyer mon dossier";
+// `accept` n'est qu'une aide au choix : la validation ne s'y fie pas, les tests non plus.
+const SANS_ACCEPT = userEvent.setup({ applyAccept: false });
 
 /** Fichier de la taille voulue, sans allouer son contenu. */
 function fichierDe(nom: string, octets: number, type: string) {
@@ -74,8 +77,7 @@ describe("Joindre le recto de ma carte (US-6.4)", () => {
     "refuse localement %s, à l'envoi, avec le message sous le champ",
     async (_cas, choisi, message) => {
       const { utilisateur } = await arriverALEtape2();
-      // `accept` n'est qu'une aide : la validation ne s'y fie pas.
-      if (choisi) await utilisateur.upload(champFichier(), choisi, { applyAccept: false } as never);
+      if (choisi) await SANS_ACCEPT.upload(champFichier(), choisi);
 
       await utilisateur.click(screen.getByRole("button", { name: ENVOYER }));
 
@@ -88,9 +90,7 @@ describe("Joindre le recto de ma carte (US-6.4)", () => {
 
   it("efface l'erreur dès qu'un fichier conforme remplace le fichier refusé", async () => {
     const { utilisateur } = await arriverALEtape2();
-    await utilisateur.upload(champFichier(), fichierDe("carte.heic", 2 * MO, "image/heic"), {
-      applyAccept: false,
-    } as never);
+    await SANS_ACCEPT.upload(champFichier(), fichierDe("carte.heic", 2 * MO, "image/heic"));
     await utilisateur.click(screen.getByRole("button", { name: ENVOYER }));
 
     await utilisateur.upload(champFichier(), fichierDe("carte.jpg", 2 * MO, "image/jpeg"));
