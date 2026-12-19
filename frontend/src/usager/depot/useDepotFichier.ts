@@ -24,5 +24,10 @@ export function useDepotFichier(tailleMax: number) {
     return trouvee;
   };
 
-  return { fichier, erreur, tentatives, choisir, verifier };
+  /** Erreur renvoyée par le serveur pour le fichier envoyé (US-6.5). */
+  const signaler = (code: CodeFichier) => {
+    setErreur(code);
+  };
+
+  return { fichier, erreur, tentatives, choisir, verifier, signaler };
 }

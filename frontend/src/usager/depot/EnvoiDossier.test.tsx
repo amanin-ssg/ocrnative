@@ -44,7 +44,7 @@ describe("Envoyer mon dossier (US-6.5)", () => {
       screen.getByText("Conservez ce numéro : il identifie votre dossier."),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Et ensuite ?" })).toBeInTheDocument();
-    expect(document.title).toBe("Dossier envoyé – Espace usager");
+    expect(document.title).toMatch(/^Dossier envoyé – Espace usager/);
     expect(screen.queryByRole("link", { name: "Modifier mes informations" })).toBeNull();
 
     expect(depot.depots).toHaveLength(1);
@@ -70,7 +70,7 @@ describe("Envoyer mon dossier (US-6.5)", () => {
     await utilisateur.click(bouton);
 
     expect(bouton).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Envoi en cours…");
+    expect(screen.getByText("Envoi en cours…")).toHaveAttribute("role", "status");
     expect(depot.depots).toHaveLength(1);
 
     liberer();

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useHorloge } from "../../shared/horloge/useHorloge";
 import { useParcoursUsager } from "../parcours/useParcoursUsager";
 import type { SaisieIdentite } from "./saisieIdentite";
@@ -20,11 +20,20 @@ export type Soumission = { erreurs: ErreursSaisie; saisie: SaisieIdentite; numer
  */
 export function useValidationSaisie() {
   // Gardée par le parcours, pour revenir de l'étape 2 sans ressaisie (US-5.6).
-  const { saisie, modifierSaisie } = useParcoursUsager();
-  const [erreurs, setErreurs] = useState<ErreursSaisie>({});
-  const [champsSignales, setChampsSignales] = useState<readonly Champ[]>([]);
+  const { saisie, modifierSaisie, erreursRenvoyees, renvoyerErreurs } = useParcoursUsager();
+  // Erreurs refusées par le serveur à l'envoi (US-6.5) : affichées comme une soumission.
+  const [erreurs, setErreurs] = useState<ErreursSaisie>(erreursRenvoyees ?? {});
+  const [champsSignales, setChampsSignales] = useState<readonly Champ[]>(() =>
+    CHAMPS_DANS_L_ORDRE.filter((champ) => erreursRenvoyees?.[champ] !== undefined),
+  );
   // Instantané de la dernière soumission en erreur, pour le récapitulatif (US-5.4).
-  const [soumission, setSoumission] = useState<Soumission | undefined>(undefined);
+  const [soumission, setSoumission] = useState<Soumission | undefined>(() =>
+    erreursRenvoyees === undefined ? undefined : { erreurs: erreursRenvoyees, saisie, numero: 1 },
+  );
+  // Affichées une fois : un retour ultérieur à l'étape 1 repart sans elles.
+  useEffect(() => {
+    if (erreursRenvoyees !== undefined) renvoyerErreurs(undefined);
+  }, [erreursRenvoyees, renvoyerErreurs]);
   const horloge = useHorloge();
 
   const modifier = (nouvelle: SaisieIdentite) => {

@@ -4,6 +4,7 @@ import { PageErreurInattendue } from "./shared/erreur/PageErreurInattendue";
 import { PageNonTrouvee } from "./shared/erreur/PageNonTrouvee";
 import { Layout } from "./shared/layout/Layout";
 import { CartePage } from "./usager/carte/CartePage";
+import { ConfirmationPage } from "./usager/confirmation/ConfirmationPage";
 import { ParcoursUsagerProvider } from "./usager/parcours/ParcoursUsagerProvider";
 import { UsagerPage } from "./usager/UsagerPage";
 
@@ -41,6 +42,7 @@ export function createRoutes({ chargerEspaceAgent = chargerAgentPage }: RoutesOp
               children: [
                 { index: true, element: <UsagerPage /> },
                 { path: "carte", element: <CartePage /> },
+                { path: "confirmation", element: <ConfirmationPage /> },
               ],
             },
             // Espace agent : chargé à la demande, l'usager ne télécharge pas son code.

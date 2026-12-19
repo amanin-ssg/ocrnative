@@ -6,6 +6,19 @@ export type CodeFichier =
   | "PDF_PLUSIEURS_PAGES"
   | "FICHIER_ILLISIBLE";
 
+const CODES_FICHIER: readonly string[] = [
+  "FICHIER_OBLIGATOIRE",
+  "FORMAT_NON_ACCEPTE",
+  "FICHIER_TROP_LOURD",
+  "PDF_PLUSIEURS_PAGES",
+  "FICHIER_ILLISIBLE",
+] satisfies readonly CodeFichier[];
+
+/** Le code renvoyé par le serveur est-il un code de fichier connu du front ? */
+export function estCodeFichier(code: string): code is CodeFichier {
+  return CODES_FICHIER.includes(code);
+}
+
 /** Ce que le navigateur déclare d'un fichier choisi : nom, taille, type MIME (peut être vide). */
 export type FichierDeclare = { name: string; size: number; type: string };
 

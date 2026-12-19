@@ -1,11 +1,13 @@
 import { Stepper } from "@codegouvfr/react-dsfr/Stepper";
 import { Button } from "@codegouvfr/react-dsfr/Button";
-import { useId, useState, type SyntheticEvent } from "react";
-import { Link, Navigate } from "react-router";
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
+import { Link, Navigate, useNavigate } from "react-router";
+import { useDepotDossier } from "../../shared/depot/useDepotDossier";
 import { AlerteErreurs } from "../../shared/formulaire/AlerteErreurs";
 import { PageTitle } from "../../shared/page/PageTitle";
 import { ChampFichier, ID_CHAMP_FICHIER, LIBELLE_FICHIER } from "../depot/ChampFichier";
 import { TAILLE_MAX_DEPOT } from "../depot/configurationDepot";
+import { interpreterRefus } from "../depot/interpreterRefus";
 import { messageFichier, type CodeFichier } from "../depot/reglesFichier";
 import { useDepotFichier } from "../depot/useDepotFichier";
 import { useParcoursUsager } from "../parcours/useParcoursUsager";
@@ -35,8 +37,8 @@ function valeurAffichee(saisie: SaisieIdentite, champ: ChampTexte | ChampDate): 
 
 /**
  * Étape 2 du parcours usager : dépôt du recto de la carte (US-6.4), contrôlé localement avant
- * tout envoi. Récapitule la saisie validée ; sans elle (accès direct, rechargement), renvoie à
- * l'étape 1.
+ * l'envoi au backend par le port DepotDossier (US-6.5). Récapitule la saisie validée ; sans elle
+ * (accès direct, rechargement, parcours terminé), renvoie à l'étape 1.
  */
 export function CartePage() {
   const recapId = useId();
@@ -46,13 +48,30 @@ export function CartePage() {
   const depot = useDepotFichier(TAILLE_MAX_DEPOT);
   // Dernière tentative d'envoi refusée localement, pour le récapitulatif d'erreurs.
   const [soumission, setSoumission] = useState<{ code: CodeFichier; numero: number }>();
-  if (saisieValidee === undefined) return <Navigate to="/usager" replace />;
+  const { envoiEnCours, panne, depose, envoyerDossier } = useEnvoiDossier();
+  if (saisieValidee === undefined) {
+    // Juste après le dépôt, la saisie est effacée pendant la navigation vers la confirmation.
+    return depose ? null : <Navigate to="/usager" replace />;
+  }
+
+  const signalerFichier = (code: CodeFichier) => {
+    setSoumission((precedente) => ({ code, numero: (precedente?.numero ?? 0) + 1 }));
+  };
 
   const envoyer = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (envoiEnCours) return;
     const code = depot.verifier();
-    // L'envoi au backend viendra avec le port DepotDossier (US-6.5, #60).
-    setSoumission(code === undefined ? undefined : { code, numero: depot.tentatives + 1 });
+    if (code !== undefined) {
+      signalerFichier(code);
+      return;
+    }
+    setSoumission(undefined);
+    if (depot.fichier === undefined) return;
+    void envoyerDossier(saisieValidee, depot.fichier, (refus) => {
+      depot.signaler(refus);
+      signalerFichier(refus);
+    });
   };
 
   const champs = CHAMPS_DANS_L_ORDRE.filter(
@@ -82,13 +101,24 @@ export function CartePage() {
         <h2 id={formulaireId} className="fr-h4">
           Le recto de votre carte
         </h2>
+        {panne !== undefined && <AlertePanne numero={panne} />}
         <ChampFichier
           fichier={depot.fichier}
           erreur={depot.erreur}
           tailleMax={TAILLE_MAX_DEPOT}
           onChange={depot.choisir}
         />
-        <Button type="submit">Envoyer mon dossier</Button>
+        <Button type="submit" disabled={envoiEnCours}>
+          Envoyer mon dossier
+        </Button>
+        {/* Zone présente dès l'affichage, pour que son changement soit annoncé. */}
+        <p role="status" className="fr-text--sm fr-mt-1w fr-mb-0">
+          {envoiEnCours ? "Envoi en cours…" : ""}
+        </p>
+        <p className="fr-text--sm fr-mt-1w fr-mb-0">
+          En envoyant, vous transmettez vos informations et la photo de votre carte pour
+          vérification.
+        </p>
       </form>
       <section aria-labelledby={recapId} className="fr-mb-4w">
         <h2 id={recapId} className="fr-h4">
@@ -112,4 +142,79 @@ export function CartePage() {
       </section>
     </>
   );
+}
+
+/** Alerte d'échec d'envoi (maquette « 7. Échec de l'envoi »), focalisée à chaque échec. */
+function AlertePanne({ numero }: { numero: number }) {
+  const alerte = useRef<HTMLDivElement>(null);
+  const titreId = useId();
+  useEffect(() => {
+    alerte.current?.focus();
+  }, [numero]);
+  return (
+    <div
+      ref={alerte}
+      tabIndex={-1}
+      role="alert"
+      aria-labelledby={titreId}
+      className="fr-alert fr-alert--error fr-mb-3w"
+    >
+      <h3 id={titreId} className="fr-alert__title">
+        Envoi impossible
+      </h3>
+      <p>
+        Votre dossier n'a pas pu être envoyé. Vos informations et votre fichier sont conservés :
+        réessayez dans quelques instants.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Envoi du dossier par le port DepotDossier : un seul envoi à la fois, même sur un double clic.
+ * Succès : fin du parcours et page de confirmation. Refus d'un champ d'identité : retour à
+ * l'étape 1 avec ses erreurs. Panne ou refus incompréhensible : alerte, tout est conservé.
+ */
+function useEnvoiDossier() {
+  const port = useDepotDossier();
+  const { terminer, renvoyerErreurs } = useParcoursUsager();
+  const naviguer = useNavigate();
+  const [envoiEnCours, setEnvoiEnCours] = useState(false);
+  // Numéro de l'échec, pour refocaliser l'alerte à chaque nouvel échec.
+  const [panne, setPanne] = useState<number>();
+  const [depose, setDepose] = useState(false);
+  // Garde synchrone : l'état React n'est pas encore à jour au second clic d'un double clic.
+  const verrou = useRef(false);
+
+  const envoyerDossier = async (
+    saisie: SaisieIdentite,
+    fichier: File,
+    refuserFichier: (code: CodeFichier) => void,
+  ) => {
+    if (verrou.current) return;
+    verrou.current = true;
+    setEnvoiEnCours(true);
+    setPanne(undefined);
+    const resultat = await port.deposer(saisie, fichier);
+    verrou.current = false;
+    setEnvoiEnCours(false);
+
+    if (resultat.issue === "depose") {
+      setDepose(true);
+      terminer(resultat.numero);
+      void naviguer("/usager/confirmation", { replace: true, state: CHANGEMENT_D_ETAPE });
+      return;
+    }
+    const refus = resultat.issue === "refuse" ? interpreterRefus(resultat.erreurs) : undefined;
+    if (refus === undefined) {
+      setPanne((precedente) => (precedente ?? 0) + 1);
+    } else if (Object.keys(refus.identite).length > 0) {
+      renvoyerErreurs(refus.identite);
+      void naviguer("/usager", { state: CHANGEMENT_D_ETAPE });
+    } else if (refus.fichier !== undefined) {
+      refuserFichier(refus.fichier);
+    }
+  };
+
+  return { envoiEnCours, panne, depose, envoyerDossier };
 }
