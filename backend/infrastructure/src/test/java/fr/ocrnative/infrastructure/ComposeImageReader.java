@@ -40,6 +40,17 @@ final class ComposeImageReader {
         return image;
     }
 
+    /** Noms des variables d'environnement d'un service (forme « clé: valeur » de {@code environment}). */
+    static java.util.Set<String> environmentOf(Path compose, String service) {
+        Map<?, ?> definition = asMap(asMap(load(compose).get("services")).get(service));
+        if (definition.isEmpty()) {
+            throw new IllegalStateException("service « %s » introuvable dans %s".formatted(service, compose));
+        }
+        java.util.Set<String> noms = new java.util.TreeSet<>();
+        asMap(definition.get("environment")).keySet().forEach(nom -> noms.add(String.valueOf(nom)));
+        return noms;
+    }
+
     /** Le docker-compose.yml de la démo, à la racine du dépôt, cherché en remontant depuis le dossier courant. */
     static Path demoComposeFile() {
         for (Path dossier = Path.of("").toAbsolutePath(); dossier != null; dossier = dossier.getParent()) {

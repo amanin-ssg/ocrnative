@@ -37,6 +37,8 @@ ocrnative:
     # pièces déposées, nommées par l'UUID du dossier (volume « documents » de docker-compose)
     repertoire: ${OCRNATIVE_DOCUMENTS_DIR:/var/lib/ocrnative/documents}
   ocr:
+    # fournisseur de lecture de la carte : factice (seule valeur tant que l'IA n'est pas choisie, #13)
+    fournisseur: ${OCRNATIVE_OCR_FOURNISSEUR:factice}
     factice:
       # cas rejoué pour un fichier qui n'est pas une image de démo (demo/cartes) : conforme, ecarts, echec, indisponible
       cas-par-defaut: ${OCRNATIVE_OCR_FACTICE_CAS_PAR_DEFAUT:conforme}
