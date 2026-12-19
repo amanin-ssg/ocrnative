@@ -5,6 +5,16 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ocrnative}
     username: ${DATABASE_USERNAME:ocrnative}
     password: ${DATABASE_PASSWORD:ocrnative}
+    hikari:
+      # en millisecondes ; base indisponible : 500 en 5 s environ au lieu de 30 s (arbitrage BO, #58)
+      connection-timeout: 5000
+      data-source-properties:
+        # en secondes (connexion et lecture) : une base figée accepte la connexion TCP mais ne répond plus ; sans ce délai de lecture,
+        # la requête attendrait indéfiniment (connection-timeout ne couvre que l'emprunt au pool).
+        # Flyway passe par la même DataSource : une migration de plus de 5 s ferait échouer le démarrage ;
+        # lui donner alors sa propre URL (spring.flyway.url) avec un socketTimeout plus long.
+        socketTimeout: 5
+        connectTimeout: 5
 
 management:
   endpoints:

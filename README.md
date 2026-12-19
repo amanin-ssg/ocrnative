@@ -55,7 +55,7 @@ Seul le front est exposé : nginx sert l'application et transmet `/api/` et `/ac
 | `400 Bad Request` (saisie ou pièce refusée) | `{"erreurs": [{"champ": "nomDeNaissance", "code": "OBLIGATOIRE"}, …]}`, codes des tables `docs/regles-*.csv` |
 | `400 Bad Request` (requête illisible) | `{"message": "Requête mal formée"}` |
 | `413 Content Too Large` (pièce de plus de 10 Mo) | `{"erreurs": [{"champ": "fichier", "code": "FICHIER_TROP_LOURD"}]}` |
-| `500 Internal Server Error` | `{"message": "Erreur interne, réessayez plus tard"}` |
+| `500 Internal Server Error` (base indisponible : en 5 s environ) | `{"message": "Erreur interne, réessayez plus tard"}` |
 
 Toutes les erreurs de saisie et de pièce sont renvoyées ensemble. Sur un refus, aucun numéro n'est consommé et
 aucun fichier n'est gardé. Les journaux ne contiennent ni le nom du fichier ni les données saisies.
