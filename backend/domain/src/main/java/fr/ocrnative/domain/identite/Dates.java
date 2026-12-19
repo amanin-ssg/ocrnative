@@ -4,9 +4,9 @@ import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.regex.Pattern;
 
-import static fr.ocrnative.domain.identite.CodeErreur.DATE_INEXISTANTE;
-import static fr.ocrnative.domain.identite.CodeErreur.DATE_MAL_FORMEE;
-import static fr.ocrnative.domain.identite.CodeErreur.OBLIGATOIRE;
+import static fr.ocrnative.domain.saisie.CodeErreur.DATE_INEXISTANTE;
+import static fr.ocrnative.domain.saisie.CodeErreur.DATE_MAL_FORMEE;
+import static fr.ocrnative.domain.saisie.CodeErreur.OBLIGATOIRE;
 
 /**
  * Règles communes des dates (US-5.3), dans l'ordre : obligatoire, bien formée, existante.

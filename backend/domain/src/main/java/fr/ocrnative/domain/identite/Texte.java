@@ -3,9 +3,9 @@ package fr.ocrnative.domain.identite;
 import java.text.Normalizer;
 import java.util.regex.Pattern;
 
-import static fr.ocrnative.domain.identite.CodeErreur.CARACTERES_INTERDITS;
-import static fr.ocrnative.domain.identite.CodeErreur.OBLIGATOIRE;
-import static fr.ocrnative.domain.identite.CodeErreur.TROP_LONG;
+import static fr.ocrnative.domain.saisie.CodeErreur.CARACTERES_INTERDITS;
+import static fr.ocrnative.domain.saisie.CodeErreur.OBLIGATOIRE;
+import static fr.ocrnative.domain.saisie.CodeErreur.TROP_LONG;
 
 /**
  * Règles communes des champs texte (US-5.2), dans l'ordre : obligatoire, caractères, longueur.

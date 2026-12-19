@@ -1,4 +1,4 @@
-package fr.ocrnative.domain.identite;
+package fr.ocrnative.domain.saisie;
 
 /**
  * Champs de l'identité déclarée. La clé est le nom du champ partagé avec le front

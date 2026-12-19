@@ -1,16 +1,19 @@
 package fr.ocrnative.domain.identite;
 
+import fr.ocrnative.domain.saisie.Champ;
+import fr.ocrnative.domain.saisie.ErreurDeSaisie;
+
 import fr.ocrnative.domain.Horloge;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
-import static fr.ocrnative.domain.identite.Champ.DATE_EXPIRATION;
-import static fr.ocrnative.domain.identite.Champ.NUMERO_DOCUMENT;
-import static fr.ocrnative.domain.identite.Champ.PRENOMS;
-import static fr.ocrnative.domain.identite.CodeErreur.DOCUMENT_EXPIRE;
-import static fr.ocrnative.domain.identite.CodeErreur.FORMAT_NUMERO_DOCUMENT;
-import static fr.ocrnative.domain.identite.CodeErreur.OBLIGATOIRE;
+import static fr.ocrnative.domain.saisie.Champ.DATE_EXPIRATION;
+import static fr.ocrnative.domain.saisie.Champ.NUMERO_DOCUMENT;
+import static fr.ocrnative.domain.saisie.Champ.PRENOMS;
+import static fr.ocrnative.domain.saisie.CodeErreur.DOCUMENT_EXPIRE;
+import static fr.ocrnative.domain.saisie.CodeErreur.FORMAT_NUMERO_DOCUMENT;
+import static fr.ocrnative.domain.saisie.CodeErreur.OBLIGATOIRE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

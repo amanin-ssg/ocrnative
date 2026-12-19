@@ -1,5 +1,7 @@
 package fr.ocrnative.domain.identite;
 
+import fr.ocrnative.domain.saisie.CodeErreur;
+
 import java.util.function.Function;
 
 /**

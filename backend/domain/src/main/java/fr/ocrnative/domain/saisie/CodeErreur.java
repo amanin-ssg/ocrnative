@@ -1,4 +1,4 @@
-package fr.ocrnative.domain.identite;
+package fr.ocrnative.domain.saisie;
 
 /**
  * Codes d'erreur de saisie, identiques à ceux du front (US-5.2, US-5.3).
