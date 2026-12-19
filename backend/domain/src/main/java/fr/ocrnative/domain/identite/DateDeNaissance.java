@@ -16,6 +16,11 @@ public final class DateDeNaissance extends ValeurSaisie<SaisieDate, LocalDate> {
         super(brute, valeur);
     }
 
+    /** Reconstitution par l'adaptateur de persistance, sans revalider : les dates dépendent du jour du dépôt. */
+    public static DateDeNaissance reconstituer(SaisieDate brute, LocalDate valeur) {
+        throw new UnsupportedOperationException("à implémenter");
+    }
+
     static Verification<DateDeNaissance> depuis(SaisieDate brute, LocalDate aujourdhui) {
         return Dates.verifier(brute).puis(date -> {
             if (!date.isBefore(aujourdhui)) {
