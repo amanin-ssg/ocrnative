@@ -41,6 +41,13 @@ export default defineConfig(({ mode }) => {
             testTimeout: 30_000,
           },
         },
+        {
+          test: {
+            name: "outils",
+            include: ["scripts/**/*.test.ts"],
+            environment: "node",
+          },
+        },
       ],
     },
   };
