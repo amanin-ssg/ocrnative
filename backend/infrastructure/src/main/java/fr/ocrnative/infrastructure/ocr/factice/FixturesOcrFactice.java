@@ -13,7 +13,6 @@ import java.io.InputStream;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -103,20 +102,10 @@ public record FixturesOcrFactice(Map<CasFactice, LectureOcr> lectures, Map<Strin
             JsonNode entree = table.get(empreinte);
             texte(entree, "image", CORRESPONDANCES);
             String cas = texte(entree, "cas", CORRESPONDANCES);
-            casParEmpreinte.put(empreinte, casNomme(cas).orElseThrow(() -> invalide(CORRESPONDANCES,
-                    "cas « " + cas + " » inconnu (conforme, ecarts, echec ou indisponible)")));
+            casParEmpreinte.put(empreinte, CasFactice.depuisNom(cas).orElseThrow(() -> invalide(CORRESPONDANCES,
+                    "cas « " + cas + " » inconnu. Valeurs possibles : " + CasFactice.nomsPossibles())));
         }
         return casParEmpreinte;
-    }
-
-    /** Le cas dont le nom de configuration est donné ({@code ecarts}), vide s'il n'existe pas. */
-    static Optional<CasFactice> casNomme(String nom) {
-        for (CasFactice cas : CasFactice.values()) {
-            if (cas.nom().equals(nom)) {
-                return Optional.of(cas);
-            }
-        }
-        return Optional.empty();
     }
 
     private static JsonNode objet(JsonNode parent, String champ, String fichier) {
