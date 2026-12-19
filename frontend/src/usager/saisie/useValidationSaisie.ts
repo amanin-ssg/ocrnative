@@ -1,0 +1,44 @@
+import { useState } from "react";
+import { useHorloge } from "../../shared/horloge/useHorloge";
+import { SAISIE_VIDE, type SaisieIdentite } from "./saisieIdentite";
+import {
+  CHAMPS_DANS_L_ORDRE,
+  type Champ,
+  type ErreursSaisie,
+  validerChamp,
+  validerSaisie,
+} from "./validation/validerSaisie";
+
+/**
+ * Saisie de l'identité et ses erreurs. Rien n'est validé avant la première soumission ; ensuite,
+ * les champs signalés à la dernière soumission sont revalidés à chaque modification, pour que
+ * l'erreur disparaisse dès que le champ est corrigé, sans en signaler de nouvelles à la frappe.
+ */
+export function useValidationSaisie() {
+  // En mémoire seulement : ni localStorage ni sessionStorage (arbitrage du business owner).
+  const [saisie, setSaisie] = useState<SaisieIdentite>(SAISIE_VIDE);
+  const [erreurs, setErreurs] = useState<ErreursSaisie>({});
+  const [champsSignales, setChampsSignales] = useState<readonly Champ[]>([]);
+  const horloge = useHorloge();
+
+  const modifier = (nouvelle: SaisieIdentite) => {
+    const aujourdhui = horloge.aujourdhui();
+    const revalidees: ErreursSaisie = {};
+    for (const champ of champsSignales) {
+      const code = validerChamp(nouvelle, champ, aujourdhui);
+      if (code !== undefined) revalidees[champ] = code;
+    }
+    setSaisie(nouvelle);
+    setErreurs(revalidees);
+  };
+
+  /** Valide toute la saisie, affiche et renvoie ses erreurs (vides si elle est conforme). */
+  const soumettre = (): ErreursSaisie => {
+    const trouvees = validerSaisie(saisie, horloge.aujourdhui());
+    setErreurs(trouvees);
+    setChampsSignales(CHAMPS_DANS_L_ORDRE.filter((champ) => trouvees[champ] !== undefined));
+    return trouvees;
+  };
+
+  return { saisie, erreurs, modifier, soumettre };
+}
