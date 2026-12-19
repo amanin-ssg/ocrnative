@@ -113,6 +113,27 @@ describe("Récapitulatif des erreurs (US-5.4)", () => {
     expect(champ("Numéro du document")).toHaveFocus();
   });
 
+  it("fait défiler le champ visé au milieu de l'écran avant de le focaliser", async () => {
+    const utilisateur = await ouvrirFormulaire();
+    await remplirAvecTroisErreurs(utilisateur);
+    await utilisateur.click(screen.getByRole("button", { name: CONTINUER }));
+    const defilement = vi.spyOn(champ("Numéro du document"), "scrollIntoView");
+
+    await utilisateur.click(
+      screen.getByRole("link", { name: `Numéro du document : ${MESSAGE_NUMERO}` }),
+    );
+
+    expect(defilement).toHaveBeenCalledWith({ block: "center" });
+  });
+
+  it("nomme l'alerte focalisée par son titre (groupe)", async () => {
+    const utilisateur = await ouvrirFormulaire();
+
+    await utilisateur.click(screen.getByRole("button", { name: CONTINUER }));
+
+    expect(screen.getByRole("group", { name: /^Le formulaire contient/ })).toHaveFocus();
+  });
+
   it("mène au premier champ fautif d'une date", async () => {
     const utilisateur = await ouvrirFormulaire();
     await remplirDate(utilisateur, "Date de naissance", "14/07/");

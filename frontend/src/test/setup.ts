@@ -10,6 +10,9 @@ expect.extend(axeMatchers);
 // on le déclare absent plutôt que de laisser jsdom l'annoncer à chaque test.
 HTMLCanvasElement.prototype.getContext = () => null;
 
+// jsdom n'implémente pas non plus le défilement : sans effet ici, espionné par les tests.
+Element.prototype.scrollIntoView = () => undefined;
+
 startDsfr();
 
 afterEach(() => {
