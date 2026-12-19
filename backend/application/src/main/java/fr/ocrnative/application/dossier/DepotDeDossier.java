@@ -49,7 +49,7 @@ public class DepotDeDossier implements DeposerDossier {
     public ResultatDepot deposer(DemandeDepot demande) {
         LocalDate aujourdhui = horloge.aujourdhui();
         ResultatValidation identite = IdentiteDeclaree.valider(demande.identite(), () -> aujourdhui);
-        PieceVerifiee.Verification piece = PieceVerifiee.verifier(demande.fichier(), analyse::analyser, tailleMaximale);
+        PieceVerifiee.Verification piece = PieceVerifiee.verifier(demande.fichier(), analyse, tailleMaximale);
 
         List<ErreurDeSaisie> erreurs = new ArrayList<>();
         if (identite instanceof ResultatValidation.Invalide invalide) {
