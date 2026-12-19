@@ -64,6 +64,28 @@ La taille maximale vient de `OCRNATIVE_DEPOT_TAILLE_MAX` (`10MB` par défaut) c�
 avec le même corps 413, toute requête de plus de 11 Mo (`TAILLE_MAX_REQUETE` dans `frontend/Dockerfile`, fixé à la
 construction de l'image) : les deux valeurs se changent ensemble.
 
+### Lecture OCR factice et cartes de démo
+
+Tant que le fournisseur d'IA n'est pas choisi (#13), la lecture de la carte est simulée par un faux fournisseur qui
+rejoue des lectures préparées (`backend/infrastructure/src/main/resources/ocr-factice/`). Les images de
+[`demo/cartes/`](demo/cartes) sont des cartes **fictives**, générées et marquées « SPÉCIMEN – CARTE FICTIVE ». Chacune
+est reconnue par son empreinte SHA-256 (`ocr-factice/correspondances.json`) et donne son cas :
+
+| Image | Identité à saisir | Lecture rejouée |
+| --- | --- | --- |
+| `carte-conforme.png` | Dupont / Hélène, Louise / 14 07 1990 / Lyon (69) / AB12CD345 / 03 05 2033 | les valeurs telles qu'imprimées (DUPONT, HELENE, LOUISE…) : après normalisation (#9), tout est égal |
+| `carte-ecarts.png` | Dupont / Marie, Louise / 14 07 1990 / Lyon (69) / AB12CD345 / 03 05 2033 | 3 écarts : prénoms « MARIE » seul, lieu illisible, numéro « AB12CD845 » |
+| `carte-echec.png` | n'importe laquelle | une facture fictive : document non reconnu |
+
+Tout autre fichier reçoit le cas par défaut. Propriétés du faux fournisseur :
+
+| Variable | Propriété | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `OCRNATIVE_OCR_FACTICE_CAS_PAR_DEFAUT` | `ocrnative.ocr.factice.cas-par-defaut` | `conforme` | `conforme`, `ecarts`, `echec` ou `indisponible` (échec relançable) |
+| `OCRNATIVE_OCR_FACTICE_DELAI` | `ocrnative.ocr.factice.delai` | `2s` | délai simulé d'une lecture |
+
+Une image de démo modifiée doit voir son empreinte mise à jour dans `correspondances.json` : un test le vérifie.
+
 ### Configuration
 
 Les identifiants de la base sont des valeurs de démo, utilisées par défaut. Pour les changer, ou changer le port :
