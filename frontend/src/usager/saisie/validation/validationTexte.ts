@@ -3,10 +3,16 @@ import type { CodeErreur } from "./codes";
 
 const LONGUEUR_MAXIMALE = 100;
 
-/** Lettres (accentuées comprises), espace, trait d'union, apostrophes droite et typographique. */
-const BASE = String.raw`\p{L} '’\-`;
+/**
+ * Lettres latines, accentuées comprises (Latin-1 et Latin étendu A, sans × ni ÷) : la même
+ * classe explicite que le domaine (Texte.LETTRE, #49). \p{L} laisserait passer le cyrillique ou
+ * le grec, et \p{Script=Latin} les lettres pleine chasse, les chiffres romains ou les ligatures.
+ */
+const LETTRE = String.raw`A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u017F`;
+/** Lettres, espace, trait d'union, apostrophes droite et typographique. */
+const BASE = String.raw`${LETTRE} '’\-`;
 /** Au moins une lettre : « - » ou « (69) » seuls sont refusés. */
-const motif = (autorises: string) => new RegExp(`^(?=.*\\p{L})[${autorises}]+$`, "u");
+const motif = (autorises: string) => new RegExp(`^(?=.*[${LETTRE}])[${autorises}]+$`, "u");
 const CARACTERES_AUTORISES: Record<Exclude<ChampTexte, "numeroDocument">, RegExp> = {
   nomDeNaissance: motif(BASE),
   nomDUsage: motif(BASE),
@@ -16,16 +22,22 @@ const CARACTERES_AUTORISES: Record<Exclude<ChampTexte, "numeroDocument">, RegExp
 const NUMERO_DOCUMENT = /^[A-Z0-9]{9}$/;
 
 /**
+ * Espaces au sens Unicode (White_Space), comme le `\s` Java en UNICODE_CHARACTER_CLASS : ni le
+ * `\s` ni le `trim()` de JavaScript, qui comptent aussi U+FEFF (BOM) parmi les espaces.
+ */
+const ESPACES = /\p{White_Space}+/gu;
+
+/**
  * Forme NFC (un accent saisi en caractère combinant devient la lettre accentuée), puis espaces
- * de début et de fin retirés et espaces multiples réduits à un seul.
+ * réduits à un seul et retirés en début et en fin.
  */
 export function normaliserTexte(brut: string): string {
-  return brut.normalize("NFC").trim().replace(/\s+/g, " ");
+  return brut.normalize("NFC").replace(ESPACES, " ").replace(/^ | $/g, "");
 }
 
 /** Majuscules, tous les espaces retirés : « ab12 cd345 » devient « AB12CD345 ». */
 export function normaliserNumeroDocument(brut: string): string {
-  return brut.normalize("NFC").replace(/\s+/g, "").toUpperCase();
+  return brut.normalize("NFC").replace(ESPACES, "").toUpperCase();
 }
 
 /**
