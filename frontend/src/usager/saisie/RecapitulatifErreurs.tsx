@@ -24,7 +24,8 @@ type RecapitulatifErreursProps = {
 
 /**
  * Alerte DSFR en tête du formulaire, qui reçoit le focus (RGAA 7.5, 12.7) : un lien par erreur,
- * dans l'ordre du formulaire, au texte « <libellé> : <message affiché sous le champ> ».
+ * dans l'ordre du formulaire, au texte « <libellé> : <message affiché sous le champ> ». Rôle
+ * « alert » nommé par son titre (#55), pour être annoncé comme une alerte.
  */
 export function RecapitulatifErreurs({ erreurs, saisie, soumission }: RecapitulatifErreursProps) {
   const alerte = useRef<HTMLDivElement>(null);
@@ -51,7 +52,7 @@ export function RecapitulatifErreurs({ erreurs, saisie, soumission }: Recapitula
     <div
       ref={alerte}
       tabIndex={-1}
-      role="group"
+      role="alert"
       aria-labelledby={titreId}
       className="fr-alert fr-alert--error fr-mb-4w"
     >
