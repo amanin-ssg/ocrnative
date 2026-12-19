@@ -86,6 +86,20 @@ Tout autre fichier reçoit le cas par défaut. Propriétés du faux fournisseur 
 
 Une image de démo modifiée doit voir son empreinte mise à jour dans `correspondances.json` : un test le vérifie.
 
+#### Brancher un nouvel adaptateur OCR (#13)
+
+Tout adaptateur du port `OcrProvider` rejoue le test de contrat
+[`OcrProviderContrat`](backend/infrastructure/src/test/java/fr/ocrnative/infrastructure/ocr/OcrProviderContrat.java),
+comme le faux fournisseur (`OcrFacticeContratTest`). Il suffit d'écrire une sous-classe qui fournit :
+
+- `adaptateur()` : l'adaptateur à vérifier ;
+- `documentLisible()` et `lectureAttendue()` : une carte de démo et sa lecture ;
+- `documentQuiNEstPasUneCni()` : par exemple `demo/cartes/carte-echec.png` ;
+- `delaiMaximal()` : le délai maximal d'une lecture.
+
+Les règles s'exécutent alors sans rien réécrire : la lecture attendue avec ses 6 champs, `DOCUMENT_NON_RECONNU` pour
+un document qui n'est pas une CNI, un échec pour un contenu vide ou corrompu, jamais d'exception, et le délai respecté.
+
 ### Configuration
 
 Les identifiants de la base sont des valeurs de démo, utilisées par défaut. Pour les changer, ou changer le port :
