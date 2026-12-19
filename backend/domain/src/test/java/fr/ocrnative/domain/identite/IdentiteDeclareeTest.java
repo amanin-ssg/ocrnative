@@ -128,6 +128,22 @@ class IdentiteDeclareeTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void une_identite_se_reconstitue_a_l_identique_depuis_ses_valeurs_brutes_et_normalisees() {
+        IdentiteDeclaree identite = valide(saisieConforme());
+
+        IdentiteDeclaree reconstituee = new IdentiteDeclaree(
+                NomDeNaissance.reconstituer(identite.nomDeNaissance().brute(), identite.nomDeNaissance().valeur()),
+                identite.nomDUsage().map(nom -> NomDUsage.reconstituer(nom.brute(), nom.valeur())),
+                Prenoms.reconstituer(identite.prenoms().brute(), identite.prenoms().valeur()),
+                DateDeNaissance.reconstituer(identite.dateDeNaissance().brute(), identite.dateDeNaissance().valeur()),
+                LieuDeNaissance.reconstituer(identite.lieuDeNaissance().brute(), identite.lieuDeNaissance().valeur()),
+                NumeroDocument.reconstituer(identite.numeroDocument().brute(), identite.numeroDocument().valeur()),
+                DateExpiration.reconstituer(identite.dateExpiration().brute(), identite.dateExpiration().valeur()));
+
+        assertThat(reconstituee).isEqualTo(identite);
+    }
+
     private static IdentiteDeclaree valide(SaisieIdentite saisie) {
         ResultatValidation resultat = IdentiteDeclaree.valider(saisie, LE_18_DECEMBRE_2026);
         assertThat(resultat).isInstanceOf(ResultatValidation.Valide.class);

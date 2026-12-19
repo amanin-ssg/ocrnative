@@ -31,6 +31,15 @@ L'espace usager affiche « Service disponible » quand toute la chaîne répond.
 
 Seul le front est exposé : nginx sert l'application et transmet `/api/` et `/actuator/health` au backend.
 
+### Données déposées
+
+> ⚠️ **Spécimens ou cartes fictives uniquement, jamais une vraie pièce d'identité** : rien n'est purgé automatiquement.
+
+- Les dossiers sont dans PostgreSQL (volume `postgres-data`), avec la saisie brute et normalisée.
+- Les fichiers déposés sont dans le volume `documents`, monté sur `/var/lib/ocrnative/documents` dans le backend
+  (variable `OCRNATIVE_DOCUMENTS_DIR`). Chaque fichier porte le nom de l'UUID de son dossier, jamais son nom d'origine.
+- Pas de purge automatique pour ce POC : `docker compose down -v` efface tous les dossiers et tous les fichiers.
+
 ### Configuration
 
 Les identifiants de la base sont des valeurs de démo, utilisées par défaut. Pour les changer, ou changer le port :

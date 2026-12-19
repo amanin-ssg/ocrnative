@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** Faux du port Dossiers : compteur annuel en mémoire, panne d'enregistrement simulable. */
 class DossiersEnMemoire implements Dossiers {
@@ -35,5 +36,10 @@ class DossiersEnMemoire implements Dossiers {
             throw panneAEnregistrement;
         }
         enregistres.add(dossier);
+    }
+
+    @Override
+    public Optional<Dossier> parNumero(NumeroDossier numero) {
+        return enregistres.stream().filter(dossier -> dossier.numero().equals(numero)).findFirst();
     }
 }

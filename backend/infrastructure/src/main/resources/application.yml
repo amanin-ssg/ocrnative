@@ -18,3 +18,8 @@ management:
       # pas de sondes liveness/readiness pour le POC (pas de Kubernetes)
       probes:
         enabled: false
+
+ocrnative:
+  documents:
+    # pièces déposées, nommées par l'UUID du dossier (volume « documents » de docker-compose)
+    repertoire: ${OCRNATIVE_DOCUMENTS_DIR:/var/lib/ocrnative/documents}
