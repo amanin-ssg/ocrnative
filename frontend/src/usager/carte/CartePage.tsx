@@ -61,7 +61,10 @@ export function CartePage() {
 
   return (
     <>
-      <PageTitle>Votre carte d'identité – Espace usager</PageTitle>
+      {/* Comme à l'étape 1 : l'onglet signale l'erreur tant que le récapitulatif est affiché. */}
+      <PageTitle>
+        {`${soumission === undefined ? "" : "Erreur : "}Votre carte d'identité – Espace usager`}
+      </PageTitle>
       {/* Le h1 précède le Stepper, dont react-dsfr rend le titre en h2. */}
       <h1 ref={titre} tabIndex={-1}>
         Votre carte d'identité
