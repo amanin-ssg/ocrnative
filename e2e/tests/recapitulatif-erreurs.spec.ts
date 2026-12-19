@@ -49,7 +49,7 @@ test.describe("Récapitulatif des erreurs au clavier seul (US-5.4)", () => {
     await remplirAuClavierAvecTroisErreurs(page);
     await page.keyboard.press("Enter");
 
-    const alerte = page.locator(".fr-alert--error");
+    const alerte = page.getByRole("alert", { name: "Le formulaire contient 3 erreurs" });
     await expect(alerte).toBeFocused();
     await expect(alerte.getByRole("heading")).toHaveText("Le formulaire contient 3 erreurs");
     await expect(alerte.getByRole("link")).toHaveText([

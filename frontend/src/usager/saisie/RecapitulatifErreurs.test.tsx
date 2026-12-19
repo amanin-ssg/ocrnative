@@ -126,12 +126,13 @@ describe("Récapitulatif des erreurs (US-5.4)", () => {
     expect(defilement).toHaveBeenCalledWith({ block: "center" });
   });
 
-  it("nomme l'alerte focalisée par son titre (groupe)", async () => {
+  it("expose le récapitulatif focalisé comme une alerte nommée par son titre (#55)", async () => {
     const utilisateur = await ouvrirFormulaire();
+    await remplirAvecTroisErreurs(utilisateur);
 
     await utilisateur.click(screen.getByRole("button", { name: CONTINUER }));
 
-    expect(screen.getByRole("group", { name: /^Le formulaire contient/ })).toHaveFocus();
+    expect(screen.getByRole("alert", { name: "Le formulaire contient 3 erreurs" })).toHaveFocus();
   });
 
   it("mène au premier champ fautif d'une date", async () => {
