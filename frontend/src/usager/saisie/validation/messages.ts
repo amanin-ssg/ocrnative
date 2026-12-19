@@ -39,6 +39,8 @@ const MESSAGES: Record<CodeErreur, string | Partial<Record<Champ, string>>> = {
   AGE_MAXIMAL_DEPASSE: "Vérifiez l'année de naissance",
   DOCUMENT_EXPIRE:
     "Votre carte est expirée : la date d'expiration doit être aujourd'hui ou plus tard",
+  EXPIRATION_TROP_LOINTAINE:
+    "Vérifiez la date d'expiration : une carte d'identité est valable 10 ans au plus",
   EXPIRATION_AVANT_NAISSANCE: "La date d'expiration doit être après la date de naissance",
 };
 

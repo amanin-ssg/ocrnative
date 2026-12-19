@@ -11,6 +11,8 @@ const FORMAT: Record<Partie, RegExp> = {
   annee: /^[0-9]{4}$/,
 };
 const AGE_MAXIMAL = 120;
+/** Durée de validité maximale d'une carte d'identité (#48). */
+const VALIDITE_MAXIMALE = 10;
 
 /** Chaque partie normalisée comme un texte, puis débarrassée de ses espaces intérieurs. */
 function normaliser(date: DateSaisie): DateSaisie {
@@ -57,7 +59,8 @@ export function validerDateNaissance(
 }
 
 /**
- * Expiration aujourd'hui ou plus tard, puis postérieure à la naissance quand celle-ci est une
+ * Expiration aujourd'hui ou plus tard, au plus dans 10 ans (le jour anniversaire compris), puis
+ * postérieure à la naissance quand celle-ci est une
  * date existante (même future : son erreur est signalée sur son propre groupe).
  */
 export function validerDateExpiration(
@@ -68,6 +71,8 @@ export function validerDateExpiration(
   const lecture = lire(saisie);
   if ("code" in lecture) return lecture.code;
   if (comparer(lecture.date, aujourdhui) < 0) return "DOCUMENT_EXPIRE";
+  const limite = { ...aujourdhui, annee: aujourdhui.annee + VALIDITE_MAXIMALE };
+  if (comparer(lecture.date, limite) > 0) return "EXPIRATION_TROP_LOINTAINE";
   const dateDeNaissance = lire(naissance);
   if ("date" in dateDeNaissance && comparer(lecture.date, dateDeNaissance.date) <= 0) {
     return "EXPIRATION_AVANT_NAISSANCE";
