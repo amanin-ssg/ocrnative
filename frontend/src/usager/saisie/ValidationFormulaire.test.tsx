@@ -81,7 +81,7 @@ describe("Avertir d'un champ vide ou mal rempli (US-5.2)", () => {
     await utilisateur.click(screen.getByRole("button", { name: CONTINUER }));
 
     expect(champ("Prénoms")).toHaveAccessibleDescription(
-      /Les prénoms ne peuvent contenir que des lettres, espaces, virgules, traits d'union et apostrophes/,
+      /Les prénoms ne peuvent contenir que des lettres de l'alphabet latin, espaces, virgules, traits d'union et apostrophes/,
     );
   });
 
@@ -105,7 +105,7 @@ describe("Avertir d'un champ vide ou mal rempli (US-5.2)", () => {
     await utilisateur.type(champ("Nom de naissance"), "Dupont2");
 
     expect(champ("Nom de naissance")).toHaveAccessibleDescription(
-      /Le nom ne peut contenir que des lettres, espaces, traits d'union et apostrophes/,
+      /Le nom ne peut contenir que des lettres de l'alphabet latin, espaces, traits d'union et apostrophes/,
     );
   });
 

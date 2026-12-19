@@ -1,48 +1,15 @@
 import { Stepper } from "@codegouvfr/react-dsfr/Stepper";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { PageTitle } from "../shared/page/PageTitle";
 import { AideCarte } from "./saisie/AideCarte";
 import { FormulaireIdentite } from "./saisie/FormulaireIdentite";
-import { SAISIE_VIDE, type SaisieIdentite } from "./saisie/saisieIdentite";
 import { useEstPetitEcran } from "./saisie/useEstPetitEcran";
-import {
-  CHAMPS_DANS_L_ORDRE,
-  type Champ,
-  type ErreursSaisie,
-  validerChamp,
-  validerSaisie,
-} from "./saisie/validation/validerSaisie";
+import { useValidationSaisie } from "./saisie/useValidationSaisie";
 
 /** Étape 1 du parcours usager : saisie de l'identité telle qu'elle figure sur la carte. */
 export function UsagerPage() {
   const titreId = useId();
-  // En mémoire seulement : ni localStorage ni sessionStorage (arbitrage du business owner).
-  const [saisie, setSaisie] = useState<SaisieIdentite>(SAISIE_VIDE);
-  // Validés à la soumission ; ensuite, les champs signalés à la dernière soumission sont
-  // revalidés à chaque modification (l'erreur disparaît dès que le champ est corrigé).
-  const [erreurs, setErreurs] = useState<ErreursSaisie>({});
-  const [champsSignales, setChampsSignales] = useState<readonly Champ[]>([]);
-
-  const revalider = (nouvelle: SaisieIdentite, champs: readonly Champ[]) => {
-    const revalidees: ErreursSaisie = {};
-    for (const champ of champs) {
-      const code = validerChamp(nouvelle, champ);
-      if (code !== undefined) revalidees[champ] = code;
-    }
-    return revalidees;
-  };
-
-  const modifier = (nouvelle: SaisieIdentite) => {
-    setSaisie(nouvelle);
-    setErreurs(revalider(nouvelle, champsSignales));
-  };
-
-  const soumettre = () => {
-    const trouvees = validerSaisie(saisie);
-    setErreurs(trouvees);
-    setChampsSignales(CHAMPS_DANS_L_ORDRE.filter((champ) => trouvees[champ] !== undefined));
-  };
-
+  const { saisie, erreurs, modifier, soumettre } = useValidationSaisie();
   const petitEcran = useEstPetitEcran();
 
   return (
@@ -69,7 +36,9 @@ export function UsagerPage() {
             saisie={saisie}
             erreurs={erreurs}
             onChange={modifier}
-            onSubmit={soumettre}
+            onSubmit={() => {
+              soumettre();
+            }}
           />
         </div>
         {!petitEcran && (

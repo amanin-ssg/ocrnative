@@ -113,6 +113,7 @@ export function FormulaireIdentite({
         legende="Date de naissance"
         aide="Exemple : 14 07 1990"
         valeur={saisie.dateDeNaissance}
+        erreur={erreurs.dateDeNaissance}
         onChange={modifier("dateDeNaissance")}
         autocomplete="bday"
       />
@@ -139,6 +140,7 @@ export function FormulaireIdentite({
         legende="Date d'expiration"
         aide="Exemple : 03 05 2033"
         valeur={saisie.dateExpiration}
+        erreur={erreurs.dateExpiration}
         onChange={modifier("dateExpiration")}
       />
       <Button type="submit">Continuer vers le dépôt de la carte</Button>
