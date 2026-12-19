@@ -2,6 +2,7 @@ package fr.ocrnative.application.dossier;
 
 import fr.ocrnative.application.port.in.DemandeDepot;
 import fr.ocrnative.application.port.in.ResultatDepot;
+import fr.ocrnative.application.port.out.AnalyseDocument;
 import fr.ocrnative.domain.Horloge;
 import fr.ocrnative.domain.dossier.AnalyseFichier;
 import fr.ocrnative.domain.dossier.Dossier;
@@ -34,15 +35,30 @@ class DepotDeDossierTest {
 
     private static final Horloge LE_19_DECEMBRE_2026 = () -> LocalDate.of(2026, 12, 19);
     private static final int TROIS_MO = 3 * 1024 * 1024;
-    private static final AnalyseFichier JPEG_LISIBLE = new AnalyseFichier(Optional.of(TypeDocument.JPEG), true, 1);
-    private static final AnalyseFichier PDF_DE_2_PAGES = new AnalyseFichier(Optional.of(TypeDocument.PDF), true, 2);
+    private static final Analyse JPEG_LISIBLE = new Analyse(Optional.of(TypeDocument.JPEG), new AnalyseFichier(true, 1));
+    private static final Analyse PDF_DE_2_PAGES = new Analyse(Optional.of(TypeDocument.PDF), new AnalyseFichier(true, 2));
+
+    /** Résultat simulé des deux temps de l'analyse : signature, puis lisibilité et pages. */
+    private record Analyse(Optional<TypeDocument> type, AnalyseFichier complete) {
+    }
 
     private final DossiersEnMemoire dossiers = new DossiersEnMemoire();
     private final StockageEnMemoire stockage = new StockageEnMemoire();
     /** Analyse simulée : le résultat est choisi par la taille du fichier. */
-    private final Map<Integer, AnalyseFichier> analyses = new HashMap<>();
-    private final DepotDeDossier depot = new DepotDeDossier(dossiers, stockage,
-            contenu -> analyses.getOrDefault(contenu.length, JPEG_LISIBLE), LE_19_DECEMBRE_2026, TailleMaximale.PAR_DEFAUT);
+    private final Map<Integer, Analyse> analyses = new HashMap<>();
+    private final AnalyseDocument analyseDocument = new AnalyseDocument() {
+        @Override
+        public Optional<TypeDocument> detecterType(byte[] contenu) {
+            return analyses.getOrDefault(contenu.length, JPEG_LISIBLE).type();
+        }
+
+        @Override
+        public AnalyseFichier analyser(byte[] contenu, TypeDocument type) {
+            return analyses.getOrDefault(contenu.length, JPEG_LISIBLE).complete();
+        }
+    };
+    private final DepotDeDossier depot = new DepotDeDossier(dossiers, stockage, analyseDocument, LE_19_DECEMBRE_2026,
+            TailleMaximale.PAR_DEFAUT);
 
     private static SaisieIdentite identiteValide() {
         return new SaisieIdentite(" Dupont ", null, "Marie", new SaisieDate("14", "07", "1990"),
@@ -89,16 +105,16 @@ class DepotDeDossierTest {
                 Arguments.of("aucun fichier", null, JPEG_LISIBLE, CodeErreur.FICHIER_OBLIGATOIRE),
                 Arguments.of("fichier vide", new byte[0], JPEG_LISIBLE, CodeErreur.FICHIER_ILLISIBLE),
                 Arguments.of("carte.jpg contenant un .exe", new byte[20],
-                        new AnalyseFichier(Optional.empty(), false, 0), CodeErreur.FORMAT_NON_ACCEPTE),
+                        new Analyse(Optional.empty(), new AnalyseFichier(false, 0)), CodeErreur.FORMAT_NON_ACCEPTE),
                 Arguments.of("JPEG de 10 Mo + 1 octet", new byte[10 * 1024 * 1024 + 1], JPEG_LISIBLE, CodeErreur.FICHIER_TROP_LOURD),
                 Arguments.of("PDF de 2 pages", new byte[30], PDF_DE_2_PAGES, CodeErreur.PDF_PLUSIEURS_PAGES),
                 Arguments.of("PDF tronqué", new byte[40],
-                        new AnalyseFichier(Optional.of(TypeDocument.PDF), false, 0), CodeErreur.FICHIER_ILLISIBLE));
+                        new Analyse(Optional.of(TypeDocument.PDF), new AnalyseFichier(false, 0)), CodeErreur.FICHIER_ILLISIBLE));
     }
 
     @ParameterizedTest(name = "{0} → {3}")
     @MethodSource("piecesRefusees")
-    void une_piece_refusee_ne_cree_rien(String cas, byte[] fichier, AnalyseFichier analyse, CodeErreur code) {
+    void une_piece_refusee_ne_cree_rien(String cas, byte[] fichier, Analyse analyse, CodeErreur code) {
         if (fichier != null) {
             analyses.put(fichier.length, analyse);
         }
