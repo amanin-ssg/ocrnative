@@ -3,18 +3,21 @@ import { useId } from "react";
 import { PageTitle } from "../shared/page/PageTitle";
 import { AideCarte } from "./saisie/AideCarte";
 import { FormulaireIdentite } from "./saisie/FormulaireIdentite";
+import { RecapitulatifErreurs } from "./saisie/RecapitulatifErreurs";
 import { useEstPetitEcran } from "./saisie/useEstPetitEcran";
 import { useValidationSaisie } from "./saisie/useValidationSaisie";
 
 /** Étape 1 du parcours usager : saisie de l'identité telle qu'elle figure sur la carte. */
 export function UsagerPage() {
   const titreId = useId();
-  const { saisie, erreurs, modifier, soumettre } = useValidationSaisie();
+  const { saisie, erreurs, soumission, modifier, soumettre } = useValidationSaisie();
   const petitEcran = useEstPetitEcran();
 
   return (
     <>
-      <PageTitle>Vos informations d'identité – Espace usager</PageTitle>
+      <PageTitle>
+        {`${soumission === undefined ? "" : "Erreur : "}Vos informations d'identité – Espace usager`}
+      </PageTitle>
       {/* Le h1 précède le Stepper, dont react-dsfr rend le titre en h2. */}
       <h1 id={titreId}>Vos informations d'identité</h1>
       <Stepper
@@ -31,6 +34,13 @@ export function UsagerPage() {
       {petitEcran && <AideCarte repliee />}
       <div className="fr-grid-row fr-grid-row--gutters">
         <div className="fr-col-12 fr-col-md-8">
+          {soumission !== undefined && (
+            <RecapitulatifErreurs
+              erreurs={soumission.erreurs}
+              saisie={soumission.saisie}
+              soumission={soumission.numero}
+            />
+          )}
           <FormulaireIdentite
             titreId={titreId}
             saisie={saisie}
