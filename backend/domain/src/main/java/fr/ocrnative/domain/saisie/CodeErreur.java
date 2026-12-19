@@ -1,7 +1,7 @@
 package fr.ocrnative.domain.saisie;
 
 /**
- * Codes d'erreur de saisie, identiques à ceux du front (US-5.2, US-5.3).
+ * Codes d'erreur de saisie, identiques à ceux du front (US-5.2, US-5.3, US-6.1).
  */
 public enum CodeErreur {
     OBLIGATOIRE,
@@ -14,5 +14,10 @@ public enum CodeErreur {
     AGE_MAXIMAL_DEPASSE,
     DOCUMENT_EXPIRE,
     EXPIRATION_TROP_LOINTAINE,
-    EXPIRATION_AVANT_NAISSANCE
+    EXPIRATION_AVANT_NAISSANCE,
+    FICHIER_OBLIGATOIRE,
+    FORMAT_NON_ACCEPTE,
+    FICHIER_TROP_LOURD,
+    FICHIER_ILLISIBLE,
+    PDF_PLUSIEURS_PAGES
 }

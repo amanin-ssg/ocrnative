@@ -19,11 +19,12 @@
             <testResource>
                 <directory>src/test/resources</directory>
             </testResource>
-            <!-- Table unique des règles de saisie, partagée avec le front (US-5.5) -->
+            <!-- Tables des règles partagées avec le front (US-5.5, US-6.1) -->
             <testResource>
                 <directory>../../docs</directory>
                 <includes>
                     <include>regles-saisie-identite.csv</include>
+                    <include>regles-piece-jointe.csv</include>
                 </includes>
             </testResource>
         </testResources>
