@@ -1,7 +1,13 @@
 import { Stepper } from "@codegouvfr/react-dsfr/Stepper";
-import { useId } from "react";
+import { Button } from "@codegouvfr/react-dsfr/Button";
+import { useId, useState, type SyntheticEvent } from "react";
 import { Link, Navigate } from "react-router";
+import { AlerteErreurs } from "../../shared/formulaire/AlerteErreurs";
 import { PageTitle } from "../../shared/page/PageTitle";
+import { ChampFichier, ID_CHAMP_FICHIER, LIBELLE_FICHIER } from "../depot/ChampFichier";
+import { TAILLE_MAX_DEPOT } from "../depot/configurationDepot";
+import { messageFichier, type CodeFichier } from "../depot/reglesFichier";
+import { useDepotFichier } from "../depot/useDepotFichier";
 import { useParcoursUsager } from "../parcours/useParcoursUsager";
 import { CHANGEMENT_D_ETAPE, useTitreFocalise } from "../parcours/useTitreFocalise";
 import {
@@ -28,14 +34,26 @@ function valeurAffichee(saisie: SaisieIdentite, champ: ChampTexte | ChampDate): 
 }
 
 /**
- * Étape 2 du parcours usager : emplacement du dépôt de la carte, que #6 complétera. Récapitule
- * la saisie validée ; sans elle (accès direct, rechargement), renvoie à l'étape 1.
+ * Étape 2 du parcours usager : dépôt du recto de la carte (US-6.4), contrôlé localement avant
+ * tout envoi. Récapitule la saisie validée ; sans elle (accès direct, rechargement), renvoie à
+ * l'étape 1.
  */
 export function CartePage() {
   const recapId = useId();
   const { saisieValidee } = useParcoursUsager();
   const titre = useTitreFocalise<HTMLHeadingElement>();
+  const formulaireId = useId();
+  const depot = useDepotFichier(TAILLE_MAX_DEPOT);
+  // Dernière tentative d'envoi refusée localement, pour le récapitulatif d'erreurs.
+  const [soumission, setSoumission] = useState<{ code: CodeFichier; numero: number }>();
   if (saisieValidee === undefined) return <Navigate to="/usager" replace />;
+
+  const envoyer = (event: SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const code = depot.verifier();
+    // L'envoi au backend viendra avec le port DepotDossier (US-6.5, #60).
+    setSoumission(code === undefined ? undefined : { code, numero: depot.tentatives + 1 });
+  };
 
   const champs = CHAMPS_DANS_L_ORDRE.filter(
     (champ) => !(champ === "nomDUsage" && valeurAffichee(saisieValidee, champ) === ""),
@@ -49,9 +67,29 @@ export function CartePage() {
         Votre carte d'identité
       </h1>
       <Stepper currentStep={2} stepCount={2} title="Votre carte d'identité" />
-      <p className="fr-text--lead">
-        Le dépôt de la photo du recto de votre carte arrive dans une prochaine version.
-      </p>
+      {soumission !== undefined && (
+        <AlerteErreurs
+          liens={[
+            {
+              cible: ID_CHAMP_FICHIER,
+              texte: `${LIBELLE_FICHIER} : ${messageFichier(soumission.code, TAILLE_MAX_DEPOT)}`,
+            },
+          ]}
+          soumission={soumission.numero}
+        />
+      )}
+      <form aria-labelledby={formulaireId} noValidate onSubmit={envoyer} className="fr-mb-6w">
+        <h2 id={formulaireId} className="fr-h4">
+          Le recto de votre carte
+        </h2>
+        <ChampFichier
+          fichier={depot.fichier}
+          erreur={depot.erreur}
+          tailleMax={TAILLE_MAX_DEPOT}
+          onChange={depot.choisir}
+        />
+        <Button type="submit">Envoyer mon dossier</Button>
+      </form>
       <section aria-labelledby={recapId} className="fr-mb-4w">
         <h2 id={recapId} className="fr-h4">
           Vos informations
