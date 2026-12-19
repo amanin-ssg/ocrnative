@@ -1,7 +1,7 @@
 // jsdom remplace FormData et Blob par les siens, que le fetch de Node ne sait pas envoyer :
 // l'adaptateur est testé avec les implémentations natives, celles du navigateur réel.
 // @vitest-environment node
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { ResultatDepot } from "../../depot/DepotDossier";
@@ -10,7 +10,7 @@ import {
   IDENTITE_DE_TEST,
   verifierContratDepotDossier,
 } from "../../../test/contrats/depotDossierContract";
-import { HttpDepotDossier } from "./HttpDepotDossier";
+import { DELAI_MAXIMAL_DEPOT_MS, HttpDepotDossier } from "./HttpDepotDossier";
 
 const BACKEND = "http://backend.test";
 const DOSSIERS = `${BACKEND}/api/dossiers`;
@@ -114,5 +114,23 @@ describe("HttpDepotDossier : traduction des réponses", () => {
     server.use(http.post(DOSSIERS, reponse));
 
     await expect(deposer()).resolves.toEqual({ issue: "panne" });
+  });
+
+  it("abandonne après le délai maximal et répond « panne »", async () => {
+    server.use(
+      http.post(DOSSIERS, async () => {
+        await delay("infinite");
+        return HttpResponse.json({ numero: "OCR-2026-000042" }, { status: 201 });
+      }),
+    );
+    const depot = new HttpDepotDossier(BACKEND, { delaiMaximalMs: 50 });
+
+    await expect(depot.deposer(IDENTITE_DE_TEST, fichierDeTest())).resolves.toEqual({
+      issue: "panne",
+    });
+  });
+
+  it("laisse 30 s à l'envoi, assez pour 10 Mo sur une connexion lente", () => {
+    expect(DELAI_MAXIMAL_DEPOT_MS).toBe(30_000);
   });
 });

@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { BackendGatewayEnMemoire } from "../../shared/adapters/memoire/BackendGatewayEnMemoire";
 import { DepotDossierEnMemoire } from "../../shared/adapters/memoire/DepotDossierEnMemoire";
@@ -160,6 +160,48 @@ describe("Envoyer mon dossier (US-6.5)", () => {
     expect(screen.getByText("carte-recto.jpg – 2,4 Mo")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: ENVOYER })).toBeEnabled();
     expect(screen.getByRole("region", { name: "Vos informations" })).toHaveTextContent("Dupont");
+  });
+
+  it("signale une panne si le port rejette malgré son contrat, et réactive le bouton", async () => {
+    const depot = new DepotDossierEnMemoire();
+    vi.spyOn(depot, "deposer").mockRejectedValue(new Error("bug d'adaptateur"));
+    const { utilisateur } = await pretAEnvoyer(depot);
+
+    await utilisateur.click(screen.getByRole("button", { name: ENVOYER }));
+
+    expect(await screen.findByRole("alert", { name: "Envoi impossible" })).toHaveTextContent(PANNE);
+    expect(screen.getByRole("button", { name: ENVOYER })).toBeEnabled();
+    expect(screen.queryByText("Envoi en cours…")).toBeNull();
+  });
+
+  it("signale aux développeurs un refus hors contrat", async () => {
+    const erreurConsole = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const depot = new DepotDossierEnMemoire({
+      issue: "refuse",
+      erreurs: [{ champ: "inconnu", code: "BIZARRE" }],
+    });
+    const { utilisateur } = await pretAEnvoyer(depot);
+
+    await utilisateur.click(screen.getByRole("button", { name: ENVOYER }));
+
+    await screen.findByRole("alert", { name: "Envoi impossible" });
+    expect(erreurConsole).toHaveBeenCalledWith(expect.stringContaining("inconnu / BIZARRE"));
+    erreurConsole.mockRestore();
+  });
+
+  it("ne quitte pas l'étape 2 par « Modifier mes informations » pendant l'envoi", async () => {
+    const depot = new DepotDossierEnMemoire();
+    const liberer = depot.retenir();
+    const { utilisateur, router } = await pretAEnvoyer(depot);
+    await utilisateur.click(screen.getByRole("button", { name: ENVOYER }));
+
+    const lien = screen.getByRole("link", { name: "Modifier mes informations" });
+    expect(lien).toHaveAttribute("aria-disabled", "true");
+    await utilisateur.click(lien);
+
+    expect(router.state.location.pathname).toBe("/usager/carte");
+    liberer();
+    await screen.findByRole("heading", { level: 1, name: "Dossier envoyé" });
   });
 
   it("réessaie après une panne et confirme", async () => {
