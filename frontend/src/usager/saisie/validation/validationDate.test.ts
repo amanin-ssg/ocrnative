@@ -16,6 +16,8 @@ describe("Date de naissance (US-5.3), aujourd'hui 18/12/2026", () => {
     ["14/07/1990", undefined],
     ["1/7/1990", undefined],
     [" 14 / 07 / 1990 ", undefined],
+    ["1 4/07/1990", "DATE_MAL_FORMEE"],
+    ["14/07/19 90", "DATE_MAL_FORMEE"],
     ["//", "OBLIGATOIRE"],
     ["14/07/", "OBLIGATOIRE"],
     ["aa//1990", "OBLIGATOIRE"],

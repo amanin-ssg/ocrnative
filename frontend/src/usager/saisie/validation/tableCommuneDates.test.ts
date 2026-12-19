@@ -19,8 +19,8 @@ const expirations = lignes.filter((l) => l.champ === "dateExpiration");
 
 describe("Contrat front / back : table unique des règles, dates (US-5.3, US-5.5)", () => {
   it("lit les lignes des deux dates", () => {
-    expect(naissances.length).toBeGreaterThan(20);
-    expect(expirations.length).toBeGreaterThan(5);
+    expect(naissances).toHaveLength(28);
+    expect(expirations).toHaveLength(15);
   });
 
   it.each(naissances.map((l) => [l.entree, l.code ?? "valide"] as const))(

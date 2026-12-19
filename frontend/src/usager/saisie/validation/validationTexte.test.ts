@@ -94,22 +94,22 @@ describe("Messages affichés (US-5.2), qui disent comment corriger", () => {
     [
       "nomDeNaissance",
       "CARACTERES_INTERDITS",
-      "Le nom ne peut contenir que des lettres, espaces, traits d'union et apostrophes",
+      "Le nom ne peut contenir que des lettres de l'alphabet latin, espaces, traits d'union et apostrophes",
     ],
     [
       "nomDUsage",
       "CARACTERES_INTERDITS",
-      "Le nom ne peut contenir que des lettres, espaces, traits d'union et apostrophes",
+      "Le nom ne peut contenir que des lettres de l'alphabet latin, espaces, traits d'union et apostrophes",
     ],
     [
       "prenoms",
       "CARACTERES_INTERDITS",
-      "Les prénoms ne peuvent contenir que des lettres, espaces, virgules, traits d'union et apostrophes",
+      "Les prénoms ne peuvent contenir que des lettres de l'alphabet latin, espaces, virgules, traits d'union et apostrophes",
     ],
     [
       "lieuDeNaissance",
       "CARACTERES_INTERDITS",
-      "Le lieu ne peut contenir que des lettres, chiffres, espaces, traits d'union, apostrophes et parenthèses",
+      "Le lieu ne peut contenir que des lettres de l'alphabet latin, chiffres, espaces, traits d'union, apostrophes et parenthèses",
     ],
     ["prenoms", "TROP_LONG", "100 caractères au maximum"],
     [
