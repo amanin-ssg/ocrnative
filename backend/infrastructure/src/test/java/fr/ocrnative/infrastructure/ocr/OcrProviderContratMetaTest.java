@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -51,8 +52,30 @@ class OcrProviderContratMetaTest {
     /** Prend une facture pour une CNI. */
     private static final OcrProvider CREDULE = document -> LECTURE;
 
+    /** Ne coupe pas lui-même un fournisseur muet : il attend au-delà de son délai déclaré. */
+    private static final OcrProvider SANS_COUPURE = document -> {
+        try {
+            Thread.sleep(Duration.ofSeconds(2));
+        } catch (InterruptedException interruption) {
+            Thread.currentThread().interrupt();
+        }
+        return new LectureOcr.Echouee(CauseEchecOcr.DELAI_DEPASSE);
+    };
+
+    /** Coupe à temps, mais annonce la mauvaise cause. */
+    private static final OcrProvider MAUVAISE_CAUSE = document -> new LectureOcr.Echouee(CauseEchecOcr.DOCUMENT_NON_RECONNU);
+
     private static OcrProviderContrat contratSur(OcrProvider adaptateur) {
+        return contratSur(adaptateur, null);
+    }
+
+    private static OcrProviderContrat contratSur(OcrProvider adaptateur, OcrProvider surFournisseurMuet) {
         return new OcrProviderContrat() {
+            @Override
+            protected Optional<OcrProvider> adaptateurSurFournisseurMuet() {
+                return Optional.ofNullable(surFournisseurMuet);
+            }
+
             @Override
             protected OcrProvider adaptateur() {
                 return adaptateur;
@@ -84,7 +107,7 @@ class OcrProviderContratMetaTest {
     void un_adaptateur_qui_leve_une_exception_sur_un_contenu_corrompu_est_detecte() {
         assertThatThrownBy(() -> contratSur(QUI_LEVE_UNE_EXCEPTION).le_port_ne_leve_jamais_d_exception())
                 .isInstanceOf(AssertionError.class);
-        assertThatThrownBy(() -> contratSur(QUI_LEVE_UNE_EXCEPTION).un_contenu_vide_ou_corrompu_donne_un_echec())
+        assertThatThrownBy(() -> contratSur(QUI_LEVE_UNE_EXCEPTION).un_contenu_vide_ou_d_un_autre_type_donne_un_echec())
                 .isInstanceOf(AssertionError.class);
     }
 
@@ -97,6 +120,16 @@ class OcrProviderContratMetaTest {
     @Test
     void un_adaptateur_qui_prend_tout_document_pour_une_cni_est_detecte() {
         assertThatThrownBy(() -> contratSur(CREDULE).un_document_qui_n_est_pas_une_cni_n_est_pas_reconnu())
+                .isInstanceOf(AssertionError.class);
+        assertThatThrownBy(() -> contratSur(CREDULE).un_contenu_vide_ou_d_un_autre_type_donne_un_echec())
+                .isInstanceOf(AssertionError.class);
+    }
+
+    @Test
+    void un_adaptateur_qui_ne_coupe_pas_un_fournisseur_muet_est_detecte() {
+        assertThatThrownBy(() -> contratSur(CREDULE, SANS_COUPURE).un_fournisseur_muet_donne_delai_depasse_dans_le_delai())
+                .isInstanceOf(AssertionError.class);
+        assertThatThrownBy(() -> contratSur(CREDULE, MAUVAISE_CAUSE).un_fournisseur_muet_donne_delai_depasse_dans_le_delai())
                 .isInstanceOf(AssertionError.class);
     }
 }
