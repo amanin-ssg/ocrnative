@@ -14,10 +14,16 @@ const AGE_MAXIMAL = 120;
 /** Durée de validité maximale d'une carte d'identité (#48). */
 const VALIDITE_MAXIMALE = 10;
 
-/** Chaque partie normalisée comme un texte, puis débarrassée de ses espaces intérieurs. */
+/**
+ * Chaque partie normalisée comme un texte (espaces réduits et rognés), comme le domaine : un
+ * espace intérieur (« 1 4 ») reste et rend la date mal formée.
+ */
 function normaliser(date: DateSaisie): DateSaisie {
-  const partie = (valeur: string) => normaliserTexte(valeur).replace(/ /g, "");
-  return { jour: partie(date.jour), mois: partie(date.mois), annee: partie(date.annee) };
+  return {
+    jour: normaliserTexte(date.jour),
+    mois: normaliserTexte(date.mois),
+    annee: normaliserTexte(date.annee),
+  };
 }
 
 function joursDansLeMois(annee: number, mois: number): number {
@@ -61,7 +67,8 @@ export function validerDateNaissance(
 /**
  * Expiration aujourd'hui ou plus tard, au plus dans 10 ans (le jour anniversaire compris), puis
  * postérieure à la naissance quand celle-ci est une
- * date existante (même future : son erreur est signalée sur son propre groupe).
+ * date existante (même future : son erreur est signalée sur son propre groupe). La naissance est
+ * relue ici à dessein, comme `dateExistante` côté domaine.
  */
 export function validerDateExpiration(
   saisie: DateSaisie,

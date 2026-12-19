@@ -66,6 +66,8 @@ export function ChampDeDate({
           >
             <Input
               label={libelle}
+              // react-dsfr écrase le className de nativeInputProps : la classe passe par classes.
+              classes={{ nativeInputOrTextArea: fautive ? "fr-input--error" : undefined }}
               nativeInputProps={{
                 id: `${id}-${partie}`,
                 name: `${id}-${partie}`,
@@ -73,7 +75,6 @@ export function ChampDeDate({
                 autoComplete: autocomplete ? `${autocomplete}-${suffixe}` : "off",
                 value: valeur[partie],
                 "aria-invalid": fautive ? true : undefined,
-                className: fautive ? "fr-input--error" : undefined,
                 onChange: (event) => {
                   onChange({ ...valeur, [partie]: event.target.value });
                 },
