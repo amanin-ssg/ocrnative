@@ -5,6 +5,9 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ocrnative}
     username: ${DATABASE_USERNAME:ocrnative}
     password: ${DATABASE_PASSWORD:ocrnative}
+    hikari:
+      # en millisecondes ; base indisponible : 500 en 5 s environ au lieu de 30 s (arbitrage BO, #58)
+      connection-timeout: 5000
 
 management:
   endpoints:
