@@ -78,8 +78,29 @@ class AnalysePdfBoxTest {
         assertThat(analyse.analyser(png, TypeDocument.PNG).lisible()).isFalse();
     }
 
+    @Test
+    void une_grande_image_lisible_est_decodee_sous_echantillonnee() throws IOException {
+        // 6 000 × 4 000 = 24 millions de pixels : décodée en entier, elle occuperait près de 100 Mo.
+        byte[] png = image("png", 6_000, 4_000);
+
+        assertThat(analyse.analyser(png, TypeDocument.PNG)).isEqualTo(new AnalyseFichier(true, 1));
+    }
+
+    @Test
+    void le_sous_echantillonnage_ramene_le_decodage_a_4_millions_de_pixels_au_plus() {
+        assertThat(AnalysePdfBox.facteurDeSousEchantillonnage(1_000)).isEqualTo(1);
+        assertThat(AnalysePdfBox.facteurDeSousEchantillonnage(4_000_000)).isEqualTo(1);
+        assertThat(AnalysePdfBox.facteurDeSousEchantillonnage(4_000_001)).isEqualTo(2);
+        assertThat(AnalysePdfBox.facteurDeSousEchantillonnage(24_000_000)).isEqualTo(3);
+        assertThat(AnalysePdfBox.facteurDeSousEchantillonnage(50_000_000)).isEqualTo(4);
+    }
+
     private static byte[] image(String format) throws IOException {
-        BufferedImage image = new BufferedImage(8, 5, BufferedImage.TYPE_INT_RGB);
+        return image(format, 8, 5);
+    }
+
+    private static byte[] image(String format, int largeur, int hauteur) throws IOException {
+        BufferedImage image = new BufferedImage(largeur, hauteur, BufferedImage.TYPE_BYTE_GRAY);
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
         assertThat(ImageIO.write(image, format, sortie)).isTrue();
         return sortie.toByteArray();

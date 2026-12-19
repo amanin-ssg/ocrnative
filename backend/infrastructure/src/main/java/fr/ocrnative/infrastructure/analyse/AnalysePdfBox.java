@@ -94,6 +94,10 @@ public class AnalysePdfBox implements AnalyseDocument {
         }
     }
 
+    static int facteurDeSousEchantillonnage(long pixels) {
+        throw new UnsupportedOperationException("à implémenter");
+    }
+
     private static boolean seTermineParEof(byte[] contenu) {
         int debut = Math.max(0, contenu.length - FIN_PDF_RECHERCHEE);
         for (int i = contenu.length - MARQUEUR_EOF.length; i >= debut; i--) {
