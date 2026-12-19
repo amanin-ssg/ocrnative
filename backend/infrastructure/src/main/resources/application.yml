@@ -8,6 +8,11 @@ spring:
     hikari:
       # en millisecondes ; base indisponible : 500 en 5 s environ au lieu de 30 s (arbitrage BO, #58)
       connection-timeout: 5000
+      data-source-properties:
+        # en secondes (connexion et lecture) : une base figée accepte la connexion TCP mais ne répond plus ; sans ce délai de lecture,
+        # la requête attendrait indéfiniment (connection-timeout ne couvre que l'emprunt au pool)
+        socketTimeout: 5
+        connectTimeout: 5
 
 management:
   endpoints:
