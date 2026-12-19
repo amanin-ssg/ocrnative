@@ -30,6 +30,20 @@ export const CHAMPS_TEXTE = [
 export type ChampTexte = (typeof CHAMPS_TEXTE)[number];
 export type ChampDate = "dateDeNaissance" | "dateExpiration";
 
+/**
+ * Libellé de chaque champ : seule source, pour le formulaire comme pour le récapitulatif des
+ * erreurs (US-5.4). La mention « (facultatif) » s'ajoute au formulaire seulement.
+ */
+export const LIBELLES: Record<ChampTexte | ChampDate, string> = {
+  nomDeNaissance: "Nom de naissance",
+  nomDUsage: "Nom d'usage",
+  prenoms: "Prénoms",
+  dateDeNaissance: "Date de naissance",
+  lieuDeNaissance: "Lieu de naissance",
+  numeroDocument: "Numéro du document",
+  dateExpiration: "Date d'expiration",
+};
+
 const dateVide: DateSaisie = { jour: "", mois: "", annee: "" };
 
 /** Formulaire vierge : jamais pré-rempli, pas même par l'OCR. */

@@ -24,10 +24,11 @@ function champ(libelle: string) {
 
 async function remplirDate(utilisateur: UserEvent, legende: string, jjmmaaaa: string) {
   const groupe = screen.getByRole("group", { name: new RegExp(`^${legende}`) });
-  const [jour = "", mois = "", annee = ""] = jjmmaaaa.split("/");
-  await utilisateur.type(within(groupe).getByLabelText("Jour"), jour);
-  await utilisateur.type(within(groupe).getByLabelText("Mois"), mois);
-  await utilisateur.type(within(groupe).getByLabelText("Année"), annee);
+  const parties = jjmmaaaa.split("/");
+  for (const [index, libelle] of ["Jour", "Mois", "Année"].entries()) {
+    const valeur = parties[index] ?? "";
+    if (valeur !== "") await utilisateur.type(within(groupe).getByLabelText(libelle), valeur);
+  }
 }
 
 /** Gherkin : « Prénoms » vide, numéro « AB12 », date d'expiration passée. */

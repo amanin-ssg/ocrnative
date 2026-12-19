@@ -2,7 +2,7 @@ import { Button } from "@codegouvfr/react-dsfr/Button";
 import { Input } from "@codegouvfr/react-dsfr/Input";
 import type { InputHTMLAttributes, SyntheticEvent } from "react";
 import { ChampDeDate } from "./ChampDeDate";
-import type { ChampTexte, SaisieIdentite } from "./saisieIdentite";
+import { LIBELLES, type ChampTexte, type SaisieIdentite } from "./saisieIdentite";
 import type { CodeErreur } from "./validation/codes";
 import { messageErreur } from "./validation/messages";
 import type { ErreursSaisie } from "./validation/validerSaisie";
@@ -83,7 +83,7 @@ export function FormulaireIdentite({
       <p className="fr-text--sm">Tous les champs sont obligatoires sauf mention contraire.</p>
       <ChampTexte
         champ="nomDeNaissance"
-        libelle="Nom de naissance"
+        libelle={LIBELLES.nomDeNaissance}
         aide="Ligne « Nom » de votre carte."
         valeur={saisie.nomDeNaissance}
         erreur={erreurs.nomDeNaissance}
@@ -92,7 +92,7 @@ export function FormulaireIdentite({
       />
       <ChampTexte
         champ="nomDUsage"
-        libelle="Nom d'usage (facultatif)"
+        libelle={`${LIBELLES.nomDUsage} (facultatif)`}
         aide="Seulement s'il figure sur votre carte."
         valeur={saisie.nomDUsage}
         erreur={erreurs.nomDUsage}
@@ -101,7 +101,7 @@ export function FormulaireIdentite({
       />
       <ChampTexte
         champ="prenoms"
-        libelle="Prénoms"
+        libelle={LIBELLES.prenoms}
         aide="Tous vos prénoms, dans l'ordre de la carte. Exemple : Marie, Louise"
         valeur={saisie.prenoms}
         erreur={erreurs.prenoms}
@@ -110,7 +110,7 @@ export function FormulaireIdentite({
       />
       <ChampDeDate
         id="dateDeNaissance"
-        legende="Date de naissance"
+        legende={LIBELLES.dateDeNaissance}
         aide="Exemple : 14 07 1990"
         valeur={saisie.dateDeNaissance}
         erreur={erreurs.dateDeNaissance}
@@ -119,7 +119,7 @@ export function FormulaireIdentite({
       />
       <ChampTexte
         champ="lieuDeNaissance"
-        libelle="Lieu de naissance"
+        libelle={LIBELLES.lieuDeNaissance}
         aide="Comme sur la carte, avec ce qui est entre parenthèses. Exemple : Lyon (69)"
         valeur={saisie.lieuDeNaissance}
         erreur={erreurs.lieuDeNaissance}
@@ -128,7 +128,7 @@ export function FormulaireIdentite({
       />
       <ChampTexte
         champ="numeroDocument"
-        libelle="Numéro du document"
+        libelle={LIBELLES.numeroDocument}
         aide="9 lettres ou chiffres, en haut à droite de la carte. Exemple : AB12CD345"
         valeur={saisie.numeroDocument}
         erreur={erreurs.numeroDocument}
@@ -137,7 +137,7 @@ export function FormulaireIdentite({
       />
       <ChampDeDate
         id="dateExpiration"
-        legende="Date d'expiration"
+        legende={LIBELLES.dateExpiration}
         aide="Exemple : 03 05 2033"
         valeur={saisie.dateExpiration}
         erreur={erreurs.dateExpiration}

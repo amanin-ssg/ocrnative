@@ -9,6 +9,9 @@ import {
   validerSaisie,
 } from "./validation/validerSaisie";
 
+/** Dernière soumission en erreur : ses erreurs, la saisie d'alors et son numéro. */
+export type Soumission = { erreurs: ErreursSaisie; saisie: SaisieIdentite; numero: number };
+
 /**
  * Saisie de l'identité et ses erreurs. Rien n'est validé avant la première soumission ; ensuite,
  * les champs signalés à la dernière soumission sont revalidés à chaque modification, pour que
@@ -19,6 +22,8 @@ export function useValidationSaisie() {
   const [saisie, setSaisie] = useState<SaisieIdentite>(SAISIE_VIDE);
   const [erreurs, setErreurs] = useState<ErreursSaisie>({});
   const [champsSignales, setChampsSignales] = useState<readonly Champ[]>([]);
+  // Instantané de la dernière soumission en erreur, pour le récapitulatif (US-5.4).
+  const [soumission, setSoumission] = useState<Soumission | undefined>(undefined);
   const horloge = useHorloge();
 
   const modifier = (nouvelle: SaisieIdentite) => {
@@ -36,9 +41,15 @@ export function useValidationSaisie() {
   const soumettre = (): ErreursSaisie => {
     const trouvees = validerSaisie(saisie, horloge.aujourdhui());
     setErreurs(trouvees);
-    setChampsSignales(CHAMPS_DANS_L_ORDRE.filter((champ) => trouvees[champ] !== undefined));
+    const signales = CHAMPS_DANS_L_ORDRE.filter((champ) => trouvees[champ] !== undefined);
+    setChampsSignales(signales);
+    setSoumission(
+      signales.length === 0
+        ? undefined
+        : { erreurs: trouvees, saisie, numero: (soumission?.numero ?? 0) + 1 },
+    );
     return trouvees;
   };
 
-  return { saisie, erreurs, modifier, soumettre };
+  return { saisie, erreurs, soumission, modifier, soumettre };
 }
