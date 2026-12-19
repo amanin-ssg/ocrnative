@@ -3,8 +3,8 @@ package fr.ocrnative.domain.identite;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import static fr.ocrnative.domain.identite.CodeErreur.FORMAT_NUMERO_DOCUMENT;
-import static fr.ocrnative.domain.identite.CodeErreur.OBLIGATOIRE;
+import static fr.ocrnative.domain.saisie.CodeErreur.FORMAT_NUMERO_DOCUMENT;
+import static fr.ocrnative.domain.saisie.CodeErreur.OBLIGATOIRE;
 
 /**
  * Numéro de la CNI : normalisé en majuscules sans espace, puis 9 lettres ou chiffres ASCII.

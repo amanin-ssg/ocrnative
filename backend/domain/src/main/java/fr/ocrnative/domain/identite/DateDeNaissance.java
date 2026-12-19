@@ -2,8 +2,8 @@ package fr.ocrnative.domain.identite;
 
 import java.time.LocalDate;
 
-import static fr.ocrnative.domain.identite.CodeErreur.AGE_MAXIMAL_DEPASSE;
-import static fr.ocrnative.domain.identite.CodeErreur.DATE_NAISSANCE_FUTURE;
+import static fr.ocrnative.domain.saisie.CodeErreur.AGE_MAXIMAL_DEPASSE;
+import static fr.ocrnative.domain.saisie.CodeErreur.DATE_NAISSANCE_FUTURE;
 
 /**
  * Date de naissance : strictement avant aujourd'hui, et âge de 120 ans au plus.

@@ -1,5 +1,7 @@
 package fr.ocrnative.domain.identite;
 
+import fr.ocrnative.domain.saisie.ErreurDeSaisie;
+
 import java.util.List;
 import java.util.Objects;
 

@@ -4,13 +4,11 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests négatifs : prouve que les règles échouent sur des classes volontairement fautives,
- * qu'elles refusent un domaine vide (donc mal placé)
- * et tolèrent une application encore vide.
+ * et qu'elles refusent un domaine ou une application vides (donc mal placés).
  */
 class HexagonalArchitectureRulesTest {
 
@@ -73,11 +71,11 @@ class HexagonalArchitectureRulesTest {
     }
 
     @Test
-    void accepts_an_application_layer_that_is_still_empty() {
+    void rejects_an_empty_application_so_that_a_misplaced_application_is_not_silently_skipped() {
         JavaClasses noClasses = new ClassFileImporter().importPackages("fr.ocrnative.architecture.fixture.empty");
 
-        assertThatCode(() -> HexagonalArchitectureRules.applicationDoesNotDependOnInfrastructure(FIXTURE_PACKAGE + ".empty")
+        assertThatThrownBy(() -> HexagonalArchitectureRules.applicationDoesNotDependOnInfrastructure(FIXTURE_PACKAGE + ".empty")
                 .check(noClasses))
-                .doesNotThrowAnyException();
+                .isInstanceOf(AssertionError.class);
     }
 }

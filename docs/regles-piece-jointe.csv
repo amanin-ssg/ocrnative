@@ -1,0 +1,16 @@
+cas;taille;typeDetecte;lisible;pages;code
+aucun fichier joint;;;;;FICHIER_OBLIGATOIRE
+fichier vide (0 octet);0;AUTRE;false;0;FICHIER_ILLISIBLE
+JPEG de 3 Mo;3145728;JPEG;true;1;
+PNG lisible;1000;PNG;true;1;
+PDF d'une page;1000;PDF;true;1;
+carte.jpg contenant en réalité un .exe;1000;AUTRE;false;0;FORMAT_NON_ACCEPTE
+carte.gif;1000;AUTRE;true;1;FORMAT_NON_ACCEPTE
+GIF trop lourd;10485761;AUTRE;true;1;FORMAT_NON_ACCEPTE
+JPEG à la taille maximale (10 Mo);10485760;JPEG;true;1;
+JPEG de 10 Mo + 1 octet;10485761;JPEG;true;1;FICHIER_TROP_LOURD
+PDF de 2 pages trop lourd;10485761;PDF;true;2;FICHIER_TROP_LOURD
+JPEG corrompu;1000;JPEG;false;1;FICHIER_ILLISIBLE
+PDF tronqué;1000;PDF;false;0;FICHIER_ILLISIBLE
+PDF de 2 pages;1000;PDF;true;2;PDF_PLUSIEURS_PAGES
+PDF lisible sans page;1000;PDF;true;0;FICHIER_ILLISIBLE
