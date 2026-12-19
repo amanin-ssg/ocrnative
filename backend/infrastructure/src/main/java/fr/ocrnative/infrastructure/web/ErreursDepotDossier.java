@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 import java.util.List;
 
@@ -22,5 +23,11 @@ public class ErreursDepotDossier {
     ResponseEntity<CorpsErreurs> fichierTropLourd() {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
                 .body(CorpsErreurs.de(List.of(new ErreurDeSaisie(Champ.FICHIER, CodeErreur.FICHIER_TROP_LOURD))));
+    }
+
+    /** Multipart illisible (frontière absente, corps tronqué). Après le cas de la taille, qui en hérite. */
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<CorpsMessage> multipartIllisible() {
+        return ResponseEntity.badRequest().body(new CorpsMessage("Requête mal formée"));
     }
 }

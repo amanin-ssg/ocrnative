@@ -71,6 +71,8 @@ public class DepotDossierControleur {
             case ResultatDepot.Depose depose -> ResponseEntity
                     .created(URI.create("/api/dossiers/" + depose.numero().valeur()))
                     .body(new NumeroCree(depose.numero().valeur()));
+            // 413 si la pièce est trop lourde, même avec d'autres erreurs. Inatteignable en HTTP : Spring refuse
+            // déjà la requête à la même limite que le domaine, avant le cas d'usage.
             case ResultatDepot.Refuse refuse -> ResponseEntity
                     .status(refuse.erreurs().stream().anyMatch(erreur -> erreur.code() == CodeErreur.FICHIER_TROP_LOURD)
                             ? HttpStatus.CONTENT_TOO_LARGE : HttpStatus.BAD_REQUEST)
@@ -83,10 +85,15 @@ public class DepotDossierControleur {
         return ResponseEntity.badRequest().body(new CorpsMessage("Requête mal formée"));
     }
 
-    /** Le message d'une erreur SQL peut contenir la saisie : seule la classe de l'exception est journalisée. */
+    /**
+     * Le message d'une erreur SQL peut contenir la saisie : on journalise la classe de l'exception et l'endroit
+     * où elle a été levée (première ligne de pile), jamais son message.
+     */
     @ExceptionHandler(Exception.class)
     ResponseEntity<CorpsMessage> erreurInterne(Exception echec) {
-        JOURNAL.error("Dépôt de dossier en échec : {}", echec.getClass().getName());
+        StackTraceElement[] pile = echec.getStackTrace();
+        JOURNAL.error("Dépôt de dossier en échec : {} à {}", echec.getClass().getName(),
+                pile.length == 0 ? "?" : pile[0]);
         return ResponseEntity.internalServerError().body(new CorpsMessage("Erreur interne, réessayez plus tard"));
     }
 }
