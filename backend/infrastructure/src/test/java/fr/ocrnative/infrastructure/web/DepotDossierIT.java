@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @IntegrationTest
 class DepotDossierIT {
 
+    private static final int DIX_MO = 10 * 1024 * 1024;
     private static final int DOUZE_MO = 12 * 1024 * 1024;
 
     @LocalServerPort
@@ -104,6 +105,35 @@ class DepotDossierIT {
         assertThat(nombreDeDossiers()).isEqualTo(avant);
     }
 
+    @Test
+    void la_limite_est_exacte_10_mo_plus_un_octet_donne_413() throws Exception {
+        HttpResponse<String> reponse = deposer(identite(), "carte.jpg", new byte[DIX_MO + 1]);
+
+        assertThat(reponse.statusCode()).isEqualTo(413);
+    }
+
+    @Test
+    void un_fichier_de_10_mo_exactement_passe_la_limite_de_taille() throws Exception {
+        HttpResponse<String> reponse = deposer(identite(), "carte.jpg", new byte[DIX_MO]);
+
+        assertThat(reponse.statusCode()).isEqualTo(400);
+        assertThat(reponse.body()).isEqualToIgnoringWhitespace("""
+                {"erreurs":[{"champ":"fichier","code":"FORMAT_NON_ACCEPTE"}]}""");
+    }
+
+    @Test
+    void un_multipart_tronque_donne_400_requete_mal_formee() throws Exception {
+        String frontiere = "----ocrnative" + UUID.randomUUID();
+        byte[] tronque = ("--" + frontiere + "\r\nContent-Disposition: form-data; name=\"identite\"\r\n"
+                + "Content-Type: application/json\r\n\r\n{\"nomDeNa").getBytes(StandardCharsets.UTF_8);
+
+        HttpResponse<String> reponse = envoyer(frontiere, tronque);
+
+        assertThat(reponse.statusCode()).isEqualTo(400);
+        assertThat(reponse.body()).isEqualToIgnoringWhitespace("""
+                {"message":"Requête mal formée"}""");
+    }
+
     private long nombreDeDossiers() {
         return jdbc.sql("SELECT count(*) FROM dossier").query(Long.class).single();
     }
@@ -121,10 +151,14 @@ class DepotDossierIT {
             corps.writeBytes("\r\n".getBytes(StandardCharsets.UTF_8));
         }
         corps.writeBytes(("--" + frontiere + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        return envoyer(frontiere, corps.toByteArray());
+    }
+
+    private HttpResponse<String> envoyer(String frontiere, byte[] corps) throws IOException, InterruptedException {
         try (HttpClient client = HttpClient.newHttpClient()) {
             HttpRequest requete = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/dossiers"))
                     .header("Content-Type", "multipart/form-data; boundary=" + frontiere)
-                    .POST(HttpRequest.BodyPublishers.ofByteArray(corps.toByteArray()))
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(corps))
                     .build();
             return client.send(requete, HttpResponse.BodyHandlers.ofString());
         }

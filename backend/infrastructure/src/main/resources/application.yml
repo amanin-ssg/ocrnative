@@ -6,13 +6,6 @@ spring:
     username: ${DATABASE_USERNAME:ocrnative}
     password: ${DATABASE_PASSWORD:ocrnative}
 
-server:
-  tomcat:
-    # Une requête trop grosse est refusée dès son Content-Length, avant lecture du corps. Tomcat lit
-    # (« avale ») le reste jusqu'à cette taille avant de répondre 413 ; au-delà, il coupe la connexion et le
-    # client ne reçoit pas la réponse. nginx refuse déjà au-delà de 11 Mo : 16 Mo couvre tous les cas.
-    max-swallow-size: 16MB
-
 management:
   endpoints:
     web:
