@@ -16,7 +16,11 @@ public final class DateDeNaissance extends ValeurSaisie<SaisieDate, LocalDate> {
         super(brute, valeur);
     }
 
-    /** Reconstitution par l'adaptateur de persistance, sans revalider : les dates dépendent du jour du dépôt. */
+    /**
+     * Reconstitution par l'adaptateur de persistance, sans revalider : les dates dépendent du jour du dépôt.
+     *
+     * @apiNote réservé à la réhydratation de valeurs déjà validées ; toute nouvelle saisie passe par {@link IdentiteDeclaree#valider}.
+     */
     public static DateDeNaissance reconstituer(SaisieDate brute, LocalDate valeur) {
         return new DateDeNaissance(brute, valeur);
     }

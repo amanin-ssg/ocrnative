@@ -4,9 +4,11 @@ import fr.ocrnative.application.port.out.AnalyseDocument;
 import fr.ocrnative.domain.dossier.AnalyseFichier;
 import fr.ocrnative.domain.dossier.TypeDocument;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
@@ -31,6 +33,12 @@ public class AnalysePdfBox implements AnalyseDocument {
      * 50 millions de pixels couvrent largement le scan d'une carte à 1200 ppp.
      */
     static final long PIXELS_MAXIMUM = 50_000_000L;
+
+    /**
+     * Pour juger de la lisibilité, l'image est décodée sous-échantillonnée à 4 millions de pixels au plus
+     * (16 Mo en mémoire) : le fichier entier est lu et décompressé, mais sans allouer l'image pleine résolution.
+     */
+    static final long PIXELS_DECODES_MAXIMUM = 4_000_000L;
 
     private static final AnalyseFichier ILLISIBLE = new AnalyseFichier(false, 0);
 
@@ -64,7 +72,8 @@ public class AnalysePdfBox implements AnalyseDocument {
         if (!seTermineParEof(contenu)) {
             return ILLISIBLE;
         }
-        try (PDDocument document = Loader.loadPDF(contenu)) {
+        // Cache de PDFBox sur fichier temporaire : un PDF piégé ne gonfle pas le tas.
+        try (PDDocument document = Loader.loadPDF(contenu, "", null, null, IOUtils.createTempFileOnlyStreamCache())) {
             return new AnalyseFichier(true, document.getNumberOfPages());
         } catch (IOException | RuntimeException illisible) {
             return ILLISIBLE;
@@ -84,7 +93,10 @@ public class AnalysePdfBox implements AnalyseDocument {
                 if (pixels <= 0 || pixels > PIXELS_MAXIMUM) {
                     return ILLISIBLE;
                 }
-                lecteur.read(0);
+                ImageReadParam parametres = lecteur.getDefaultReadParam();
+                int facteur = facteurDeSousEchantillonnage(pixels);
+                parametres.setSourceSubsampling(facteur, facteur, 0, 0);
+                lecteur.read(0, parametres);
                 return new AnalyseFichier(true, 1);
             } finally {
                 lecteur.dispose();
@@ -94,8 +106,9 @@ public class AnalysePdfBox implements AnalyseDocument {
         }
     }
 
+    /** Facteur n tel que l'image décodée une ligne et une colonne sur n tienne dans PIXELS_DECODES_MAXIMUM. */
     static int facteurDeSousEchantillonnage(long pixels) {
-        throw new UnsupportedOperationException("à implémenter");
+        return (int) Math.max(1, Math.ceil(Math.sqrt((double) pixels / PIXELS_DECODES_MAXIMUM)));
     }
 
     private static boolean seTermineParEof(byte[] contenu) {
