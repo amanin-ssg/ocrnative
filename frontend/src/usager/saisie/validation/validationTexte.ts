@@ -16,16 +16,22 @@ const CARACTERES_AUTORISES: Record<Exclude<ChampTexte, "numeroDocument">, RegExp
 const NUMERO_DOCUMENT = /^[A-Z0-9]{9}$/;
 
 /**
+ * Espaces au sens Unicode (White_Space), comme le `\s` Java en UNICODE_CHARACTER_CLASS : ni le
+ * `\s` ni le `trim()` de JavaScript, qui comptent aussi U+FEFF (BOM) parmi les espaces.
+ */
+const ESPACES = /\p{White_Space}+/gu;
+
+/**
  * Forme NFC (un accent saisi en caractère combinant devient la lettre accentuée), puis espaces
- * de début et de fin retirés et espaces multiples réduits à un seul.
+ * réduits à un seul et retirés en début et en fin.
  */
 export function normaliserTexte(brut: string): string {
-  return brut.normalize("NFC").trim().replace(/\s+/g, " ");
+  return brut.normalize("NFC").replace(ESPACES, " ").replace(/^ | $/g, "");
 }
 
 /** Majuscules, tous les espaces retirés : « ab12 cd345 » devient « AB12CD345 ». */
 export function normaliserNumeroDocument(brut: string): string {
-  return brut.normalize("NFC").replace(/\s+/g, "").toUpperCase();
+  return brut.normalize("NFC").replace(ESPACES, "").toUpperCase();
 }
 
 /**

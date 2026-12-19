@@ -25,10 +25,21 @@ const CARACTERES_INTERDITS: Partial<Record<Champ, string>> = {
     "Le lieu ne peut contenir que des lettres, chiffres, espaces, traits d'union, apostrophes et parenthèses",
 };
 
-const AUTRES: Partial<Record<CodeErreur, string>> = {
+/** Messages qui dépendent du champ, ou texte unique pour tous les champs. */
+const MESSAGES: Record<CodeErreur, string | Partial<Record<Champ, string>>> = {
+  OBLIGATOIRE,
+  CARACTERES_INTERDITS,
   TROP_LONG: "100 caractères au maximum",
   FORMAT_NUMERO_DOCUMENT:
     "Le numéro du document comporte 9 lettres ou chiffres, par exemple AB12CD345",
+  DATE_MAL_FORMEE:
+    "La date doit comporter un jour, un mois et une année en chiffres, par exemple 14 07 1990",
+  DATE_INEXISTANTE: "Cette date n'existe pas",
+  DATE_NAISSANCE_FUTURE: "La date de naissance doit être dans le passé",
+  AGE_MAXIMAL_DEPASSE: "Vérifiez l'année de naissance",
+  DOCUMENT_EXPIRE:
+    "Votre carte est expirée : la date d'expiration doit être aujourd'hui ou plus tard",
+  EXPIRATION_AVANT_NAISSANCE: "La date d'expiration doit être après la date de naissance",
 };
 
 /**
@@ -36,12 +47,8 @@ const AUTRES: Partial<Record<CodeErreur, string>> = {
  * textes d'erreur, reprise telle quelle par le récapitulatif (US-5.4).
  */
 export function messageErreur(champ: Champ, code: CodeErreur): string {
-  const message =
-    code === "OBLIGATOIRE"
-      ? OBLIGATOIRE[champ]
-      : code === "CARACTERES_INTERDITS"
-        ? CARACTERES_INTERDITS[champ]
-        : AUTRES[code];
+  const messages = MESSAGES[code];
+  const message = typeof messages === "string" ? messages : messages[champ];
   if (message === undefined) throw new Error(`Aucun message pour ${champ} / ${code}`);
   return message;
 }

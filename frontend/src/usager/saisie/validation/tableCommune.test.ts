@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { lireTableCommune } from "../../../test/tableCommune";
-import type { ChampTexte } from "../saisieIdentite";
+import { CHAMPS_TEXTE, type ChampTexte } from "../saisieIdentite";
 import { validerChampTexte } from "./validationTexte";
 import { CHAMPS_DANS_L_ORDRE } from "./validerSaisie";
 
-const CHAMPS_TEXTE: readonly string[] = [
-  "nomDeNaissance",
-  "nomDUsage",
-  "prenoms",
-  "lieuDeNaissance",
-  "numeroDocument",
-] satisfies ChampTexte[];
-
 const table = lireTableCommune();
-const lignes = table.filter((ligne) => CHAMPS_TEXTE.includes(ligne.champ));
+const lignes = table.filter((ligne) => (CHAMPS_TEXTE as readonly string[]).includes(ligne.champ));
 
 describe("Contrat front / back : table unique des règles, champs texte (US-5.2, US-5.5)", () => {
   it("ne connaît que les champs du formulaire (un nom mal orthographié serait ignoré)", () => {

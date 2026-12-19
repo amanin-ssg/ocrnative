@@ -1,4 +1,9 @@
-import type { ChampDate, ChampTexte, SaisieIdentite } from "../saisieIdentite";
+import {
+  CHAMPS_TEXTE,
+  type ChampDate,
+  type ChampTexte,
+  type SaisieIdentite,
+} from "../saisieIdentite";
 import type { CodeErreur } from "./codes";
 import { validerChampTexte } from "./validationTexte";
 
@@ -16,14 +21,6 @@ export const CHAMPS_DANS_L_ORDRE: readonly Champ[] = [
   "lieuDeNaissance",
   "numeroDocument",
   "dateExpiration",
-];
-
-const CHAMPS_TEXTE: readonly ChampTexte[] = [
-  "nomDeNaissance",
-  "nomDUsage",
-  "prenoms",
-  "lieuDeNaissance",
-  "numeroDocument",
 ];
 
 /** Valide un champ seul (revalidation à la saisie d'un champ en erreur). */
