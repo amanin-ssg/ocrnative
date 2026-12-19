@@ -9,7 +9,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests négatifs : prouve que les règles échouent sur des classes volontairement fautives,
- * et qu'elles tolèrent des couches encore vides.
+ * qu'elles refusent un domaine vide (donc mal placé)
+ * et tolèrent une application encore vide.
  */
 class HexagonalArchitectureRulesTest {
 
@@ -63,12 +64,20 @@ class HexagonalArchitectureRulesTest {
     }
 
     @Test
-    void accepts_layers_that_are_still_empty() {
+    void rejects_an_empty_domain_so_that_a_misplaced_domain_is_not_silently_skipped() {
         JavaClasses noClasses = new ClassFileImporter().importPackages("fr.ocrnative.architecture.fixture.empty");
 
-        assertThatCode(() -> {
-            HexagonalArchitectureRules.domainOnlyDependsOnJdkAndItself(FIXTURE_PACKAGE + ".empty").check(noClasses);
-            HexagonalArchitectureRules.applicationDoesNotDependOnInfrastructure(FIXTURE_PACKAGE + ".empty").check(noClasses);
-        }).doesNotThrowAnyException();
+        assertThatThrownBy(() -> HexagonalArchitectureRules.domainOnlyDependsOnJdkAndItself(FIXTURE_PACKAGE + ".empty")
+                .check(noClasses))
+                .isInstanceOf(AssertionError.class);
+    }
+
+    @Test
+    void accepts_an_application_layer_that_is_still_empty() {
+        JavaClasses noClasses = new ClassFileImporter().importPackages("fr.ocrnative.architecture.fixture.empty");
+
+        assertThatCode(() -> HexagonalArchitectureRules.applicationDoesNotDependOnInfrastructure(FIXTURE_PACKAGE + ".empty")
+                .check(noClasses))
+                .doesNotThrowAnyException();
     }
 }
