@@ -1,0 +1,11 @@
+{
+  "lecture": "REUSSIE",
+  "champs": {
+    "nomDeNaissance": {"etat": "LUE", "texte": "DUPONT"},
+    "prenoms": {"etat": "LUE", "texte": "HELENE, LOUISE"},
+    "dateDeNaissance": {"etat": "LUE", "texte": "14 07 1990"},
+    "lieuDeNaissance": {"etat": "LUE", "texte": "LYON (69)"},
+    "numeroDocument": {"etat": "LUE", "texte": "AB12CD345"},
+    "dateExpiration": {"etat": "LUE", "texte": "03 05 2033"}
+  }
+}

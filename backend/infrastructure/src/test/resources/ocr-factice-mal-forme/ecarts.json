@@ -1,0 +1,10 @@
+{
+  "lecture": "REUSSIE",
+  "champs": {
+    "nomDeNaissance": {"etat": "LUE", "texte": "DUPONT"},
+    "prenoms": {"etat": "LUE", "texte": "MARIE"},
+    "dateDeNaissance": {"etat": "LUE", "texte": "14 07 1990"},
+    "lieuDeNaissance": {"etat": "ILLISIBLE"},
+    "dateExpiration": {"etat": "LUE", "texte": "03 05 2033"}
+  }
+}

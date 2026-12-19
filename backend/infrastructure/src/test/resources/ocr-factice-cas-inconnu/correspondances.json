@@ -1,0 +1,5 @@
+{
+  "5663aa7fe67807732885a7b8c00cdf3c5d9864a12a0b4f537c24b02780b6725f": {"image": "carte-conforme.png", "cas": "conforme"},
+  "6f77bc886e17cf52e486907f9fd8e6c104ffb061d34a4268a19d0959c14a8009": {"image": "carte-ecarts.png", "cas": "ecarts"},
+  "bd4534fef730de0e71fda720c548c4148bbfd70904878195a3793216525dd000": {"image": "carte-echec.png", "cas": "magique"}
+}
