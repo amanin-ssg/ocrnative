@@ -91,6 +91,21 @@ describe("Joindre le recto de ma carte (US-6.4)", () => {
     },
   );
 
+  it("préfixe le titre de l'onglet par « Erreur : » tant que le récapitulatif est affiché (#66)", async () => {
+    const { utilisateur } = await arriverALEtape2();
+    expect(document.title).toMatch(/^Votre carte d'identité – Espace usager/);
+
+    await SANS_ACCEPT.upload(champFichier(), fichierDe("carte.heic", 2 * MO, "image/heic"));
+    await utilisateur.click(screen.getByRole("button", { name: ENVOYER }));
+    expect(document.title).toMatch(/^Erreur : Votre carte d'identité – Espace usager/);
+
+    await utilisateur.upload(champFichier(), fichierDe("carte.jpg", 2 * MO, "image/jpeg"));
+    await utilisateur.click(screen.getByRole("button", { name: ENVOYER }));
+    await waitFor(() => {
+      expect(document.title).toMatch(/^Votre carte d'identité – Espace usager/);
+    });
+  });
+
   it("efface l'erreur dès qu'un fichier conforme remplace le fichier refusé", async () => {
     const { utilisateur } = await arriverALEtape2();
     await SANS_ACCEPT.upload(champFichier(), fichierDe("carte.heic", 2 * MO, "image/heic"));
