@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useId, useRef, type MouseEvent } from "react";
 import { LIBELLES, type SaisieIdentite } from "./saisieIdentite";
 import type { CodeErreur } from "./validation/codes";
 import { messageErreur } from "./validation/messages";
@@ -28,6 +28,7 @@ type RecapitulatifErreursProps = {
  */
 export function RecapitulatifErreurs({ erreurs, saisie, soumission }: RecapitulatifErreursProps) {
   const alerte = useRef<HTMLDivElement>(null);
+  const titreId = useId();
   useEffect(() => {
     alerte.current?.focus();
   }, [soumission]);
@@ -40,12 +41,21 @@ export function RecapitulatifErreurs({ erreurs, saisie, soumission }: Recapitula
 
   const allerAuChamp = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    document.getElementById(id)?.focus();
+    const champ = document.getElementById(id);
+    // Centré, pour que l'en-tête ne le masque pas et que son libellé reste visible.
+    champ?.scrollIntoView({ block: "center" });
+    champ?.focus({ preventScroll: true });
   };
 
   return (
-    <div ref={alerte} tabIndex={-1} className="fr-alert fr-alert--error fr-mb-4w">
-      <h2 className="fr-alert__title">
+    <div
+      ref={alerte}
+      tabIndex={-1}
+      role="group"
+      aria-labelledby={titreId}
+      className="fr-alert fr-alert--error fr-mb-4w"
+    >
+      <h2 id={titreId} className="fr-alert__title">
         Le formulaire contient {total} {total > 1 ? "erreurs" : "erreur"}
       </h2>
       <ul>
