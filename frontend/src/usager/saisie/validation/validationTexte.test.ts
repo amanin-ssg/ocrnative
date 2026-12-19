@@ -9,6 +9,8 @@ describe("Normalisation (US-5.2)", () => {
     ["\tMarie,  Louise ", "Marie, Louise"],
     ["   ", ""],
     ["He\u0301loi\u0308se", "Héloïse"],
+    ["\u00a0Le\u2003Gall\u00a0", "Le Gall"],
+    ["Dupont\ufeff", "Dupont\ufeff"],
   ])("normalise « %s » en « %s »", (brut, attendu) => {
     expect(normaliserTexte(brut)).toBe(attendu);
   });
@@ -17,6 +19,8 @@ describe("Normalisation (US-5.2)", () => {
     ["ab12 cd345", "AB12CD345"],
     [" AB12CD345 ", "AB12CD345"],
     ["ab 12 cd 34 5", "AB12CD345"],
+    ["AB12\u00a0CD345", "AB12CD345"],
+    ["AB12CD345\ufeff", "AB12CD345\ufeff"],
   ])("normalise le numéro « %s » en « %s »", (brut, attendu) => {
     expect(normaliserNumeroDocument(brut)).toBe(attendu);
   });
