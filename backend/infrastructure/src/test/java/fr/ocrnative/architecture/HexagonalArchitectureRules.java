@@ -30,9 +30,8 @@ final class HexagonalArchitectureRules {
         return noClasses()
                 .that().resideInAPackage(application(basePackage))
                 .should().dependOnClassesThat().resideInAPackage(infrastructure(basePackage))
-                .as("l'application ne dépend pas de l'infrastructure")
-                // TODO(#6) : retirer allowEmptyShould quand l'application aura ses premiers cas d'usage.
-                .allowEmptyShould(true);
+                // Pas d'allowEmptyShould : une application vide veut dire qu'elle a quitté fr.ocrnative.application.
+                .as("l'application ne dépend pas de l'infrastructure");
     }
 
     private static String domain(String basePackage) {

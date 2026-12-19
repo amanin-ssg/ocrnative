@@ -1,8 +1,9 @@
-package fr.ocrnative.domain.identite;
+package fr.ocrnative.domain.saisie;
 
 /**
- * Champs de l'identité déclarée. La clé est le nom du champ partagé avec le front
- * et avec la table des règles (docs/regles-saisie-identite.csv).
+ * Champs du dossier : les 7 champs de l'identité déclarée, puis la pièce jointe.
+ * La clé est le nom du champ partagé avec le front et avec les tables des règles
+ * (docs/regles-saisie-identite.csv, docs/regles-piece-jointe.csv).
  */
 public enum Champ {
     NOM_DE_NAISSANCE("nomDeNaissance"),
@@ -11,7 +12,8 @@ public enum Champ {
     DATE_DE_NAISSANCE("dateDeNaissance"),
     LIEU_DE_NAISSANCE("lieuDeNaissance"),
     NUMERO_DOCUMENT("numeroDocument"),
-    DATE_EXPIRATION("dateExpiration");
+    DATE_EXPIRATION("dateExpiration"),
+    FICHIER("fichier");
 
     private final String cle;
 

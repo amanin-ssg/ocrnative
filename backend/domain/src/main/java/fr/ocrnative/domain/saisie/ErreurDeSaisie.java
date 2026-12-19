@@ -1,4 +1,4 @@
-package fr.ocrnative.domain.identite;
+package fr.ocrnative.domain.saisie;
 
 import java.util.Objects;
 

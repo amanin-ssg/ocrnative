@@ -1,5 +1,9 @@
 package fr.ocrnative.domain.identite;
 
+import fr.ocrnative.domain.saisie.Champ;
+import fr.ocrnative.domain.saisie.CodeErreur;
+import fr.ocrnative.domain.saisie.ErreurDeSaisie;
+
 import fr.ocrnative.domain.Horloge;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;

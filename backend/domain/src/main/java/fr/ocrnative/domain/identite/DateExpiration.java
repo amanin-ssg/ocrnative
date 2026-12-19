@@ -3,9 +3,9 @@ package fr.ocrnative.domain.identite;
 import java.time.LocalDate;
 import java.util.Optional;
 
-import static fr.ocrnative.domain.identite.CodeErreur.DOCUMENT_EXPIRE;
-import static fr.ocrnative.domain.identite.CodeErreur.EXPIRATION_AVANT_NAISSANCE;
-import static fr.ocrnative.domain.identite.CodeErreur.EXPIRATION_TROP_LOINTAINE;
+import static fr.ocrnative.domain.saisie.CodeErreur.DOCUMENT_EXPIRE;
+import static fr.ocrnative.domain.saisie.CodeErreur.EXPIRATION_AVANT_NAISSANCE;
+import static fr.ocrnative.domain.saisie.CodeErreur.EXPIRATION_TROP_LOINTAINE;
 
 /**
  * Date d'expiration : aujourd'hui ou plus tard, au plus aujourd'hui + 10 ans (durée de validité d'une CNI, #48),
