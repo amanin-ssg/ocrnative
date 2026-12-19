@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formaterTaille, messageFichier, validerFichier } from "./reglesFichier";
+import {
+  formaterTaille,
+  formaterTailleFichier,
+  messageFichier,
+  validerFichier,
+} from "./reglesFichier";
 
 const MO = 1024 * 1024;
 const DIX_MO = 10 * MO;
@@ -22,6 +27,20 @@ describe("Taille lisible (US-6.4)", () => {
   });
 });
 
+describe("Taille d'un fichier choisi, arrondie au dixième supérieur (US-6.4)", () => {
+  it.each([
+    [10 * MO + 1, "10,1 Mo"],
+    [10 * MO, "10 Mo"],
+    [Math.round(2.4 * MO), "2,4 Mo"],
+    [Math.round(2.46 * MO), "2,5 Mo"],
+    [2 * MO, "2 Mo"],
+    [1025, "1,1 Ko"],
+    [800, "800 octets"],
+  ])("%d octets → « %s »", (octets, attendu) => {
+    expect(formaterTailleFichier(octets)).toBe(attendu);
+  });
+});
+
 describe("Règles locales du fichier (US-6.4), taille maximale 10 Mo", () => {
   it.each([
     ["aucun fichier", undefined, "FICHIER_OBLIGATOIRE"],
@@ -30,6 +49,11 @@ describe("Règles locales du fichier (US-6.4), taille maximale 10 Mo", () => {
     ["carte.png", fichier("carte.png", 2 * MO, "image/png"), undefined],
     ["carte.pdf", fichier("carte.pdf", 2 * MO, "application/pdf"), undefined],
     ["type non déclaré", fichier("carte.jpg", 2 * MO, ""), undefined],
+    ["alias image/pjpeg", fichier("carte.jpg", 2 * MO, "image/pjpeg"), undefined],
+    ["alias image/jpg", fichier("carte.jpeg", 2 * MO, "image/jpg"), undefined],
+    ["alias image/x-png", fichier("carte.png", 2 * MO, "image/x-png"), undefined],
+    ["alias application/x-pdf", fichier("carte.pdf", 2 * MO, "application/x-pdf"), undefined],
+    ["PDF déclaré image", fichier("carte.pdf", 2 * MO, "image/jpeg"), "FORMAT_NON_ACCEPTE"],
     ["carte.heic", fichier("carte.heic", 2 * MO, "image/heic"), "FORMAT_NON_ACCEPTE"],
     ["carte.gif", fichier("carte.gif", 2 * MO, "image/gif"), "FORMAT_NON_ACCEPTE"],
     ["sans extension", fichier("carte", 2 * MO, "image/jpeg"), "FORMAT_NON_ACCEPTE"],

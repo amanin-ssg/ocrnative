@@ -49,7 +49,10 @@ describe("Joindre le recto de ma carte (US-6.4)", () => {
     const { utilisateur } = await arriverALEtape2(gateway);
     const appelsAvant = espion.mock.calls.length;
 
-    await utilisateur.upload(champFichier(), fichierDe("carte-recto.jpg", 2.4 * MO, "image/jpeg"));
+    await utilisateur.upload(
+      champFichier(),
+      fichierDe("carte-recto.jpg", Math.round(2.4 * MO), "image/jpeg"),
+    );
 
     expect(screen.getByText("carte-recto.jpg – 2,4 Mo")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /carte-recto/ })).toBeNull();
