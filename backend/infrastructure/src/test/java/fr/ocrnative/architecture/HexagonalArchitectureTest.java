@@ -36,4 +36,14 @@ class HexagonalArchitectureTest {
     void web_adapters_use_the_application_only_through_inbound_ports() {
         HexagonalArchitectureRules.webAdaptersUseApplicationOnlyThroughInboundPorts(BASE_PACKAGE).check(productionClasses);
     }
+
+    @Test
+    void ocr_adapters_reside_in_the_infrastructure() {
+        HexagonalArchitectureRules.ocrAdaptersResideInTheInfrastructure(BASE_PACKAGE).check(productionClasses);
+    }
+
+    @Test
+    void ocr_adapters_are_known_only_by_the_ocr_package() {
+        HexagonalArchitectureRules.ocrAdaptersAreKnownOnlyByTheOcrPackage(BASE_PACKAGE).check(productionClasses);
+    }
 }

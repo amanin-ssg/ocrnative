@@ -70,6 +70,23 @@ class HexagonalArchitectureRulesTest {
     }
 
     @Test
+    void rejects_an_ocr_adapter_outside_the_infrastructure() {
+        assertThatThrownBy(() -> HexagonalArchitectureRules.ocrAdaptersResideInTheInfrastructure(FIXTURE_PACKAGE)
+                .check(fixtureClasses))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("OcrAdapterInTheApplication");
+    }
+
+    @Test
+    void rejects_a_class_outside_the_ocr_package_that_knows_an_ocr_adapter() {
+        assertThatThrownBy(() -> HexagonalArchitectureRules.ocrAdaptersAreKnownOnlyByTheOcrPackage(FIXTURE_PACKAGE)
+                .check(fixtureClasses))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("WebAdapterUsingOcrAdapter")
+                .hasMessageNotContaining("OcrAdapterInTheApplication");
+    }
+
+    @Test
     void rejects_an_empty_domain_so_that_a_misplaced_domain_is_not_silently_skipped() {
         JavaClasses noClasses = new ClassFileImporter().importPackages("fr.ocrnative.architecture.fixture.empty");
 
