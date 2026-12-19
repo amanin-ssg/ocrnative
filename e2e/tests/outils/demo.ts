@@ -9,7 +9,15 @@ const COMPOSE = fileURLToPath(new URL("../../../docker-compose.yml", import.meta
 const REPERTOIRE_DOCUMENTS = "/var/lib/ocrnative/documents";
 
 function compose(...args: string[]): string {
-  return execFileSync("docker", ["compose", "-f", COMPOSE, ...args], { encoding: "utf8" }).trim();
+  try {
+    return execFileSync("docker", ["compose", "-f", COMPOSE, ...args], { encoding: "utf8" }).trim();
+  } catch (cause) {
+    throw new Error(
+      "Ce scénario lit la base et le volume de la démo docker compose (docker-compose.yml de la " +
+        "racine, projet par défaut) : lancez-la avec « docker compose up --build --wait ».",
+      { cause },
+    );
+  }
 }
 
 export type DossierEnBase = { statut: string; reference: string; taille: number };
@@ -31,10 +39,15 @@ export function dossierEnBase(numero: string): DossierEnBase | undefined {
   return { statut, reference, taille: Number(taille) };
 }
 
-/** Taille en octets de la pièce stockée sur le volume des documents, vue du backend. */
-export function tailleDeLaPiece(reference: string): number {
+/** Empreinte SHA-256 de la pièce stockée sur le volume des documents, vue du backend. */
+export function empreinteDeLaPiece(reference: string): string {
   if (!/^[0-9a-f-]{36}$/.test(reference)) throw new Error(`Référence inattendue : ${reference}`);
-  return Number(
-    compose("exec", "-T", "backend", "stat", "-c", "%s", `${REPERTOIRE_DOCUMENTS}/${reference}`),
+  const sortie = compose(
+    "exec",
+    "-T",
+    "backend",
+    "sha256sum",
+    `${REPERTOIRE_DOCUMENTS}/${reference}`,
   );
+  return sortie.split(/\s+/)[0] ?? "";
 }

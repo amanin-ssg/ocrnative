@@ -41,7 +41,10 @@ Si la démo ne répond pas, les tests s'arrêtent tout de suite avec un message 
 `tests/depot-dossier.spec.ts` lit la base et le volume avec `docker compose exec` (fichier
 `docker-compose.yml` de la racine) : il demande la démo docker compose, pas seulement une
 `BASE_URL`. Les fichiers déposés (`fichiers/`) sont synthétiques : une carte fictive marquée
-SPÉCIMEN et un PDF vide de deux pages, jamais une vraie pièce d'identité.
+SPÉCIMEN et un PDF vide de deux pages, jamais une vraie pièce d'identité. La démo doit
+tourner sous le nom de projet par défaut (pas de `-p` ni de `COMPOSE_PROJECT_NAME`), sinon
+`exec` ne trouve pas les conteneurs. Chaque exécution laisse ses dossiers en base et ses pièces
+sur le volume (pas de purge) : `docker compose down -v` repart de zéro.
 
 ## En cas d'échec
 

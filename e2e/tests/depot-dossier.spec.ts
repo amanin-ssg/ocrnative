@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dossierEnBase, tailleDeLaPiece } from "./outils/demo";
+import { dossierEnBase, empreinteDeLaPiece } from "./outils/demo";
 
 /** Fichiers synthétiques : une carte fictive marquée SPÉCIMEN, jamais une vraie pièce. */
 const fichier = (nom: string) => fileURLToPath(new URL(`../fichiers/${nom}`, import.meta.url));
@@ -88,6 +89,7 @@ for (const largeur of [1280, 320]) {
     await expect(titre).toHaveText("Dossier envoyé");
     await expect(titre).toBeFocused();
     const numero = (await page.getByText(/^OCR-\d{4}-\d{6}$/).textContent()) ?? "";
+    // Année du runner : le backend compte à Paris, écart possible le 31/12 entre 23 h et minuit UTC.
     expect(numero).toMatch(new RegExp(`^OCR-${new Date().getFullYear()}-\\d{6}$`));
     await expect(page.getByText("Conservez ce numéro : il identifie votre dossier.")).toBeVisible();
     await sansDefilementHorizontal(page);
@@ -96,7 +98,9 @@ for (const largeur of [1280, 320]) {
     const dossier = dossierEnBase(numero);
     expect(dossier?.statut).toBe("SOUMIS");
     expect(dossier?.taille).toBe(statSync(RECTO).size);
-    expect(tailleDeLaPiece(dossier?.reference ?? "")).toBe(statSync(RECTO).size);
+    // Le fichier stocké est bien celui envoyé, octet pour octet.
+    const empreinte = createHash("sha256").update(readFileSync(RECTO)).digest("hex");
+    expect(empreinteDeLaPiece(dossier?.reference ?? "")).toBe(empreinte);
 
     // Parcours terminé : la saisie est effacée.
     await page.goto("/usager/carte");
@@ -135,8 +139,8 @@ test("un fichier de 12 Mo est refusé : à l'écran, et par nginx s'il est envoy
   await page.getByRole("button", { name: "Envoyer mon dossier" }).click();
   await expect(champFichier(page)).toHaveAccessibleDescription(message);
 
-  // Envoyé quand même (client modifié), nginx répond 413 avec le corps du contrat, que le
-  // front traduit par le même message.
+  // Envoyé quand même (client modifié), nginx répond 413 avec le corps du contrat ; sa
+  // traduction par le front est couverte par le test unitaire de HttpDepotDossier.
   const reponse = await page.request.post("/api/dossiers", {
     multipart: {
       identite: { name: "identite.json", mimeType: "application/json", buffer: Buffer.from("{}") },
