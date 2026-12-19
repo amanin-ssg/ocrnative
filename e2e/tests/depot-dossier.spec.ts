@@ -1,0 +1,150 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dossierEnBase, tailleDeLaPiece } from "./outils/demo";
+
+/** Fichiers synthétiques : une carte fictive marquée SPÉCIMEN, jamais une vraie pièce. */
+const fichier = (nom: string) => fileURLToPath(new URL(`../fichiers/${nom}`, import.meta.url));
+const RECTO = fichier("recto-test.jpg");
+const DEUX_PAGES = fichier("deux-pages.pdf");
+const MO = 1024 * 1024;
+
+/** Avance au clavier jusqu'à l'élément d'identifiant donné (Tab seulement). */
+async function tabulerJusqua(page: Page, id: string) {
+  for (let i = 0; i < 60; i++) {
+    if (await page.evaluate((cible) => document.activeElement?.id === cible, id)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`« ${id} » jamais atteint au clavier`);
+}
+
+/** Étape 1 remplie au clavier, puis arrivée à l'étape 2. */
+async function arriverALEtape2(page: Page) {
+  await page.goto("/usager");
+  await expect(page.getByText("Service disponible")).toBeVisible();
+  // Carte valable encore deux ans, quelle que soit la date du jour.
+  const expiration = String(new Date().getFullYear() + 2);
+  const saisies: [string, string][] = [
+    ["nomDeNaissance", "Dupont"],
+    ["prenoms", "Marie, Louise"],
+    ["dateDeNaissance-jour", "14"],
+    ["dateDeNaissance-mois", "07"],
+    ["dateDeNaissance-annee", "1990"],
+    ["lieuDeNaissance", "Lyon (69)"],
+    ["numeroDocument", "AB12CD345"],
+    ["dateExpiration-jour", "03"],
+    ["dateExpiration-mois", "05"],
+    ["dateExpiration-annee", expiration],
+  ];
+  for (const [id, valeur] of saisies) {
+    await tabulerJusqua(page, id);
+    await page.keyboard.type(valeur);
+  }
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/usager\/carte$/);
+}
+
+const champFichier = (page: Page) => page.getByLabel(/^Photo ou scan du recto de votre carte/);
+
+/** Envoi au clavier : tabulation jusqu'au bouton, puis Entrée. */
+async function envoyerAuClavier(page: Page) {
+  const bouton = page.getByRole("button", { name: "Envoyer mon dossier" });
+  for (let i = 0; i < 30 && !(await bouton.evaluate((b) => b === document.activeElement)); i++) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(bouton).toBeFocused();
+  await page.keyboard.press("Enter");
+}
+
+async function sansDefilementHorizontal(page: Page) {
+  const debord = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(debord).toBeLessThanOrEqual(0);
+}
+
+async function sansViolationAxe(page: Page) {
+  const resultat = await new AxeBuilder({ page }).analyze();
+  expect(resultat.violations).toEqual([]);
+}
+
+for (const largeur of [1280, 320]) {
+  test(`dépôt complet au clavier jusqu'en base et sur disque, en ${largeur} px (US-6.6)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: largeur, height: 900 });
+    await arriverALEtape2(page);
+
+    await champFichier(page).setInputFiles(RECTO);
+    await expect(page.getByText(/^recto-test\.jpg – /)).toBeVisible();
+    await sansDefilementHorizontal(page);
+    await sansViolationAxe(page);
+    await champFichier(page).focus();
+    await envoyerAuClavier(page);
+
+    await expect(page).toHaveURL(/\/usager\/confirmation$/);
+    const titre = page.getByRole("heading", { level: 1 });
+    await expect(titre).toHaveText("Dossier envoyé");
+    await expect(titre).toBeFocused();
+    const numero = (await page.getByText(/^OCR-\d{4}-\d{6}$/).textContent()) ?? "";
+    expect(numero).toMatch(new RegExp(`^OCR-${new Date().getFullYear()}-\\d{6}$`));
+    await expect(page.getByText("Conservez ce numéro : il identifie votre dossier.")).toBeVisible();
+    await sansDefilementHorizontal(page);
+    await sansViolationAxe(page);
+
+    const dossier = dossierEnBase(numero);
+    expect(dossier?.statut).toBe("SOUMIS");
+    expect(dossier?.taille).toBe(statSync(RECTO).size);
+    expect(tailleDeLaPiece(dossier?.reference ?? "")).toBe(statSync(RECTO).size);
+
+    // Parcours terminé : la saisie est effacée.
+    await page.goto("/usager/carte");
+    await expect(page).toHaveURL(/\/usager$/);
+    await expect(page.getByLabel(/^Nom de naissance/)).toHaveValue("");
+  });
+}
+
+test("un PDF de deux pages est refusé par le backend, sous le champ (US-6.6)", async ({ page }) => {
+  await arriverALEtape2(page);
+  await champFichier(page).setInputFiles(DEUX_PAGES);
+
+  await page.getByRole("button", { name: "Envoyer mon dossier" }).click();
+
+  const message = "Le PDF doit contenir une seule page : le recto de votre carte";
+  await expect(page.getByRole("alert", { name: "Le formulaire contient 1 erreur" })).toBeFocused();
+  await expect(champFichier(page)).toHaveAttribute("aria-invalid", "true");
+  await expect(champFichier(page)).toHaveAccessibleDescription(new RegExp(message));
+  await expect(page).toHaveURL(/\/usager\/carte$/);
+});
+
+test("un fichier de 12 Mo est refusé : à l'écran, et par nginx s'il est envoyé (US-6.6)", async ({
+  page,
+}) => {
+  const lourd = Buffer.alloc(12 * MO, 0);
+  lourd.set([0xff, 0xd8, 0xff, 0xe0]);
+  const message = /Le fichier dépasse 10 Mo : choisissez un fichier plus léger/;
+
+  // L'interface le refuse avant tout envoi.
+  await arriverALEtape2(page);
+  await champFichier(page).setInputFiles({
+    name: "lourd.jpg",
+    mimeType: "image/jpeg",
+    buffer: lourd,
+  });
+  await page.getByRole("button", { name: "Envoyer mon dossier" }).click();
+  await expect(champFichier(page)).toHaveAccessibleDescription(message);
+
+  // Envoyé quand même (client modifié), nginx répond 413 avec le corps du contrat, que le
+  // front traduit par le même message.
+  const reponse = await page.request.post("/api/dossiers", {
+    multipart: {
+      identite: { name: "identite.json", mimeType: "application/json", buffer: Buffer.from("{}") },
+      fichier: { name: "lourd.jpg", mimeType: "image/jpeg", buffer: lourd },
+    },
+  });
+  expect(reponse.status()).toBe(413);
+  expect(await reponse.json()).toEqual({
+    erreurs: [{ champ: "fichier", code: "FICHIER_TROP_LOURD" }],
+  });
+});
