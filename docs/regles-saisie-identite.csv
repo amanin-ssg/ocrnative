@@ -19,12 +19,28 @@ nomDeNaissance;-;CARACTERES_INTERDITS;
 nomDeNaissance;';CARACTERES_INTERDITS;
 nomDeNaissance;- ';CARACTERES_INTERDITS;
 nomDeNaissance;Dupont﻿;CARACTERES_INTERDITS;
+nomDeNaissance;Œuvray;;
+nomDeNaissance;Muñoz;;
+nomDeNaissance;Иванов;CARACTERES_INTERDITS;
+nomDeNaissance;Παπαδόπουλος;CARACTERES_INTERDITS;
+nomDeNaissance;王;CARACTERES_INTERDITS;
+nomDeNaissance;Dupont Иванов;CARACTERES_INTERDITS;
+nomDeNaissance;Ｄｕｐｏｎｔ;CARACTERES_INTERDITS;
+nomDeNaissance;Ⅻ;CARACTERES_INTERDITS;
+nomDeNaissance;ª;CARACTERES_INTERDITS;
+nomDeNaissance;ᴀᴅᴀᴍ;CARACTERES_INTERDITS;
+nomDeNaissance;ﬃ;CARACTERES_INTERDITS;
+nomDeNaissance;Dupont×Martin;CARACTERES_INTERDITS;
+nomDeNaissance;Łukasiewicz;;
+nomDeNaissance;Erdős;;
+nomDeNaissance;Čapek;;
 nomDUsage;;;
 nomDUsage;Martin;;
 nomDUsage;Martin3;CARACTERES_INTERDITS;
 nomDUsage;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;TROP_LONG;
 nomDUsage;   ;;
 nomDUsage;-;CARACTERES_INTERDITS;
+nomDUsage;Иванова;CARACTERES_INTERDITS;
 prenoms;Marie, Louise;;
 prenoms;Jean-Pierre;;
 prenoms;Anne-Sophie, Éloïse;;
@@ -34,6 +50,8 @@ prenoms;Marie2;CARACTERES_INTERDITS;
 prenoms;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;TROP_LONG;
 prenoms;Éloïse, Anaïs;;
 prenoms;, -;CARACTERES_INTERDITS;
+prenoms;Marie, Ἑλένη;CARACTERES_INTERDITS;
+prenoms;Zoé, Ægir;;
 lieuDeNaissance;Lyon (69);;
 lieuDeNaissance;Paris 15e (75);;
 lieuDeNaissance;Madrid (Espagne);;
@@ -45,6 +63,8 @@ lieuDeNaissance;Lyon, France;CARACTERES_INTERDITS;
 lieuDeNaissance;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;TROP_LONG;
 lieuDeNaissance;Saint-Étienne (42);;
 lieuDeNaissance;(75);CARACTERES_INTERDITS;
+lieuDeNaissance;Москва (Russie);CARACTERES_INTERDITS;
+lieuDeNaissance;A Coruña (Espagne);;
 numeroDocument;AB12CD345;;
 numeroDocument;ab12 cd345;;
 numeroDocument;  AB 12 CD 345  ;;
@@ -93,3 +113,7 @@ dateExpiration;01/01/2030;EXPIRATION_AVANT_NAISSANCE;01/01/2030
 dateExpiration;02/01/2030;;01/01/2030
 dateExpiration;17/12/2026;DOCUMENT_EXPIRE;01/01/2030
 dateExpiration;01/01/2029;;31/02/2030
+dateExpiration;18/12/2036;;
+dateExpiration;19/12/2036;EXPIRATION_TROP_LOINTAINE;
+dateExpiration;01/01/2099;EXPIRATION_TROP_LOINTAINE;
+dateExpiration;01/01/2099;EXPIRATION_TROP_LOINTAINE;01/01/2100

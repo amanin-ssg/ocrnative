@@ -16,7 +16,7 @@ describe("Contrat front / back : table unique des règles, champs texte (US-5.2,
   });
 
   it("lit les lignes des champs texte", () => {
-    expect(lignes).toHaveLength(56);
+    expect(lignes).toHaveLength(76);
   });
 
   it.each(lignes.map((l) => [l.champ, l.entree, l.code ?? "valide"] as const))(
