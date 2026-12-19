@@ -1,3 +1,6 @@
+// jsdom remplace FormData et Blob par les siens, que le fetch de Node ne sait pas envoyer :
+// l'adaptateur est testé avec les implémentations natives, celles du navigateur réel.
+// @vitest-environment node
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
