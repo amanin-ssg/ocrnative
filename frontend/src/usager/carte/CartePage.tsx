@@ -2,6 +2,7 @@ import { Stepper } from "@codegouvfr/react-dsfr/Stepper";
 import { Button } from "@codegouvfr/react-dsfr/Button";
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
+import type { ResultatDepot } from "../../shared/depot/DepotDossier";
 import { useDepotDossier } from "../../shared/depot/useDepotDossier";
 import { AlerteErreurs } from "../../shared/formulaire/AlerteErreurs";
 import { PageTitle } from "../../shared/page/PageTitle";
@@ -135,6 +136,11 @@ export function CartePage() {
         <Link
           to="/usager"
           state={CHANGEMENT_D_ETAPE}
+          // Pendant l'envoi, quitter l'étape ferait arriver la confirmation depuis l'étape 1.
+          aria-disabled={envoiEnCours ? true : undefined}
+          onClick={(event) => {
+            if (envoiEnCours) event.preventDefault();
+          }}
           className="fr-link fr-icon-arrow-left-line fr-link--icon-left"
         >
           Modifier mes informations
@@ -195,9 +201,16 @@ function useEnvoiDossier() {
     verrou.current = true;
     setEnvoiEnCours(true);
     setPanne(undefined);
-    const resultat = await port.deposer(saisie, fichier);
-    verrou.current = false;
-    setEnvoiEnCours(false);
+    let resultat: ResultatDepot;
+    try {
+      resultat = await port.deposer(saisie, fichier);
+    } catch {
+      // Le port ne doit pas rejeter ; si un bug le fait, l'usager peut au moins réessayer.
+      resultat = { issue: "panne" };
+    } finally {
+      verrou.current = false;
+      setEnvoiEnCours(false);
+    }
 
     if (resultat.issue === "depose") {
       setDepose(true);

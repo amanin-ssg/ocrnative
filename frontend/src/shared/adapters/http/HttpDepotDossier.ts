@@ -5,6 +5,17 @@ import type {
   ResultatDepot,
 } from "../../depot/DepotDossier";
 
+/**
+ * Délai maximal de l'envoi : au-delà, l'usager voit la panne et peut réessayer, au lieu
+ * d'attendre le proxy_read_timeout de nginx (60 s) ou sans fin derrière le proxy Vite.
+ * 30 s suffisent pour 10 Mo à environ 3 Mbit/s montants.
+ */
+export const DELAI_MAXIMAL_DEPOT_MS = 30_000;
+
+interface Options {
+  readonly delaiMaximalMs?: number;
+}
+
 const PANNE: ResultatDepot = { issue: "panne" };
 const TROP_LOURD: ResultatDepot = {
   issue: "refuse",
@@ -17,9 +28,14 @@ const TROP_LOURD: ResultatDepot = {
  */
 export class HttpDepotDossier implements DepotDossier {
   private readonly baseUrl: string;
+  private readonly delaiMaximalMs: number;
 
-  constructor(baseUrl: string = document.baseURI) {
+  constructor(
+    baseUrl: string = document.baseURI,
+    { delaiMaximalMs = DELAI_MAXIMAL_DEPOT_MS }: Options = {},
+  ) {
     this.baseUrl = baseUrl;
+    this.delaiMaximalMs = delaiMaximalMs;
   }
 
   async deposer(identite: IdentiteDeposee, fichier: File): Promise<ResultatDepot> {
@@ -32,6 +48,7 @@ export class HttpDepotDossier implements DepotDossier {
         method: "POST",
         headers: { Accept: "application/json" },
         body: corps,
+        signal: AbortSignal.timeout(this.delaiMaximalMs),
       });
     } catch {
       return PANNE;

@@ -27,6 +27,8 @@ export function interpreterRefus(erreurs: readonly ErreurDepot[]): RefusInterpre
     } else if (estChamp(champ) && aUnMessage(champ, code)) {
       refus.identite[champ] ??= code;
     } else {
+      // Écart de contrat entre front et back : visible des développeurs, panne pour l'usager.
+      console.error(`Refus du serveur inconnu du front : ${champ} / ${code}`);
       return undefined;
     }
   }
