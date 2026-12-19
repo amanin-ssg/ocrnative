@@ -19,8 +19,15 @@ export type SaisieIdentite = {
   dateExpiration: DateSaisie;
 };
 
-export type ChampTexte =
-  "nomDeNaissance" | "nomDUsage" | "prenoms" | "lieuDeNaissance" | "numeroDocument";
+/** Champs saisis en un seul texte, dans l'ordre du formulaire. */
+export const CHAMPS_TEXTE = [
+  "nomDeNaissance",
+  "nomDUsage",
+  "prenoms",
+  "lieuDeNaissance",
+  "numeroDocument",
+] as const;
+export type ChampTexte = (typeof CHAMPS_TEXTE)[number];
 export type ChampDate = "dateDeNaissance" | "dateExpiration";
 
 const dateVide: DateSaisie = { jour: "", mois: "", annee: "" };
