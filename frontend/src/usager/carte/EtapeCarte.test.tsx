@@ -44,6 +44,8 @@ describe("Passage à l'étape 2 : dépôt de la carte (US-5.6)", () => {
 
     expect(router.state.location.pathname).toBe("/usager/carte");
     expect(screen.getByText(/Étape 2 sur 2/)).toBeInTheDocument();
+    // Le focus annonce l'arrivée à l'étape 2 au lecteur d'écran et repart du titre au clavier.
+    expect(screen.getByRole("heading", { level: 1, name: "Votre carte d'identité" })).toHaveFocus();
     await waitFor(() => {
       expect(document.title).toMatch(/^Votre carte d'identité – Espace usager/);
     });
@@ -86,7 +88,11 @@ describe("Passage à l'étape 2 : dépôt de la carte (US-5.6)", () => {
 
     await utilisateur.click(screen.getByRole("link", { name: "Modifier mes informations" }));
 
-    await screen.findByRole("heading", { level: 1, name: "Vos informations d'identité" });
+    const titre = await screen.findByRole("heading", {
+      level: 1,
+      name: "Vos informations d'identité",
+    });
+    expect(titre).toHaveFocus();
     expect(router.state.location.pathname).toBe("/usager");
     expect(champ("Nom de naissance")).toHaveValue("Dupont");
     expect(champ("Prénoms")).toHaveValue("Marie, Louise");
@@ -99,8 +105,13 @@ describe("Passage à l'étape 2 : dépôt de la carte (US-5.6)", () => {
   it("redirige vers /usager un accès direct à /usager/carte sans saisie", async () => {
     const { router } = renderRoute("/usager/carte");
 
-    await screen.findByRole("heading", { level: 1, name: "Vos informations d'identité" });
+    const titre = await screen.findByRole("heading", {
+      level: 1,
+      name: "Vos informations d'identité",
+    });
     expect(router.state.location.pathname).toBe("/usager");
+    // Arrivée directe : le focus reste en haut de page, pour les liens d'évitement.
+    expect(titre).not.toHaveFocus();
   });
 
   it("ne garde aucune information saisie dans localStorage ni sessionStorage", async () => {

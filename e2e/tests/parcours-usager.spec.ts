@@ -61,6 +61,7 @@ for (const largeur of [1280, 320]) {
 
     await expect(page).toHaveURL(/\/usager\/carte$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Votre carte d'identité");
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     await expect(page.getByText(/Étape 2 sur 2/)).toBeVisible();
     const recap = page.getByRole("region", { name: "Vos informations" });
     await expect(recap).toContainText("Dupont");
@@ -78,6 +79,7 @@ for (const largeur of [1280, 320]) {
 
     await page.getByRole("link", { name: "Modifier mes informations" }).click();
     await expect(page).toHaveURL(/\/usager$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     await expect(page.getByLabel(/^Nom de naissance/)).toHaveValue("Dupont");
   });
 }
