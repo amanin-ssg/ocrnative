@@ -1,19 +1,35 @@
 package fr.ocrnative.domain.dossier;
 
 /**
- * Numéro du dossier montré à l'usager : OCR-AAAA-NNNNNN, compteur annuel sur 6 chiffres.
+ * Numéro du dossier montré à l'usager : OCR-AAAA-NNNNNN, compteur annuel sur 6 chiffres (000001 à 999999).
  */
 public record NumeroDossier(int annee, int sequence) {
 
+    private static final int SEQUENCE_MAXIMALE = 999_999;
+
+    public NumeroDossier {
+        if (annee < 1000 || annee > 9999) {
+            throw new IllegalArgumentException("Année sur 4 chiffres attendue : " + annee);
+        }
+        if (sequence < 1 || sequence > SEQUENCE_MAXIMALE) {
+            throw new IllegalArgumentException("Compteur attendu entre 1 et " + SEQUENCE_MAXIMALE + " : " + sequence);
+        }
+    }
+
     public static NumeroDossier premier(int annee) {
-        throw new UnsupportedOperationException("à implémenter");
+        return new NumeroDossier(annee, 1);
     }
 
     public NumeroDossier suivant() {
-        throw new UnsupportedOperationException("à implémenter");
+        return new NumeroDossier(annee, sequence + 1);
     }
 
     public String valeur() {
-        throw new UnsupportedOperationException("à implémenter");
+        return "OCR-%04d-%06d".formatted(annee, sequence);
+    }
+
+    @Override
+    public String toString() {
+        return valeur();
     }
 }
