@@ -21,9 +21,12 @@ class OcrFacticeContratTest extends OcrProviderContrat {
 
     private static final Duration DELAI = Duration.ofMillis(100);
 
+    private static final OcrProvider ADAPTATEUR =
+            new OcrFactice(FixturesOcrFactice.charger("ocr-factice"), CasFactice.CONFORME, DELAI, new AnalysePdfBox());
+
     @Override
     protected OcrProvider adaptateur() {
-        return new OcrFactice(FixturesOcrFactice.charger("ocr-factice"), CasFactice.CONFORME, DELAI, new AnalysePdfBox());
+        return ADAPTATEUR;
     }
 
     @Override

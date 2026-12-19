@@ -28,7 +28,7 @@ class OcrProviderContratMetaTest {
             ValeurLue.lue("HELENE"), ValeurLue.lue("14 07 1990"), ValeurLue.absente(), ValeurLue.lue("AB12CD345"),
             ValeurLue.illisible()));
 
-    /** Lit la CNI et reconnaît la facture, mais lève une exception sur tout autre contenu. */
+    /** Lit la CNI et reconnaît la facture, mais lève une exception sur tout autre contenu (vide, autre type). */
     private static final OcrProvider QUI_LEVE_UNE_EXCEPTION = document -> {
         if (Arrays.equals(document.contenu(), CNI)) {
             return LECTURE;
@@ -36,7 +36,7 @@ class OcrProviderContratMetaTest {
         if (Arrays.equals(document.contenu(), FACTURE)) {
             return new LectureOcr.Echouee(CauseEchecOcr.DOCUMENT_NON_RECONNU);
         }
-        throw new IllegalStateException("contenu corrompu");
+        throw new IllegalStateException("contenu d'un autre type");
     };
 
     /** Répond juste, mais trop lentement. */
@@ -104,7 +104,7 @@ class OcrProviderContratMetaTest {
     }
 
     @Test
-    void un_adaptateur_qui_leve_une_exception_sur_un_contenu_corrompu_est_detecte() {
+    void un_adaptateur_qui_leve_une_exception_sur_un_contenu_d_un_autre_type_est_detecte() {
         assertThatThrownBy(() -> contratSur(QUI_LEVE_UNE_EXCEPTION).le_port_ne_leve_jamais_d_exception())
                 .isInstanceOf(AssertionError.class);
         assertThatThrownBy(() -> contratSur(QUI_LEVE_UNE_EXCEPTION).un_contenu_vide_ou_d_un_autre_type_donne_un_echec())

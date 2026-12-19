@@ -95,10 +95,13 @@ comme le faux fournisseur (`OcrFacticeContratTest`). Il suffit d'écrire une sou
 - `adaptateur()` : l'adaptateur à vérifier ;
 - `documentLisible()` et `lectureAttendue()` : une carte de démo et sa lecture ;
 - `documentQuiNEstPasUneCni()` : par exemple `demo/cartes/carte-echec.png` ;
-- `delaiMaximal()` : le délai maximal d'une lecture.
+- `delaiMaximal()` : le délai maximal d'une lecture ;
+- `adaptateurSurFournisseurMuet()` (facultatif) : l'adaptateur branché sur un fournisseur qui ne répond jamais.
 
 Les règles s'exécutent alors sans rien réécrire : la lecture attendue avec ses 6 champs, `DOCUMENT_NON_RECONNU` pour
-un document qui n'est pas une CNI, un échec pour un contenu vide ou corrompu, jamais d'exception, et le délai respecté.
+un document qui n'est pas une CNI, un échec pour un contenu vide ou qui n'est pas du type annoncé, jamais d'exception,
+le délai respecté, et `DELAI_DEPASSE` dans ce délai face à un fournisseur muet. Le contrat de l'adaptateur réel tourne
+contre un bouchon HTTP (WireMock ou équivalent), jamais contre l'API réelle en CI.
 
 ### Configuration
 

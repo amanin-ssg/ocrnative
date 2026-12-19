@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -25,8 +26,17 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
  * s'exécutent sans rien réécrire.
  *
  * <p>Règles : un document lisible donne sa lecture, les 6 champs renseignés ; un document qui n'est pas une CNI donne
- * {@code DOCUMENT_NON_RECONNU} ; un contenu vide ou corrompu (octets qui ne sont pas du type annoncé) donne un échec ;
- * aucune exception n'est jamais levée ; chaque réponse arrive dans le délai maximal déclaré.
+ * {@code DOCUMENT_NON_RECONNU} ; un contenu vide, ou dont les octets ne sont pas du type annoncé, donne un échec ;
+ * aucune exception n'est jamais levée ; chaque réponse arrive dans le délai maximal déclaré ; et, si la sous-classe
+ * fournit un adaptateur branché sur un fournisseur muet, celui-ci coupe lui-même et rend {@code DELAI_DEPASSE}.
+ *
+ * <p>Un fichier à la bonne signature mais au corps abîmé n'est pas couvert : le dépôt le refuse déjà
+ * ({@code FICHIER_ILLISIBLE}, #57), il n'atteint jamais l'OCR.
+ *
+ * <p>Le délai est vérifié par {@code assertTimeoutPreemptively}, qui exécute l'appel dans un autre thread : un
+ * adaptateur qui dépend d'un {@code ThreadLocal} (MDC, transaction) s'y comportera autrement qu'en production.
+ * L'adaptateur réel (#13) rejoue ce contrat contre un bouchon HTTP (WireMock ou équivalent), jamais contre l'API
+ * réelle en CI.
  */
 public abstract class OcrProviderContrat {
 
@@ -44,6 +54,14 @@ public abstract class OcrProviderContrat {
 
     /** Délai maximal déclaré par l'adaptateur pour une lecture. */
     protected abstract Duration delaiMaximal();
+
+    /**
+     * Le même adaptateur, branché sur un fournisseur qui ne répond jamais (bouchon HTTP muet, par exemple).
+     * Vide par défaut : le faux fournisseur n'appelle personne.
+     */
+    protected Optional<OcrProvider> adaptateurSurFournisseurMuet() {
+        return Optional.empty();
+    }
 
     protected static DocumentALire document(TypeDocument type, byte[] contenu) {
         return new DocumentALire(type, contenu);
@@ -68,8 +86,8 @@ public abstract class OcrProviderContrat {
     }
 
     @Test
-    public void un_contenu_vide_ou_corrompu_donne_un_echec() {
-        for (DocumentALire illisible : contenusVidesOuCorrompus()) {
+    public void un_contenu_vide_ou_d_un_autre_type_donne_un_echec() {
+        for (DocumentALire illisible : contenusVidesOuDUnAutreType()) {
             assertThat(lire(illisible)).as("lecture de %s", illisible).isInstanceOf(LectureOcr.Echouee.class);
         }
     }
@@ -90,11 +108,21 @@ public abstract class OcrProviderContrat {
         }
     }
 
-    /** Un contenu corrompu, annoncé sous chacun des types acceptés. */
+    /** Des octets sans signature, annoncés sous chacun des types acceptés. */
     @ParameterizedTest
     @EnumSource(TypeDocument.class)
-    public void des_octets_qui_ne_sont_pas_du_type_annonce_donnent_un_echec(TypeDocument type) {
-        assertThat(lire(document(type, octetsAleatoires()))).isInstanceOf(LectureOcr.Echouee.class);
+    public void des_octets_sans_signature_annonces_sous_chaque_type_donnent_un_echec(TypeDocument type) {
+        assertThat(lire(document(type, octetsSansSignature()))).isInstanceOf(LectureOcr.Echouee.class);
+    }
+
+    @Test
+    public void un_fournisseur_muet_donne_delai_depasse_dans_le_delai() {
+        adaptateurSurFournisseurMuet().ifPresent(surFournisseurMuet -> {
+            LectureOcr lecture = assertTimeoutPreemptively(delaiMaximal(),
+                    () -> appel(() -> surFournisseurMuet.lire(documentLisible())),
+                    () -> "l'adaptateur ne coupe pas un fournisseur muet en " + delaiMaximal());
+            assertThat(lecture).isEqualTo(new LectureOcr.Echouee(CauseEchecOcr.DELAI_DEPASSE));
+        });
     }
 
     private LectureOcr lire(DocumentALire document) {
@@ -110,19 +138,19 @@ public abstract class OcrProviderContrat {
         }
     }
 
-    private List<DocumentALire> contenusVidesOuCorrompus() {
+    private List<DocumentALire> contenusVidesOuDUnAutreType() {
         return List.of(document(TypeDocument.PNG, new byte[0]), document(TypeDocument.JPEG, new byte[0]),
-                document(TypeDocument.PDF, new byte[0]), document(TypeDocument.PNG, octetsAleatoires()),
-                document(TypeDocument.PDF, octetsAleatoires()));
+                document(TypeDocument.PDF, new byte[0]), document(TypeDocument.PNG, octetsSansSignature()),
+                document(TypeDocument.PDF, octetsSansSignature()));
     }
 
     private List<DocumentALire> tousLesDocuments() {
         return Stream.concat(Stream.of(documentLisible(), documentQuiNEstPasUneCni()),
-                contenusVidesOuCorrompus().stream()).toList();
+                contenusVidesOuDUnAutreType().stream()).toList();
     }
 
-    /** Octets fixes (graine constante) qui ne commencent par aucune signature JPEG, PNG ou PDF. */
-    private static byte[] octetsAleatoires() {
+    /** Octets déterministes (graine fixe) qui ne commencent par aucune signature JPEG, PNG ou PDF. */
+    private static byte[] octetsSansSignature() {
         byte[] octets = new byte[2048];
         new Random(42).nextBytes(octets);
         octets[0] = 'X';

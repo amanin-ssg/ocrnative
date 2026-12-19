@@ -9,7 +9,7 @@ import java.util.Objects;
  * Document confié au fournisseur OCR : son type détecté par le contenu et son contenu.
  *
  * @apiNote le contenu (jusqu'à 10 Mo) n'est pas copié : ni l'appelant ni le fournisseur ne doivent le modifier.
- * Il peut être vide ou corrompu : le fournisseur répond alors par un échec, sans exception. L'égalité compare
+ * Il peut être vide, ou ne pas être du type annoncé : le fournisseur répond alors par un échec, sans exception. L'égalité compare
  * le contenu octet par octet ; {@code toString} n'en donne que la taille.
  */
 public record DocumentALire(TypeDocument type, byte[] contenu) {
