@@ -52,4 +52,10 @@ class OcrConfigurationTest {
                         .getFailure().rootCause()
                         .hasMessage("Fournisseur OCR inconnu : magique. Valeurs possibles : factice"));
     }
+
+    @Test
+    void le_nom_du_fournisseur_ignore_la_casse_et_les_espaces_d_un_fichier_env() {
+        contexte.withPropertyValues("ocrnative.ocr.fournisseur= Factice ")
+                .run(demarre -> assertThat(demarre).getBean(OcrProvider.class).isInstanceOf(OcrFactice.class));
+    }
 }
