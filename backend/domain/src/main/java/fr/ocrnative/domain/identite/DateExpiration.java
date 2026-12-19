@@ -22,7 +22,7 @@ public final class DateExpiration extends ValeurSaisie<SaisieDate, LocalDate> {
 
     /** Reconstitution par l'adaptateur de persistance, sans revalider : les dates dépendent du jour du dépôt. */
     public static DateExpiration reconstituer(SaisieDate brute, LocalDate valeur) {
-        throw new UnsupportedOperationException("à implémenter");
+        return new DateExpiration(brute, valeur);
     }
 
     static Verification<DateExpiration> depuis(SaisieDate brute, LocalDate aujourdhui, Optional<LocalDate> naissance) {

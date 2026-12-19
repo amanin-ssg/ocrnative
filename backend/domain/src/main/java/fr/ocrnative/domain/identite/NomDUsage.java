@@ -13,7 +13,7 @@ public final class NomDUsage extends ValeurSaisie<String, String> {
 
     /** Reconstitution par l'adaptateur de persistance, sans revalider : les valeurs ont été vérifiées au dépôt. */
     public static NomDUsage reconstituer(String brute, String valeur) {
-        throw new UnsupportedOperationException("à implémenter");
+        return new NomDUsage(brute, valeur);
     }
 
     static Verification<Optional<NomDUsage>> depuis(String brute) {

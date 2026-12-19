@@ -20,7 +20,7 @@ public final class NumeroDocument extends ValeurSaisie<String, String> {
 
     /** Reconstitution par l'adaptateur de persistance, sans revalider : les valeurs ont été vérifiées au dépôt. */
     public static NumeroDocument reconstituer(String brute, String valeur) {
-        throw new UnsupportedOperationException("à implémenter");
+        return new NumeroDocument(brute, valeur);
     }
 
     static Verification<NumeroDocument> depuis(String brute) {

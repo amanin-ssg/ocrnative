@@ -11,7 +11,7 @@ public final class Prenoms extends ValeurSaisie<String, String> {
 
     /** Reconstitution par l'adaptateur de persistance, sans revalider : les valeurs ont été vérifiées au dépôt. */
     public static Prenoms reconstituer(String brute, String valeur) {
-        throw new UnsupportedOperationException("à implémenter");
+        return new Prenoms(brute, valeur);
     }
 
     static Verification<Prenoms> depuis(String brute) {
