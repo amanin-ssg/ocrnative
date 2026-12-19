@@ -19,7 +19,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "budget": "node scripts/budget/verifier-budget.ts"
   },
   "dependencies": {
     "@codegouvfr/react-dsfr": "1.36.2",

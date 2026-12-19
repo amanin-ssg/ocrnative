@@ -107,6 +107,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Poids transféré de la page usager ≤ premier build + 10 % (US-5.6), bloquant.
+      - name: Budget de poids
+        run: npm run budget
+
   e2e:
     name: e2e (images, démo docker-compose, Playwright)
     needs: changements

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useHorloge } from "../../shared/horloge/useHorloge";
-import { SAISIE_VIDE, type SaisieIdentite } from "./saisieIdentite";
+import { useParcoursUsager } from "../parcours/useParcoursUsager";
+import type { SaisieIdentite } from "./saisieIdentite";
 import {
   CHAMPS_DANS_L_ORDRE,
   type Champ,
@@ -18,8 +19,8 @@ export type Soumission = { erreurs: ErreursSaisie; saisie: SaisieIdentite; numer
  * l'erreur disparaisse dès que le champ est corrigé, sans en signaler de nouvelles à la frappe.
  */
 export function useValidationSaisie() {
-  // En mémoire seulement : ni localStorage ni sessionStorage (arbitrage du business owner).
-  const [saisie, setSaisie] = useState<SaisieIdentite>(SAISIE_VIDE);
+  // Gardée par le parcours, pour revenir de l'étape 2 sans ressaisie (US-5.6).
+  const { saisie, modifierSaisie } = useParcoursUsager();
   const [erreurs, setErreurs] = useState<ErreursSaisie>({});
   const [champsSignales, setChampsSignales] = useState<readonly Champ[]>([]);
   // Instantané de la dernière soumission en erreur, pour le récapitulatif (US-5.4).
@@ -33,7 +34,7 @@ export function useValidationSaisie() {
       const code = validerChamp(nouvelle, champ, aujourdhui);
       if (code !== undefined) revalidees[champ] = code;
     }
-    setSaisie(nouvelle);
+    modifierSaisie(nouvelle);
     setErreurs(revalidees);
   };
 

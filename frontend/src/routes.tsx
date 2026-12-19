@@ -1,8 +1,10 @@
 import type { ComponentType } from "react";
-import { Navigate, type RouteObject } from "react-router";
+import { Navigate, Outlet, type RouteObject } from "react-router";
 import { PageErreurInattendue } from "./shared/erreur/PageErreurInattendue";
 import { PageNonTrouvee } from "./shared/erreur/PageNonTrouvee";
 import { Layout } from "./shared/layout/Layout";
+import { CartePage } from "./usager/carte/CartePage";
+import { ParcoursUsagerProvider } from "./usager/parcours/ParcoursUsagerProvider";
 import { UsagerPage } from "./usager/UsagerPage";
 
 export type RoutesOptions = {
@@ -28,7 +30,19 @@ export function createRoutes({ chargerEspaceAgent = chargerAgentPage }: RoutesOp
           children: [
             { index: true, element: <Navigate to="/usager" replace /> },
             // Page d'arrivée de presque toutes les visites : chargée d'emblée.
-            { path: "usager", element: <UsagerPage /> },
+            {
+              path: "usager",
+              // La saisie survit au passage d'une étape à l'autre, en mémoire seulement.
+              element: (
+                <ParcoursUsagerProvider>
+                  <Outlet />
+                </ParcoursUsagerProvider>
+              ),
+              children: [
+                { index: true, element: <UsagerPage /> },
+                { path: "carte", element: <CartePage /> },
+              ],
+            },
             // Espace agent : chargé à la demande, l'usager ne télécharge pas son code.
             { path: "agent", lazy: async () => ({ Component: await chargerEspaceAgent() }) },
             { path: "*", element: <PageNonTrouvee /> },

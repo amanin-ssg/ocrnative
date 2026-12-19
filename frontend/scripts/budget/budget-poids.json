@@ -1,0 +1,5 @@
+{
+  "description": "Budget de poids transféré de la page usager (US-5.6) : premier build mesuré (main au 19/12/2026, après US-5.3) + 10 %, arbitrage du business owner. Ne relever le seuil qu'avec son accord.",
+  "premierBuild": 295932,
+  "seuil": 325526
+}
