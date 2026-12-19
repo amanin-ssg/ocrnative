@@ -21,7 +21,7 @@ class FlywayMigrationIT {
 
         assertThat(applied)
                 .extracting(migration -> migration.getVersion().getVersion())
-                .contains("1");
+                .contains("1", "2");
         assertThat(applied)
                 .extracting(MigrationInfo::getState)
                 .containsOnly(MigrationState.SUCCESS);
