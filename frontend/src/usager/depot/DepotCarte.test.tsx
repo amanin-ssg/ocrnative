@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { BackendGatewayEnMemoire } from "../../shared/adapters/memoire/BackendGatewayEnMemoire";
+import { DepotDossierEnMemoire } from "../../shared/adapters/memoire/DepotDossierEnMemoire";
 import { arriverALEtape2 } from "../../test/parcoursUsager";
 
 const MO = 1024 * 1024;
@@ -92,7 +93,10 @@ describe("Joindre le recto de ma carte (US-6.4)", () => {
   );
 
   it("préfixe le titre de l'onglet par « Erreur : » tant que le récapitulatif est affiché (#66)", async () => {
-    const { utilisateur } = await arriverALEtape2();
+    // Envoi retenu : le titre est observé sur l'étape 2, avant la confirmation (US-6.5).
+    const depot = new DepotDossierEnMemoire();
+    const liberer = depot.retenir();
+    const { utilisateur } = await arriverALEtape2(new BackendGatewayEnMemoire(), depot);
     expect(document.title).toMatch(/^Votre carte d'identité – Espace usager/);
 
     await SANS_ACCEPT.upload(champFichier(), fichierDe("carte.heic", 2 * MO, "image/heic"));
@@ -104,6 +108,8 @@ describe("Joindre le recto de ma carte (US-6.4)", () => {
     await waitFor(() => {
       expect(document.title).toMatch(/^Votre carte d'identité – Espace usager/);
     });
+    liberer();
+    await screen.findByRole("heading", { level: 1, name: "Dossier envoyé" });
   });
 
   it("efface l'erreur dès qu'un fichier conforme remplace le fichier refusé", async () => {

@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { BackendGatewayEnMemoire } from "../shared/adapters/memoire/BackendGatewayEnMemoire";
+import { DepotDossierEnMemoire } from "../shared/adapters/memoire/DepotDossierEnMemoire";
 import { renderRoute } from "./renderRoute";
 
 /** Champ par le début de son libellé (les libellés peuvent porter une mention). */
@@ -27,9 +28,12 @@ export async function remplirFormulaireValide(utilisateur: UserEvent) {
 }
 
 /** Remplit l'étape 1 et arrive à l'étape 2 (/usager/carte). */
-export async function arriverALEtape2(gateway = new BackendGatewayEnMemoire()) {
+export async function arriverALEtape2(
+  gateway = new BackendGatewayEnMemoire(),
+  depot = new DepotDossierEnMemoire(),
+) {
   const utilisateur = userEvent.setup();
-  const vue = renderRoute("/usager", { gateway });
+  const vue = renderRoute("/usager", { gateway, depot });
   await screen.findByRole("heading", { level: 1, name: "Vos informations d'identité" });
   await remplirFormulaireValide(utilisateur);
   await utilisateur.click(

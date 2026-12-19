@@ -5,6 +5,9 @@ import { createRoutes, type RoutesOptions } from "../routes";
 import { BackendGatewayEnMemoire } from "../shared/adapters/memoire/BackendGatewayEnMemoire";
 import type { BackendGateway } from "../shared/backend/BackendGateway";
 import { BackendGatewayProvider } from "../shared/backend/BackendGatewayProvider";
+import { DepotDossierEnMemoire } from "../shared/adapters/memoire/DepotDossierEnMemoire";
+import type { DepotDossier } from "../shared/depot/DepotDossier";
+import { DepotDossierProvider } from "../shared/depot/DepotDossierProvider";
 import { HorlogeFigee } from "../shared/adapters/horloge/HorlogeFigee";
 import type { Horloge } from "../shared/horloge/Horloge";
 import { HorlogeProvider } from "../shared/horloge/HorlogeProvider";
@@ -15,6 +18,8 @@ type RenderRouteOptions = RoutesOptions & {
   gateway?: BackendGateway;
   /** Horloge ; par défaut figée au 18/12/2026, comme la table commune des règles. */
   horloge?: Horloge;
+  /** Dépôt des dossiers ; par défaut un faux en mémoire qui accepte tout. */
+  depot?: DepotDossier;
 };
 
 export const AUJOURDHUI_DES_TESTS = { annee: 2026, mois: 12, jour: 18 };
@@ -25,6 +30,7 @@ export function renderRoute(
   {
     gateway = new BackendGatewayEnMemoire(),
     horloge = new HorlogeFigee(AUJOURDHUI_DES_TESTS),
+    depot = new DepotDossierEnMemoire(),
     ...options
   }: RenderRouteOptions = {},
 ) {
@@ -33,7 +39,9 @@ export function renderRoute(
     <QueryClientProvider client={creerQueryClientDeTest()}>
       <BackendGatewayProvider gateway={gateway}>
         <HorlogeProvider horloge={horloge}>
-          <RouterProvider router={router} />
+          <DepotDossierProvider depot={depot}>
+            <RouterProvider router={router} />
+          </DepotDossierProvider>
         </HorlogeProvider>
       </BackendGatewayProvider>
     </QueryClientProvider>,

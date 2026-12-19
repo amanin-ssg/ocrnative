@@ -54,3 +54,10 @@ export function messageErreur(champ: Champ, code: CodeErreur): string {
   if (message === undefined) throw new Error(`Aucun message pour ${champ} / ${code}`);
   return message;
 }
+
+/** Le couple (champ, code) renvoyé par le serveur a-t-il un message côté front ? */
+export function aUnMessage(champ: Champ, code: string): code is CodeErreur {
+  if (!Object.hasOwn(MESSAGES, code)) return false;
+  const messages = MESSAGES[code as CodeErreur];
+  return typeof messages === "string" || messages[champ] !== undefined;
+}
