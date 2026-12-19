@@ -6,8 +6,6 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
-
 /**
  * Vérifie les règles de l'architecture hexagonale sur le code de production.
  */
@@ -40,10 +38,12 @@ class HexagonalArchitectureTest {
     }
 
     @Test
-    void the_ocr_provider_is_an_outbound_port_interface() {
-        classes().that().haveSimpleName("OcrProvider")
-                .should().beInterfaces()
-                .andShould().resideInAPackage(BASE_PACKAGE + ".application.port.out")
-                .check(productionClasses);
+    void ocr_adapters_reside_in_the_infrastructure() {
+        HexagonalArchitectureRules.ocrAdaptersResideInTheInfrastructure(BASE_PACKAGE).check(productionClasses);
+    }
+
+    @Test
+    void ocr_adapters_are_known_only_by_the_ocr_package() {
+        HexagonalArchitectureRules.ocrAdaptersAreKnownOnlyByTheOcrPackage(BASE_PACKAGE).check(productionClasses);
     }
 }

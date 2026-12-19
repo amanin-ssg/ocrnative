@@ -4,6 +4,7 @@ import fr.ocrnative.domain.dossier.TypeDocument;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -47,6 +48,30 @@ class LectureOcrTest {
         assertThatThrownBy(() -> ValeurLue.lue(null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> ValeurLue.lue("   ")).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Absente");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\u00A0", "\u202F", "\uFEFF", "\u2003\t\n", " \u00A0\uFEFF "})
+    void un_texte_lu_fait_seulement_d_espaces_unicode_est_refuse(String espaces) {
+        assertThatThrownBy(() -> ValeurLue.lue(espaces)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void le_texte_lu_n_apparait_pas_dans_les_journaux() {
+        assertThat(ValeurLue.lue("AB12CD345").toString())
+                .doesNotContain("AB12CD345")
+                .contains("9 caractères");
+    }
+
+    @Test
+    void deux_documents_de_meme_type_et_meme_contenu_sont_egaux_sans_montrer_le_contenu() {
+        DocumentALire document = new DocumentALire(TypeDocument.PNG, new byte[]{1, 2, 3});
+
+        assertThat(document).isEqualTo(new DocumentALire(TypeDocument.PNG, new byte[]{1, 2, 3}))
+                .hasSameHashCodeAs(new DocumentALire(TypeDocument.PNG, new byte[]{1, 2, 3}))
+                .isNotEqualTo(new DocumentALire(TypeDocument.PNG, new byte[]{1, 2, 4}))
+                .isNotEqualTo(new DocumentALire(TypeDocument.JPEG, new byte[]{1, 2, 3}));
+        assertThat(document.toString()).isEqualTo("DocumentALire[type=PNG, octets=3]");
     }
 
     @ParameterizedTest
