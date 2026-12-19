@@ -10,30 +10,28 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.List;
-
 /**
  * Assemblage du fournisseur OCR, choisi par la propriété {@code ocrnative.ocr.fournisseur}
  * ({@code OCRNATIVE_OCR_FOURNISSEUR}, {@code factice} par défaut). Un seul bean {@link OcrProvider} : le reste
  * du contexte ne connaît que le port. Un fournisseur inconnu, une fixture absente ou mal formée, ou un cas par défaut
- * inconnu fait échouer le démarrage. L'adaptateur réel (#13) ajoutera sa valeur à {@link #FOURNISSEURS} et au README.
+ * inconnu fait échouer le démarrage. L'adaptateur réel (#13) ajoutera sa valeur à {@link FournisseurOcr} et au README.
+ *
+ * <p>Pour #13 : les propriétés de l'adaptateur réel (clé d'API, URL) ne doivent être exigées que s'il est choisi.
+ * Des {@code @ConfigurationProperties @Validated} avec une clé obligatoire, reçues par cette méthode, empêcheraient
+ * la démo factice de démarrer sans clé : les valider dans sa seule branche, ou passer à un bean conditionnel
+ * par adaptateur en gardant le refus des valeurs inconnues.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ProprietesOcrFactice.class)
 class OcrConfiguration {
 
-    static final String FACTICE = "factice";
-
-    /** Valeurs possibles de {@code ocrnative.ocr.fournisseur}. */
-    static final List<String> FOURNISSEURS = List.of(FACTICE);
-
     @Bean
-    OcrProvider ocrProvider(@Value("${ocrnative.ocr.fournisseur:" + FACTICE + "}") String fournisseur,
+    OcrProvider ocrProvider(@Value("${ocrnative.ocr.fournisseur:factice}") String nom,
                             ProprietesOcrFactice proprietesFactice, AnalyseContenu analyse) {
+        FournisseurOcr fournisseur = FournisseurOcr.depuisNom(nom).orElseThrow(() -> new IllegalStateException(
+                "Fournisseur OCR inconnu : " + nom.strip() + ". Valeurs possibles : " + FournisseurOcr.nomsPossibles()));
         return switch (fournisseur) {
             case FACTICE -> factice(proprietesFactice, analyse);
-            default -> throw new IllegalStateException("Fournisseur OCR inconnu : " + fournisseur
-                    + ". Valeurs possibles : " + String.join(", ", FOURNISSEURS));
         };
     }
 
