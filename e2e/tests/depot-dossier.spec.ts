@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -65,6 +65,16 @@ async function sansDefilementHorizontal(page: Page) {
   expect(debord).toBeLessThanOrEqual(0);
 }
 
+/** Le texte de l'élément tient sur une ligne : une seule boîte de ligne. */
+async function surUneLigne(element: Locator) {
+  return element.evaluate((noeud) => {
+    const plage = document.createRange();
+    plage.selectNodeContents(noeud);
+    const lignes = new Set([...plage.getClientRects()].map((r) => Math.round(r.top)));
+    return lignes.size === 1;
+  });
+}
+
 async function sansViolationAxe(page: Page) {
   const resultat = await new AxeBuilder({ page }).analyze();
   expect(resultat.violations).toEqual([]);
@@ -92,6 +102,8 @@ for (const largeur of [1280, 320]) {
     // Année du runner : le backend compte à Paris, écart possible le 31/12 entre 23 h et minuit UTC.
     expect(numero).toMatch(new RegExp(`^OCR-${new Date().getFullYear()}-\\d{6}$`));
     await expect(page.getByText("Conservez ce numéro : il identifie votre dossier.")).toBeVisible();
+    // Le numéro tient sur une seule ligne, même à 320 px (retour du BA sur #60).
+    expect(await surUneLigne(page.getByText(numero, { exact: true }))).toBe(true);
     await sansDefilementHorizontal(page);
     await sansViolationAxe(page);
 
