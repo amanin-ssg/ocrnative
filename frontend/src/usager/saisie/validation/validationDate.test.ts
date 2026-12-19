@@ -55,6 +55,9 @@ describe("Date d'expiration (US-5.3), aujourd'hui 18/12/2026", () => {
     ["17/12/2026", "01/01/2030", "DOCUMENT_EXPIRE"],
     ["01/01/2030", "31/02/2030", undefined],
     ["01/01/2030", "//", undefined],
+    ["18/12/2036", "14/07/1990", undefined],
+    ["19/12/2036", "14/07/1990", "EXPIRATION_TROP_LOINTAINE"],
+    ["01/01/2099", "01/01/2100", "EXPIRATION_TROP_LOINTAINE"],
   ])("« %s » née le « %s » → %s", (saisie, naissance, code) => {
     expect(validerDateExpiration(date(saisie), date(naissance), AUJOURDHUI)).toBe(code);
   });
@@ -94,6 +97,11 @@ describe("Messages des dates (US-5.3)", () => {
       "dateExpiration",
       "EXPIRATION_AVANT_NAISSANCE",
       "La date d'expiration doit être après la date de naissance",
+    ],
+    [
+      "dateExpiration",
+      "EXPIRATION_TROP_LOINTAINE",
+      "Vérifiez la date d'expiration : une carte d'identité est valable 10 ans au plus",
     ],
   ] as const)("%s %s : « %s »", (champ, code, message) => {
     expect(messageErreur(champ, code)).toBe(message);
