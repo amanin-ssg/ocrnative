@@ -162,17 +162,21 @@ public class DossiersJdbc implements Dossiers {
 
     private static SuiviOcr suivi(ResultSet ligne) throws SQLException {
         int essais = ligne.getInt("essais_ocr");
+        NumeroDossier numero = new NumeroDossier(ligne.getInt("annee"), ligne.getInt("sequence"));
         return switch (StatutDossier.valueOf(ligne.getString("statut"))) {
             case SOUMIS -> new SuiviOcr.EnAttente(essais, instant(ligne, "prochaine_tentative_ocr"));
             case OCR_EN_COURS -> new SuiviOcr.EnCours(essais, instant(ligne, "debut_ocr"));
             case OCR_TERMINE -> new SuiviOcr.Terminee(essais, instant(ligne, "debut_ocr"), instant(ligne, "fin_ocr"),
-                    champsLus(ligne));
+                    champsLus(ligne, numero));
             case OCR_ECHEC -> new SuiviOcr.EnEchec(essais, instant(ligne, "debut_ocr"), instant(ligne, "fin_ocr"),
                     CauseEchecOcr.valueOf(ligne.getString("cause_echec_ocr")));
         };
     }
 
-    private static ChampsLus champsLus(ResultSet ligne) throws SQLException {
+    private static ChampsLus champsLus(ResultSet ligne, NumeroDossier numero) throws SQLException {
+        if (ligne.getObject("dossier_id") == null) {
+            throw new IllegalStateException("Dossier " + numero.valeur() + " OCR_TERMINE sans valeurs lues (table lecture_ocr)");
+        }
         return new ChampsLus(valeurLue(ligne, "nom_de_naissance"), valeurLue(ligne, "prenoms"),
                 valeurLue(ligne, "date_de_naissance"), valeurLue(ligne, "lieu_de_naissance"),
                 valeurLue(ligne, "numero_document"), valeurLue(ligne, "date_expiration"));
@@ -235,6 +239,9 @@ public class DossiersJdbc implements Dossiers {
      */
     @Override
     public List<Dossier> reserverPourLecture(Instant maintenant, int lot) {
+        if (lot < 1) {
+            throw new IllegalArgumentException("Un lot compte au moins un dossier : " + lot);
+        }
         return jdbc.sql("""
                         WITH choisis AS (
                             SELECT id, prochaine_tentative_ocr AS prete_depuis FROM dossier
