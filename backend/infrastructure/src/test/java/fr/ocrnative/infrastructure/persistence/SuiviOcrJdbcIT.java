@@ -28,6 +28,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -124,7 +125,7 @@ class SuiviOcrJdbcIT {
         Dossier enCours = dossiers.reserverPourLecture(A_10H, 1).getFirst();
         Dossier lu = enCours.enregistrerLecture(new LectureOcr.Reussie(LIEU_ILLISIBLE), A_10H.plusSeconds(2), REGLES);
 
-        assertThat(dossiers.enregistrerIssueDeLecture(lu)).isTrue();
+        assertThat(dossiers.enregistrerIssueDeLecture(lu, lu.comparer())).isTrue();
 
         assertThat(relu(lu)).isEqualTo(lu);
         assertThat(relu(lu).ocr()).isEqualTo(new SuiviOcr.Terminee(1, A_10H, A_10H.plusSeconds(2), LIEU_ILLISIBLE));
@@ -135,7 +136,7 @@ class SuiviOcrJdbcIT {
         deposeA(A_10H);
         Dossier lu = dossiers.reserverPourLecture(A_10H, 1).getFirst()
                 .enregistrerLecture(new LectureOcr.Reussie(LIEU_ILLISIBLE), A_10H.plusSeconds(2), REGLES);
-        dossiers.enregistrerIssueDeLecture(lu);
+        dossiers.enregistrerIssueDeLecture(lu, lu.comparer());
         jdbc.sql("DELETE FROM lecture_ocr WHERE dossier_id = :id").param("id", lu.id().valeur()).update();
 
         assertThatThrownBy(() -> relu(lu))
@@ -155,7 +156,7 @@ class SuiviOcrJdbcIT {
         Dossier essai1 = dossiers.reserverPourLecture(A_10H, 1).getFirst();
         Dossier relance = essai1.enregistrerLecture(
                 new LectureOcr.Echouee(CauseEchecOcr.FOURNISSEUR_INDISPONIBLE), A_10H.plusSeconds(1), REGLES);
-        assertThat(dossiers.enregistrerIssueDeLecture(relance)).isTrue();
+        assertThat(dossiers.enregistrerIssueDeLecture(relance, relance.comparer())).isTrue();
         assertThat(relu(relance)).isEqualTo(relance);
         assertThat(relu(relance).ocr()).isEqualTo(new SuiviOcr.EnAttente(1, A_10H.plusSeconds(11)));
 
@@ -163,7 +164,7 @@ class SuiviOcrJdbcIT {
         Dossier essai2 = dossiers.reserverPourLecture(A_10H.plusSeconds(11), 1).getFirst();
         Dossier echoue = essai2.enregistrerLecture(
                 new LectureOcr.Echouee(CauseEchecOcr.PIECE_INTROUVABLE), A_10H.plusSeconds(12), REGLES);
-        assertThat(dossiers.enregistrerIssueDeLecture(echoue)).isTrue();
+        assertThat(dossiers.enregistrerIssueDeLecture(echoue, echoue.comparer())).isTrue();
 
         assertThat(relu(echoue).ocr()).isEqualTo(new SuiviOcr.EnEchec(2, A_10H.plusSeconds(11), A_10H.plusSeconds(12),
                 CauseEchecOcr.PIECE_INTROUVABLE));
@@ -176,15 +177,15 @@ class SuiviOcrJdbcIT {
         Instant troisMinutesPlusTard = A_10H.plus(Duration.ofMinutes(3));
         assertThat(dossiers.lecturesCommenceesAvant(troisMinutesPlusTard.minus(REGLES.delaiAbandon())))
                 .extracting(Dossier::numero).containsExactly(essai1.numero());
-        assertThat(dossiers.enregistrerIssueDeLecture(essai1.abandonner(troisMinutesPlusTard, REGLES))).isTrue();
+        assertThat(dossiers.enregistrerIssueDeLecture(essai1.abandonner(troisMinutesPlusTard, REGLES), Optional.empty())).isTrue();
         Dossier lectureTardiveSurDossierSoumis = essai1.enregistrerLecture(
                 new LectureOcr.Reussie(LIEU_ILLISIBLE), troisMinutesPlusTard.plusSeconds(1), REGLES);
 
-        assertThat(dossiers.enregistrerIssueDeLecture(lectureTardiveSurDossierSoumis)).isFalse();
+        assertThat(dossiers.enregistrerIssueDeLecture(lectureTardiveSurDossierSoumis, lectureTardiveSurDossierSoumis.comparer())).isFalse();
         assertThat(relu(essai1).statut()).isEqualTo(StatutDossier.SOUMIS);
 
         Dossier essai2 = dossiers.reserverPourLecture(troisMinutesPlusTard.plusSeconds(10), 1).getFirst();
-        assertThat(dossiers.enregistrerIssueDeLecture(lectureTardiveSurDossierSoumis)).isFalse();
+        assertThat(dossiers.enregistrerIssueDeLecture(lectureTardiveSurDossierSoumis, lectureTardiveSurDossierSoumis.comparer())).isFalse();
 
         assertThat(relu(essai1)).isEqualTo(essai2);
         assertThat(relu(essai1).ocr()).isEqualTo(new SuiviOcr.EnCours(2, troisMinutesPlusTard.plusSeconds(10)));

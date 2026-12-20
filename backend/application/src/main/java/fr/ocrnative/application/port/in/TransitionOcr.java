@@ -17,7 +17,7 @@ import java.util.Optional;
  *                 jamais le message de l'exception, qui pourrait contenir des valeurs lues
  */
 public record TransitionOcr(NumeroDossier numero, StatutDossier statut, int essais, Optional<CauseEchecOcr> cause,
-                            Optional<String> anomalie) {
+                            Optional<String> anomalie) implements EvenementDeLecture {
 
     public TransitionOcr {
         Objects.requireNonNull(numero, "numero");

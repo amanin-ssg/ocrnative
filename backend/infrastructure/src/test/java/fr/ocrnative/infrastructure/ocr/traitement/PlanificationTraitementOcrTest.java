@@ -1,5 +1,7 @@
 package fr.ocrnative.infrastructure.ocr.traitement;
 
+import fr.ocrnative.application.port.in.ComparaisonEnregistree;
+import fr.ocrnative.application.port.in.EvenementDeLecture;
 import fr.ocrnative.application.port.in.TraiterDossiersEnAttente;
 import fr.ocrnative.application.port.in.TransitionOcr;
 import fr.ocrnative.domain.dossier.NumeroDossier;
@@ -22,7 +24,7 @@ class PlanificationTraitementOcrTest {
     private static final NumeroDossier NUMERO = new NumeroDossier(2026, 12);
 
     /** Traitement simulé qui annonce ses transitions au fil de l'eau, comme le vrai. */
-    private static TraiterDossiersEnAttente emettant(TransitionOcr... transitions) {
+    private static TraiterDossiersEnAttente emettant(EvenementDeLecture... transitions) {
         return aChaqueTransition -> {
             List.of(transitions).forEach(aChaqueTransition);
             return List.of(transitions);
@@ -56,6 +58,18 @@ class PlanificationTraitementOcrTest {
         assertThat(journal.getOut())
                 .containsPattern("INFO .*Lecture OCR : dossier OCR-2026-000012 OCR_EN_COURS, essai 2\\R")
                 .containsPattern("INFO .*Lecture OCR : dossier OCR-2026-000012 SOUMIS, essai 2, cause DELAI_DEPASSE\\R");
+    }
+
+    @Test
+    void une_comparaison_est_journalisee_en_INFO_avec_le_numero_et_le_nombre_d_erreurs_seulement(CapturedOutput journal) {
+        new PlanificationTraitementOcr(emettant(
+                new TransitionOcr(NUMERO, StatutDossier.OCR_TERMINE, 1, Optional.empty()),
+                new ComparaisonEnregistree(NUMERO, 3),
+                new ComparaisonEnregistree(new NumeroDossier(2026, 13), 0))).unCycle();
+
+        assertThat(journal.getOut())
+                .containsPattern("INFO .*Dossier OCR-2026-000012 comparé : 3 champ\\(s\\) en erreur\\R")
+                .containsPattern("INFO .*Dossier OCR-2026-000013 comparé : 0 champ\\(s\\) en erreur\\R");
     }
 
     @Test

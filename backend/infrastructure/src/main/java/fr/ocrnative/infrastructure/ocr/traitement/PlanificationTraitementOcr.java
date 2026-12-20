@@ -1,5 +1,7 @@
 package fr.ocrnative.infrastructure.ocr.traitement;
 
+import fr.ocrnative.application.port.in.ComparaisonEnregistree;
+import fr.ocrnative.application.port.in.EvenementDeLecture;
 import fr.ocrnative.application.port.in.TraiterDossiersEnAttente;
 import fr.ocrnative.application.port.in.TransitionOcr;
 import org.slf4j.Logger;
@@ -11,7 +13,8 @@ import java.util.Objects;
 /**
  * Lance un cycle de traitement à intervalle fixe. Le délai court entre la fin d'un cycle et le début du suivant :
  * deux cycles ne se chevauchent jamais dans une même instance. Chaque transition est journalisée en INFO,
- * sans aucune donnée d'identité ni valeur lue : numéro du dossier, statut, essai et cause seulement.
+ * sans aucune donnée d'identité ni valeur lue : numéro du dossier, statut, essai et cause seulement ; de même
+ * chaque comparaison enregistrée, avec le seul nombre de champs en erreur (#94).
  */
 class PlanificationTraitementOcr {
 
@@ -31,6 +34,15 @@ class PlanificationTraitementOcr {
         } catch (RuntimeException echec) {
             // base indisponible, par exemple : le cycle suivant réessaiera ; les lectures en cours seront abandonnées
             JOURNAL.warn("Lecture OCR : cycle interrompu ({})", echec.getClass().getSimpleName());
+        }
+    }
+
+    private static void journaliser(EvenementDeLecture evenement) {
+        switch (evenement) {
+            case TransitionOcr transition -> journaliser(transition);
+            // #94 : le nombre de champs en erreur seulement, jamais une valeur saisie ou lue
+            case ComparaisonEnregistree comparaison -> JOURNAL.info("Dossier {} comparé : {} champ(s) en erreur",
+                    comparaison.numero().valeur(), comparaison.champsEnErreur());
         }
     }
 

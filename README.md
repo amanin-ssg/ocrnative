@@ -117,7 +117,7 @@ les 5 secondes, lit au plus un lot de dossiers prêts (les plus anciens d'abord)
 traitements, même parallèles, ne lisent jamais le même dossier.
 
 ```text
-SOUMIS ──► OCR_EN_COURS ──► OCR_TERMINE    lecture réussie : les 6 valeurs lues sont gardées
+SOUMIS ──► OCR_EN_COURS ──► OCR_TERMINE    lecture réussie : les 6 valeurs lues et leur comparaison sont gardées
    ▲             │
    │             ├──► OCR_ECHEC            document non reconnu, pièce introuvable, ou essais épuisés
    └─────────────┘                         échec passager (fournisseur indisponible, délai dépassé) :
@@ -143,9 +143,10 @@ qui nomme la propriété.
 d'identité ni valeur lue :
 
 ```bash
-docker compose logs -f backend | grep "Lecture OCR"
+docker compose logs -f backend | grep -E "Lecture OCR|comparé"
 # Lecture OCR : dossier OCR-2026-000001 OCR_EN_COURS, essai 1
 # Lecture OCR : dossier OCR-2026-000001 OCR_TERMINE, essai 1
+# Dossier OCR-2026-000001 comparé : 0 champ(s) en erreur
 ```
 
 Ou directement dans la base :
@@ -159,6 +160,26 @@ docker compose exec postgres psql -U ocrnative -d ocrnative -c "
 Pour voir les relances en démo : `OCRNATIVE_OCR_FACTICE_CAS_PAR_DEFAUT=indisponible docker compose up --build --wait`,
 puis déposer une image qui n'est pas une carte de démo. Le journal montre 3 essais espacés d'environ 10 s, puis
 `OCR_ECHEC, essai 3, cause FOURNISSEUR_INDISPONIBLE`.
+
+#### Comparaison de la saisie et de la lecture
+
+Quand une lecture réussit, les 6 champs lus sont comparés à la saisie (#9), dans la même écriture que la lecture :
+un dossier `OCR_TERMINE` a toujours sa comparaison, un dossier `OCR_ECHEC` n'en a pas. Le nom d'usage n'est pas
+comparé. Chaque champ est `CONFORME` ou `EN_ERREUR`, avec un motif : `VALEURS_DIFFERENTES` (après normalisation,
+voir `docs/regles-comparaison.csv`), `NON_LU_ABSENT`, `NON_LU_ILLISIBLE` ou `DATE_NON_INTERPRETABLE`. Un dossier lu
+avant cette version est comparé au cycle de traitement suivant.
+
+Voir la comparaison d'un dossier, en attendant la vue agent (#10, #11) :
+
+```bash
+docker compose exec postgres psql -U ocrnative -d ocrnative -c "
+  SELECT c.champ, c.valeur_saisie, c.valeur_lue, c.verdict, c.motif
+  FROM comparaison_champ c JOIN dossier d ON d.id = c.dossier_id
+  WHERE d.numero = 'OCR-2026-000001' ORDER BY c.ordre;"
+```
+
+Avec la carte `carte-ecarts.png` et la saisie Dupont / Marie, Louise, on obtient 3 champs en erreur : `prenoms`
+(`VALEURS_DIFFERENTES`), `lieuDeNaissance` (`NON_LU_ILLISIBLE`) et `numeroDocument` (`VALEURS_DIFFERENTES`).
 
 ### Configuration
 

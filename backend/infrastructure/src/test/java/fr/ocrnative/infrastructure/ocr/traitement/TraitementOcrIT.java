@@ -50,6 +50,13 @@ class TraitementOcrIT {
         assertThat(dossiers.parNumero(numero).orElseThrow().ocr()).isInstanceOfSatisfying(SuiviOcr.Terminee.class,
                 terminee -> assertThat(terminee.champs().nomDeNaissance()).isEqualTo(ValeurLue.lue("DUPONT")));
         assertThat(journal.getOut()).doesNotContain(DepotsDeDemo.DONNEES_PERSONNELLES);
+        // #94 : comparé avec la lecture, journalisé sans valeur
+        assertThat(dossiers.comparaisonDe(numero)).hasValueSatisfying(comparaison -> {
+            assertThat(comparaison.champs()).hasSize(6);
+            assertThat(comparaison.toutEstConforme()).isTrue();
+        });
+        await().atMost(Duration.ofSeconds(2)).until(() ->
+                journal.getOut().contains("Dossier " + numero.valeur() + " comparé : 0 champ(s) en erreur"));
         // #90 : la lecture en cours est journalisée dès la réservation, environ le délai du faux (1 s) avant l'issue
         Instant enCours = horodatage(journal, "Lecture OCR : dossier " + numero.valeur() + " OCR_EN_COURS, essai 1");
         Instant termine = horodatage(journal, "Lecture OCR : dossier " + numero.valeur() + " OCR_TERMINE, essai 1");
@@ -72,6 +79,21 @@ class TraitementOcrIT {
 
         assertThat(journal.getOut())
                 .contains("Lecture OCR : dossier " + numero.valeur() + " OCR_ECHEC, essai 1, cause DOCUMENT_NON_RECONNU")
-                .doesNotContain(DepotsDeDemo.DONNEES_PERSONNELLES);
+                .doesNotContain(DepotsDeDemo.DONNEES_PERSONNELLES)
+                .doesNotContain("Dossier " + numero.valeur() + " comparé");
+        assertThat(dossiers.comparaisonDe(numero)).isEmpty();
+    }
+
+    @Test
+    void la_carte_avec_ecarts_de_la_demo_est_comparee_avec_3_champs_en_erreur(CapturedOutput journal) {
+        NumeroDossier numero = DepotsDeDemo.deposer(depot, "carte-ecarts.png");
+
+        await().atMost(Duration.ofSeconds(15)).until(() -> dossiers.comparaisonDe(numero).isPresent());
+
+        assertThat(dossiers.parNumero(numero).orElseThrow().statut()).isEqualTo(StatutDossier.OCR_TERMINE);
+        assertThat(dossiers.comparaisonDe(numero).orElseThrow().nombreDErreurs()).isEqualTo(3);
+        await().atMost(Duration.ofSeconds(2)).until(() ->
+                journal.getOut().contains("Dossier " + numero.valeur() + " comparé : 3 champ(s) en erreur"));
+        assertThat(journal.getOut()).doesNotContain("MARIE", "AB12CD845");
     }
 }
