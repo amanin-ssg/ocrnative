@@ -13,10 +13,12 @@ describe("Espace agent (US-3.2)", () => {
     ).toBeInTheDocument();
   });
 
-  it("indique « Espace agent » dans le titre de l'onglet", async () => {
+  it("indique « Dossiers à vérifier – Espace agent » dans le titre de l'onglet", async () => {
     renderRoute("/agent");
 
-    await waitFor(() => expect(document.title).toMatch(/^Espace agent/));
+    await waitFor(() =>
+      expect(document.title).toBe("Dossiers à vérifier – Espace agent - OcérisationNative"),
+    );
   });
 
   it("mène de /usager à /agent par le lien « Espace agent » de l'en-tête", async () => {
