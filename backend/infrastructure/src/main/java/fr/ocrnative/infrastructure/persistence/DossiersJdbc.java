@@ -7,7 +7,8 @@ import fr.ocrnative.domain.dossier.IdentifiantDossier;
 import fr.ocrnative.domain.dossier.NumeroDossier;
 import fr.ocrnative.domain.dossier.PieceJointe;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
-import fr.ocrnative.domain.dossier.StatutDossier;
+import fr.ocrnative.domain.Horloge;
+import fr.ocrnative.domain.dossier.SuiviOcr;
 import fr.ocrnative.domain.dossier.TypeDocument;
 import fr.ocrnative.domain.identite.DateDeNaissance;
 import fr.ocrnative.domain.identite.DateExpiration;
@@ -135,13 +136,16 @@ public class DossiersJdbc implements Dossiers {
                 ligne.getInt("piece_nombre_de_pages"),
                 new Empreinte(ligne.getString("piece_empreinte_sha256")),
                 new ReferenceStockage(ligne.getString("piece_reference")));
+        LocalDate soumisLe = ligne.getObject("soumis_le", LocalDate.class);
+        // Provisoire jusqu'à la persistance du suivi de lecture (#82) : seul le statut SOUMIS existe en base,
+        // et un dossier déjà déposé est prêt pour son premier essai.
         return new Dossier(
                 new IdentifiantDossier(ligne.getObject("id", UUID.class)),
                 new NumeroDossier(ligne.getInt("annee"), ligne.getInt("sequence")),
-                StatutDossier.valueOf(ligne.getString("statut")),
-                ligne.getObject("soumis_le", LocalDate.class),
+                soumisLe,
                 identite,
-                piece);
+                piece,
+                SuiviOcr.premierEssai(soumisLe.atStartOfDay(Horloge.PARIS).toInstant()));
     }
 
     private static SaisieDate date(ResultSet ligne, String colonne) throws SQLException {
