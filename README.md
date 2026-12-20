@@ -183,6 +183,23 @@ docker compose exec postgres psql -U ocrnative -d ocrnative -c "
 Avec la carte `carte-ecarts.png` et la saisie Dupont / Marie, Louise, on obtient 3 champs en erreur : `prenoms`
 (`VALEURS_DIFFERENTES`), `lieuDeNaissance` (`NON_LU_ILLISIBLE`) et `numeroDocument` (`VALEURS_DIFFERENTES`).
 
+### API de la liste des dossiers (agent)
+
+`GET /api/agent/dossiers` renvoie tous les dossiers, du plus récent au plus ancien (#10). Le paramètre `statut`
+filtre sur un statut : `SOUMIS`, `OCR_EN_COURS`, `OCR_TERMINE` ou `OCR_ECHEC`. La réponse ne contient aucune donnée
+d'identité et n'est jamais mise en cache (`Cache-Control: no-store`). Pas d'authentification (POC).
+
+```bash
+curl -s http://localhost:3000/api/agent/dossiers?statut=OCR_TERMINE
+# [{"numero":"OCR-2026-000002","deposeLe":"2026-12-20","statut":"OCR_TERMINE","champsEnErreur":3,"causeEchec":null}]
+```
+
+- `champsEnErreur` : de 0 à 6 pour un dossier lu et comparé, `null` sinon (en attente, en cours, en échec, ou
+  comparaison pas encore faite) ;
+- `causeEchec` : cause d'un dossier `OCR_ECHEC`, `null` sinon ;
+- statut inconnu, vide ou répété : `400` avec `{"erreurs":[{"champ":"statut","code":"STATUT_INCONNU"}]}` ;
+- aucun dossier : `200` avec `[]`.
+
 ### Configuration
 
 Les identifiants de la base sont des valeurs de démo, utilisées par défaut. Pour les changer, ou changer le port :
