@@ -31,7 +31,7 @@ class VariablesOcrDeLaDemoTest {
             }
         }
 
-        assertThat(variables).hasSize(3);
+        assertThat(variables).hasSize(9);
         assertThat(ComposeImageReaderAccess.environnementDuBackend()).containsAll(variables);
     }
 }
