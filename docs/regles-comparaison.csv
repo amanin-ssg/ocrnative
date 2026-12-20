@@ -6,11 +6,21 @@ prenoms;Hélène Louise;HELENE, LOUISE;EGALES
 prenoms;Hélène,Louise;HELENE LOUISE;EGALES
 prenoms;Jean-Pierre;JEAN PIERRE;DIFFERENTES
 prenoms;Jean-Pierre;JEAN-PIERRE;EGALES
+prenoms;Jean-Pierre;JEAN\u2010PIERRE;EGALES
+prenoms;Jean-Pierre;JEAN\u2011PIERRE;EGALES
+prenoms;Jean-Pierre;JEAN\u2013PIERRE;EGALES
+prenoms;Jean-Pierre;JEAN\u2212PIERRE;EGALES
+prenoms;Jean Pierre;JEAN\u2011PIERRE;DIFFERENTES
 prenoms;Zoë;ZOE;EGALES
 prenoms;Hélène;HÉLÈNE;EGALES
 nomDeNaissance;D’Artagnan;D'ARTAGNAN;EGALES
 nomDeNaissance;D'Artagnan;D’ARTAGNAN;EGALES
+nomDeNaissance;D'Artagnan;D\u02BCARTAGNAN;EGALES
+nomDeNaissance;D'Artagnan;D\u2018ARTAGNAN;EGALES
+nomDeNaissance;D'Artagnan;D\u00B4ARTAGNAN;EGALES
 nomDeNaissance;Lœuvre;LOEUVRE;EGALES
+nomDeNaissance;Finot;\uFB01NOT;EGALES
+lieuDeNaissance;Flers (61);\uFB02ERS (61);EGALES
 nomDeNaissance;Lætitia;LAETITIA;EGALES
 nomDeNaissance;Le  Gall;LE GALL;EGALES
 nomDeNaissance;Le Gall;LE\u00A0GALL;EGALES

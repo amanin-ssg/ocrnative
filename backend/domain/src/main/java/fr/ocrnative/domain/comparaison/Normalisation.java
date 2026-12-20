@@ -17,6 +17,14 @@ import java.util.regex.Pattern;
 public final class Normalisation {
 
     private static final Pattern MARQUES_COMBINANTES = Pattern.compile("\\p{M}+");
+    /** Arbitrage A10 : trait d'union (U+2010), insécable (U+2011), demi-cadratin (U+2013) et signe moins (U+2212). */
+    private static final Pattern VARIANTES_TRAIT_D_UNION = Pattern.compile("[\\x{2010}\\x{2011}\\x{2013}\\x{2212}]");
+    /**
+     * Apostrophe typographique (U+2019) et, par l'arbitrage A10, lettre apostrophe (U+02BC), guillemet simple ouvrant
+     * (U+2018) et accent aigu isolé (U+00B4). U+00B4 n'est pas une marque combinante : NFD le laisse tel quel, il
+     * faut donc le remplacer explicitement (seule une forme de compatibilité, NFKD, en ferait un accent).
+     */
+    private static final Pattern VARIANTES_APOSTROPHE = Pattern.compile("[\\x{2019}\\x{02BC}\\x{2018}\\x{00B4}]");
     /**
      * Espaces au sens Unicode (White_Space) : espace insécable, espace fine, tabulation…, plus U+FEFF (BOM),
      * comme {@link fr.ocrnative.domain.ocr.ValeurLue}.
@@ -31,17 +39,20 @@ public final class Normalisation {
     }
 
     /**
-     * Nom de naissance, prénoms et lieu de naissance, dans l'ordre : décomposition puis retrait des accents,
-     * ligatures développées, majuscules, apostrophe droite, virgule comptée comme un espace, tout espace Unicode
+     * Nom de naissance, prénoms et lieu de naissance, dans l'ordre : variantes du trait d'union et de l'apostrophe
+     * ramenées à « - » et « ' », décomposition puis retrait des accents, ligatures Œ et Æ développées, majuscules
+     * (qui développent aussi les ligatures ﬁ et ﬂ en FI et FL), virgule comptée comme un espace, tout espace Unicode
      * compté comme un espace, espaces réduits et retirés aux extrémités.
      */
     public static String texte(String valeur) {
         Objects.requireNonNull(valeur, "valeur");
+        String typographieSimple = VARIANTES_APOSTROPHE.matcher(VARIANTES_TRAIT_D_UNION.matcher(valeur).replaceAll("-"))
+                .replaceAll("'");
         String sansAccents = MARQUES_COMBINANTES
-                .matcher(Normalizer.normalize(valeur, Normalizer.Form.NFD))
+                .matcher(Normalizer.normalize(typographieSimple, Normalizer.Form.NFD))
                 .replaceAll("");
         String sansLigatures = sansAccents.replace("Œ", "OE").replace("œ", "oe").replace("Æ", "AE").replace("æ", "ae");
-        String majuscules = sansLigatures.toUpperCase(Locale.ROOT).replace('’', '\'').replace(',', ' ');
+        String majuscules = sansLigatures.toUpperCase(Locale.ROOT).replace(',', ' ');
         return espacesReduits(majuscules);
     }
 
