@@ -9,7 +9,13 @@ import {
 } from "./libelles";
 
 /** Tableau de données DSFR : seul le tableau défile dans son cadre en 320 px. */
-export function TableauDossiers({ dossiers }: { dossiers: readonly ResumeDossier[] }) {
+export function TableauDossiers({
+  dossiers,
+  legende,
+}: {
+  dossiers: readonly ResumeDossier[];
+  legende: string;
+}) {
   return (
     <div className="fr-table">
       <div className="fr-table__wrapper">
@@ -17,7 +23,7 @@ export function TableauDossiers({ dossiers }: { dossiers: readonly ResumeDossier
         <div className="fr-table__container" style={{ position: "relative" }}>
           <div className="fr-table__content">
             <table>
-              <caption>Dossiers déposés, du plus récent au plus ancien</caption>
+              <caption>{legende}</caption>
               <thead>
                 <tr>
                   <th scope="col">Numéro</th>

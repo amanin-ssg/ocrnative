@@ -1,6 +1,12 @@
-import type { ResumeDossier } from "../../shared/dossiers/ConsultationDossiers";
+import { Link, useSearchParams } from "react-router";
+import {
+  estStatutDossier,
+  type ResumeDossier,
+  type StatutDossier,
+} from "../../shared/dossiers/ConsultationDossiers";
 import { PageTitle } from "../../shared/page/PageTitle";
-import { compterDossiers } from "./libelles";
+import { FiltreStatut } from "./FiltreStatut";
+import { compterDossiers, LIBELLES_STATUT } from "./libelles";
 import { TableauDossiers } from "./TableauDossiers";
 import { useDossiers } from "./useDossiers";
 
@@ -15,9 +21,21 @@ const ENTETE_DE_LISTE = {
   justifyContent: "space-between",
 } as const;
 
-/** Page /agent : tableau des dossiers déposés (US-10.3). */
+/** Statut filtré par l'adresse (`?statut=`) ; une valeur inconnue vaut « Tous les statuts ». */
+function useStatutFiltre() {
+  const [parametres, setParametres] = useSearchParams();
+  const valeur = parametres.get("statut");
+  const statut = estStatutDossier(valeur) ? valeur : undefined;
+  const filtrer = (choix: StatutDossier | undefined) => {
+    setParametres(choix === undefined ? {} : { statut: choix });
+  };
+  return [statut, filtrer] as const;
+}
+
+/** Page /agent : tableau des dossiers déposés (US-10.3), filtrable par statut (US-10.4). */
 export function ListeDossiers() {
-  const { data, refetch } = useDossiers();
+  const [statut, filtrer] = useStatutFiltre();
+  const { data, refetch } = useDossiers(statut);
   const actualiser = () => void refetch();
   const enPanne = data?.issue === "panne";
 
@@ -33,7 +51,10 @@ export function ListeDossiers() {
       ) : data.issue === "panne" ? (
         <AlertePanne reessayer={actualiser} />
       ) : (
-        <Dossiers dossiers={data.dossiers} actualiser={actualiser} />
+        <>
+          <FiltreStatut statut={statut} filtrer={filtrer} />
+          <Dossiers dossiers={data.dossiers} statut={statut} actualiser={actualiser} />
+        </>
       )}
     </>
   );
@@ -41,38 +62,56 @@ export function ListeDossiers() {
 
 function Dossiers({
   dossiers,
+  statut,
   actualiser,
 }: {
   dossiers: readonly ResumeDossier[];
+  statut: StatutDossier | undefined;
   actualiser: () => void;
 }) {
+  const precision = statut === undefined ? "" : ` « ${LIBELLES_STATUT[statut]} »`;
   const boutonActualiser = (
     <button type="button" className="fr-btn fr-btn--secondary fr-btn--sm" onClick={actualiser}>
       Actualiser la liste
     </button>
   );
+  const afficherTout = statut !== undefined && (
+    <p className="fr-mt-2w">
+      <Link to="/agent">Afficher tous les dossiers</Link>
+    </p>
+  );
   if (dossiers.length === 0) {
     return (
       <>
-        <div className="fr-alert fr-alert--info fr-mt-3w">
+        <div className="fr-alert fr-alert--info">
           <p className="fr-alert__title" role="status">
-            Aucun dossier pour le moment
+            {statut === undefined ? "Aucun dossier pour le moment" : `Aucun dossier${precision}`}
           </p>
-          <p>Les dossiers déposés par les usagers apparaîtront ici.</p>
+          {statut === undefined && <p>Les dossiers déposés par les usagers apparaîtront ici.</p>}
         </div>
+        {afficherTout}
         <p className="fr-mt-2w">{boutonActualiser}</p>
       </>
     );
   }
   return (
     <>
-      <div className="fr-mt-3w fr-mb-2w" style={ENTETE_DE_LISTE}>
+      <div className="fr-mb-2w" style={ENTETE_DE_LISTE}>
         <p role="status" className="fr-text--bold fr-mb-0">
           {compterDossiers(dossiers.length)}
+          {precision}
         </p>
         {boutonActualiser}
       </div>
-      <TableauDossiers dossiers={dossiers} />
+      <TableauDossiers
+        dossiers={dossiers}
+        legende={
+          statut === undefined
+            ? "Dossiers déposés, du plus récent au plus ancien"
+            : `Dossiers${precision}, du plus récent au plus ancien`
+        }
+      />
+      {afficherTout}
     </>
   );
 }
