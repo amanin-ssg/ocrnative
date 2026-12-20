@@ -1,5 +1,6 @@
 package fr.ocrnative.infrastructure.stockage;
 
+import fr.ocrnative.application.port.out.PieceIntrouvable;
 import fr.ocrnative.application.port.out.StockageDocument;
 import fr.ocrnative.domain.dossier.IdentifiantDossier;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
@@ -58,7 +59,12 @@ public class StockageDisque implements StockageDocument {
 
     @Override
     public byte[] lire(ReferenceStockage reference) {
-        throw new UnsupportedOperationException("#81");
+        Path fichier = fichier(reference);
+        try {
+            return Files.readAllBytes(fichier);
+        } catch (IOException echec) {
+            throw new PieceIntrouvable("Lecture impossible de la pièce " + reference.valeur(), echec);
+        }
     }
 
     /** Une référence est toujours un UUID : aucun chemin construit ne peut sortir du répertoire. */
