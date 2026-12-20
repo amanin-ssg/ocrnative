@@ -25,6 +25,7 @@
                 <includes>
                     <include>regles-saisie-identite.csv</include>
                     <include>regles-piece-jointe.csv</include>
+                    <include>regles-comparaison.csv</include>
                 </includes>
             </testResource>
         </testResources>
