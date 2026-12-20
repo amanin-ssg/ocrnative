@@ -9,7 +9,12 @@ public enum CauseEchecOcr {
     /** Le fournisseur ne répond pas ou refuse la demande pour l'instant. */
     FOURNISSEUR_INDISPONIBLE(true),
     /** Le fournisseur n'a pas répondu à temps. */
-    DELAI_DEPASSE(true);
+    DELAI_DEPASSE(true),
+    /**
+     * Le fichier de la pièce a disparu du disque ou ne peut plus être lu : le fournisseur n'est pas appelé.
+     * Cause posée par le traitement (#8), jamais par un fournisseur.
+     */
+    PIECE_INTROUVABLE(false);
 
     private final boolean relancable;
 

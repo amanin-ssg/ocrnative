@@ -25,7 +25,9 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -152,6 +154,21 @@ public class DossiersJdbc implements Dossiers {
                 identite,
                 piece,
                 SuiviOcr.premierEssai(soumisLe.atStartOfDay(Horloge.PARIS).toInstant()));
+    }
+
+    @Override
+    public List<Dossier> reserverPourLecture(Instant maintenant, int lot) {
+        throw new UnsupportedOperationException("#82");
+    }
+
+    @Override
+    public List<Dossier> lecturesCommenceesAvant(Instant limite) {
+        throw new UnsupportedOperationException("#82");
+    }
+
+    @Override
+    public boolean enregistrerIssueDeLecture(Dossier dossier) {
+        throw new UnsupportedOperationException("#82");
     }
 
     private static SaisieDate date(ResultSet ligne, String colonne) throws SQLException {
