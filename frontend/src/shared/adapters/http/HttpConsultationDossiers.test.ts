@@ -57,6 +57,23 @@ describe("HttpConsultationDossiers : GET /api/agent/dossiers", () => {
     expect(accept).toBe("application/json");
   });
 
+  it("demande le filtre à l'API : échange « filtre sur un statut » du contrat", async () => {
+    const echange = ECHANGES_DU_CONTRAT.find((e) => e.cas === "filtre sur un statut");
+    let demande: URL | undefined;
+    server.use(
+      http.get(DOSSIERS, ({ request }) => {
+        demande = new URL(request.url);
+        return HttpResponse.json(echange?.corps as JsonBodyType);
+      }),
+    );
+
+    await expect(new HttpConsultationDossiers(BACKEND).lister("OCR_ECHEC")).resolves.toEqual({
+      issue: "liste",
+      dossiers: echange?.corps,
+    });
+    expect(`${demande?.pathname ?? ""}${demande?.search ?? ""}`).toBe(echange?.requete);
+  });
+
   it("traduit le 400 du contrat (statut inconnu) en panne", async () => {
     const echange = ECHANGES_DU_CONTRAT.find((e) => e.statut === 400);
     repondre(400, echange?.corps);
