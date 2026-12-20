@@ -46,48 +46,63 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
         this.lot = lot;
     }
 
-    /** Les lectures perdues sont abandonnées d'abord : relancées, elles attendent le délai entre essais. */
+    /**
+     * Les lectures perdues sont abandonnées d'abord : relancées, elles attendent le délai entre essais.
+     * Puis jusqu'à {@code lot} dossiers sont lus, chacun réservé au moment où sa lecture commence : un lot lent
+     * ne fait pas abandonner les dossiers qui attendent encore leur tour. Une interruption (arrêt de l'application)
+     * termine le cycle avant la lecture suivante.
+     */
     @Override
     public List<TransitionOcr> traiterUnCycle() {
         List<TransitionOcr> transitions = new ArrayList<>();
-        Instant maintenant = horloge.maintenant();
-        for (Dossier perdu : dossiers.lecturesCommenceesAvant(maintenant.minus(regles.delaiAbandon()))) {
-            enregistrer(perdu.abandonner(maintenant, regles), Optional.of(CauseEchecOcr.DELAI_DEPASSE), transitions);
+        Instant debutDuCycle = horloge.maintenant();
+        for (Dossier perdu : dossiers.lecturesCommenceesAvant(debutDuCycle.minus(regles.delaiAbandon()))) {
+            enregistrer(perdu.abandonner(debutDuCycle, regles), new Lecture(
+                    new LectureOcr.Echouee(CauseEchecOcr.DELAI_DEPASSE), Optional.empty()), transitions);
         }
-        List<Dossier> reserves = dossiers.reserverPourLecture(maintenant, lot);
-        reserves.forEach(reserve -> transitions.add(transition(reserve, Optional.empty())));
-        for (Dossier reserve : reserves) {
-            LectureOcr lecture = lire(reserve);
-            Optional<CauseEchecOcr> cause = lecture instanceof LectureOcr.Echouee echouee
-                    ? Optional.of(echouee.cause()) : Optional.empty();
-            enregistrer(reserve.enregistrerLecture(lecture, horloge.maintenant(), regles), cause, transitions);
+        for (int i = 0; i < lot && !Thread.currentThread().isInterrupted(); i++) {
+            Optional<Dossier> reserve = dossiers.reserverPourLecture(horloge.maintenant(), 1).stream().findFirst();
+            if (reserve.isEmpty()) {
+                break;
+            }
+            transitions.add(new TransitionOcr(reserve.get().numero(), reserve.get().statut(), reserve.get().ocr().essais(),
+                    Optional.empty()));
+            Lecture lecture = lire(reserve.get());
+            enregistrer(reserve.get().enregistrerLecture(lecture.resultat(), horloge.maintenant(), regles), lecture, transitions);
         }
         return transitions;
     }
 
-    private LectureOcr lire(Dossier dossier) {
+    /** Résultat d'une lecture et, si l'adaptateur est sorti de son contrat, la nature de l'anomalie. */
+    private record Lecture(LectureOcr resultat, Optional<String> anomalie) {
+    }
+
+    private Lecture lire(Dossier dossier) {
         byte[] contenu;
         try {
             contenu = stockage.lire(dossier.piece().reference());
         } catch (PieceIntrouvable introuvable) {
-            return new LectureOcr.Echouee(CauseEchecOcr.PIECE_INTROUVABLE);
+            return new Lecture(new LectureOcr.Echouee(CauseEchecOcr.PIECE_INTROUVABLE), Optional.empty());
         }
+        LectureOcr indisponible = new LectureOcr.Echouee(CauseEchecOcr.FOURNISSEUR_INDISPONIBLE);
         try {
             LectureOcr lecture = ocr.lire(new DocumentALire(dossier.piece().type(), contenu));
-            return lecture != null ? lecture : new LectureOcr.Echouee(CauseEchecOcr.FOURNISSEUR_INDISPONIBLE);
+            return lecture != null
+                    ? new Lecture(lecture, Optional.empty())
+                    : new Lecture(indisponible, Optional.of("réponse vide"));
         } catch (RuntimeException horsContrat) {
             // Le port ne doit jamais lever d'exception : par sécurité, la panne est traitée comme passagère.
-            return new LectureOcr.Echouee(CauseEchecOcr.FOURNISSEUR_INDISPONIBLE);
+            // Seule la classe est gardée : le message pourrait contenir des valeurs lues.
+            return new Lecture(indisponible, Optional.of(horsContrat.getClass().getSimpleName()));
         }
     }
 
-    private void enregistrer(Dossier issue, Optional<CauseEchecOcr> cause, List<TransitionOcr> transitions) {
+    private void enregistrer(Dossier issue, Lecture lecture, List<TransitionOcr> transitions) {
         if (dossiers.enregistrerIssueDeLecture(issue)) {
-            transitions.add(transition(issue, cause));
+            Optional<CauseEchecOcr> cause = lecture.resultat() instanceof LectureOcr.Echouee echouee
+                    ? Optional.of(echouee.cause()) : Optional.empty();
+            transitions.add(new TransitionOcr(issue.numero(), issue.statut(), issue.ocr().essais(), cause,
+                    lecture.anomalie()));
         }
-    }
-
-    private static TransitionOcr transition(Dossier dossier, Optional<CauseEchecOcr> cause) {
-        return new TransitionOcr(dossier.numero(), dossier.statut(), dossier.ocr().essais(), cause);
     }
 }
