@@ -3,14 +3,20 @@ package fr.ocrnative.application.dossier;
 import fr.ocrnative.application.port.out.Dossiers;
 import fr.ocrnative.domain.dossier.Dossier;
 import fr.ocrnative.domain.dossier.NumeroDossier;
+import fr.ocrnative.domain.dossier.SuiviOcr;
 
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Faux du port Dossiers : compteur annuel en mémoire, panne d'enregistrement simulable. */
+/**
+ * Faux du port Dossiers : compteur annuel en mémoire, panne d'enregistrement simulable,
+ * réservation et écriture conditionnelle de l'issue d'une lecture comme le décrit le port.
+ */
 class DossiersEnMemoire implements Dossiers {
 
     final List<Dossier> enregistres = new ArrayList<>();
@@ -41,5 +47,41 @@ class DossiersEnMemoire implements Dossiers {
     @Override
     public Optional<Dossier> parNumero(NumeroDossier numero) {
         return enregistres.stream().filter(dossier -> dossier.numero().equals(numero)).findFirst();
+    }
+
+    @Override
+    public List<Dossier> reserverPourLecture(Instant maintenant, int lot) {
+        List<Dossier> reserves = enregistres.stream()
+                .filter(dossier -> dossier.ocr() instanceof SuiviOcr.EnAttente attente
+                        && !attente.prochaineTentative().isAfter(maintenant))
+                .sorted(Comparator.comparing((Dossier dossier) -> ((SuiviOcr.EnAttente) dossier.ocr()).prochaineTentative())
+                        .thenComparing(dossier -> dossier.numero().valeur()))
+                .limit(lot)
+                .map(dossier -> dossier.commencerLecture(maintenant))
+                .toList();
+        reserves.forEach(this::remplacer);
+        return reserves;
+    }
+
+    @Override
+    public List<Dossier> lecturesCommenceesAvant(Instant limite) {
+        return enregistres.stream()
+                .filter(dossier -> dossier.ocr() instanceof SuiviOcr.EnCours enCours && enCours.debut().isBefore(limite))
+                .toList();
+    }
+
+    @Override
+    public boolean enregistrerIssueDeLecture(Dossier issue) {
+        Optional<Dossier> enBase = parNumero(issue.numero());
+        if (enBase.isEmpty() || !(enBase.get().ocr() instanceof SuiviOcr.EnCours enCours)
+                || enCours.essais() != issue.ocr().essais()) {
+            return false;
+        }
+        remplacer(issue);
+        return true;
+    }
+
+    private void remplacer(Dossier dossier) {
+        enregistres.replaceAll(existant -> existant.numero().equals(dossier.numero()) ? dossier : existant);
     }
 }
