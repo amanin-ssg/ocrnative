@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Cas d'usage {@link TraiterDossiersEnAttente} (#81). Aucune transaction n'est ouverte ici : chaque appel au port
@@ -53,7 +54,7 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
      * termine le cycle avant la lecture suivante.
      */
     @Override
-    public List<TransitionOcr> traiterUnCycle() {
+    public List<TransitionOcr> traiterUnCycle(Consumer<TransitionOcr> aChaqueTransition) {
         List<TransitionOcr> transitions = new ArrayList<>();
         Instant debutDuCycle = horloge.maintenant();
         for (Dossier perdu : dossiers.lecturesCommenceesAvant(debutDuCycle.minus(regles.delaiAbandon()))) {
@@ -70,6 +71,7 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
             Lecture lecture = lire(reserve.get());
             enregistrer(reserve.get().enregistrerLecture(lecture.resultat(), horloge.maintenant(), regles), lecture, transitions);
         }
+        transitions.forEach(aChaqueTransition);
         return transitions;
     }
 
