@@ -40,6 +40,12 @@ class NormalisationTest {
     }
 
     @Test
+    void le_bom_compte_comme_un_espace_comme_dans_valeur_lue() {
+        assertThat(Normalisation.texte("\uFEFFLe\uFEFFGall")).isEqualTo("LE GALL");
+        assertThat(Normalisation.numeroDocument("AB12\uFEFFCD345")).isEqualTo("AB12CD345");
+    }
+
+    @Test
     void le_trait_d_union_et_les_parentheses_restent_significatifs() {
         assertThat(Normalisation.texte("Jean-Pierre")).isEqualTo("JEAN-PIERRE");
         assertThat(Normalisation.texte("Lyon (69)")).isEqualTo("LYON (69)");
@@ -65,7 +71,7 @@ class NormalisationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"31 02 1990", "14 07 90", "1990 07 14", "14 13 1990", "00 07 1990", "14 juillet 1990", "", "  ",
-            "140719900", "14 07 1990 12:00"})
+            "140719900", "14 07 1990 12:00", "14.07-1990", "14/07 1990", "14 / 07 1990"})
     void un_texte_qui_ne_donne_pas_une_date_existante_n_est_pas_interpretable(String lue) {
         assertThat(Normalisation.date(lue)).isEqualTo(Optional.empty());
     }
