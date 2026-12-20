@@ -1,6 +1,8 @@
 package fr.ocrnative.domain.dossier;
 
 import fr.ocrnative.domain.Horloge;
+import fr.ocrnative.domain.comparaison.Comparaison;
+import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
 import fr.ocrnative.domain.identite.IdentiteDeclaree;
 import fr.ocrnative.domain.ocr.CauseEchecOcr;
 import fr.ocrnative.domain.ocr.LectureOcr;
@@ -9,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Agrégat dossier : identité déclarée (brute et normalisée), recto de la CNI, date de soumission
@@ -38,6 +41,11 @@ public record Dossier(
     public static Dossier soumettre(IdentifiantDossier id, NumeroDossier numero, Instant depot,
                                     IdentiteDeclaree identite, PieceJointe piece) {
         return new Dossier(id, numero, Horloge.jourDe(depot), identite, piece, SuiviOcr.premierEssai(depot));
+    }
+
+    /** Stub rouge (#94). */
+    public Optional<ComparaisonIdentite> comparer() {
+        return Optional.empty();
     }
 
     public StatutDossier statut() {

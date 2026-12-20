@@ -27,7 +27,11 @@ class PlanificationTraitementOcr {
             initialDelayString = "${" + ProprietesTraitementOcr.PREFIXE + ".periode:5s}")
     void unCycle() {
         try {
-            traitement.traiterUnCycle(PlanificationTraitementOcr::journaliser);
+            traitement.traiterUnCycle(evenement -> {
+                if (evenement instanceof TransitionOcr transition) {
+                    journaliser(transition);
+                }
+            });
         } catch (RuntimeException echec) {
             // base indisponible, par exemple : le cycle suivant réessaiera ; les lectures en cours seront abandonnées
             JOURNAL.warn("Lecture OCR : cycle interrompu ({})", echec.getClass().getSimpleName());

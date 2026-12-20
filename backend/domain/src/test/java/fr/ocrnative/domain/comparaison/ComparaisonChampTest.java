@@ -5,8 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -52,13 +55,38 @@ class ComparaisonChampTest {
     }
 
     @Test
-    void les_champs_sont_obligatoires_et_la_liste_est_figee() {
+    void les_champs_sont_obligatoires() {
         assertThatThrownBy(() -> new ComparaisonChamp(null, "Dupont", Optional.of("DUPONT"), Optional.empty()))
                 .isInstanceOf(NullPointerException.class);
-        ComparaisonChamp champ = new ComparaisonChamp(Champ.NOM_DE_NAISSANCE, "Dupont", Optional.of("DUPONT"), Optional.empty());
-        java.util.ArrayList<ComparaisonChamp> source = new java.util.ArrayList<>(List.of(champ));
+    }
+
+    private static List<ComparaisonChamp> sixChamps() {
+        return Stream.of(Champ.NOM_DE_NAISSANCE, Champ.PRENOMS, Champ.DATE_DE_NAISSANCE, Champ.LIEU_DE_NAISSANCE,
+                        Champ.NUMERO_DOCUMENT, Champ.DATE_EXPIRATION)
+                .map(champ -> new ComparaisonChamp(champ, "x", Optional.of("X"), Optional.empty()))
+                .toList();
+    }
+
+    @Test
+    void une_comparaison_porte_les_6_champs_compares_dans_l_ordre_du_formulaire() {
+        assertThat(new ComparaisonIdentite(sixChamps()).champs()).hasSize(6);
+
+        List<ComparaisonChamp> desordre = new ArrayList<>(sixChamps());
+        Collections.swap(desordre, 0, 1);
+        assertThatThrownBy(() -> new ComparaisonIdentite(desordre)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ComparaisonIdentite(sixChamps().subList(0, 5)))
+                .isInstanceOf(IllegalArgumentException.class);
+        List<ComparaisonChamp> avecNomDUsage = new ArrayList<>(sixChamps());
+        avecNomDUsage.set(0, new ComparaisonChamp(Champ.NOM_D_USAGE, "x", Optional.of("X"), Optional.empty()));
+        assertThatThrownBy(() -> new ComparaisonIdentite(avecNomDUsage)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void la_liste_des_champs_est_figee() {
+        List<ComparaisonChamp> source = new ArrayList<>(sixChamps());
         ComparaisonIdentite comparaison = new ComparaisonIdentite(source);
-        source.clear();
-        assertThat(comparaison.champs()).hasSize(1);
+        source.set(0, source.get(1));
+
+        assertThat(comparaison.champs().getFirst().champ()).isEqualTo(Champ.NOM_DE_NAISSANCE);
     }
 }

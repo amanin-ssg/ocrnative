@@ -9,16 +9,19 @@ import java.util.function.Consumer;
 public interface TraiterDossiersEnAttente {
 
     /**
-     * Abandonne les lectures perdues, puis réserve un lot de dossiers prêts, lit leur pièce et enregistre l'issue.
+     * Abandonne les lectures perdues, compare les dossiers lus avant #94 qui n'ont pas encore de comparaison
+     * (rattrapage), puis réserve un lot de dossiers prêts, lit leur pièce et enregistre l'issue, avec la comparaison
+     * quand la lecture réussit.
      *
-     * @param aChaqueTransition appelé dès qu'une transition est enregistrée, dans l'ordre : OCR_EN_COURS dès la
-     *                          réservation, avant la lecture, puis l'issue après la lecture (#90)
-     * @return les transitions faites pendant le cycle, dans l'ordre
+     * @param aChaqueEvenement appelé dès qu'un événement est enregistré, dans l'ordre : OCR_EN_COURS dès la
+     *                         réservation, avant la lecture (#90), puis l'issue après la lecture, suivie de sa
+     *                         comparaison si le dossier est OCR_TERMINE
+     * @return les événements du cycle, dans l'ordre
      */
-    List<TransitionOcr> traiterUnCycle(Consumer<TransitionOcr> aChaqueTransition);
+    List<EvenementDeLecture> traiterUnCycle(Consumer<? super EvenementDeLecture> aChaqueEvenement);
 
-    default List<TransitionOcr> traiterUnCycle() {
-        return traiterUnCycle(transition -> {
+    default List<EvenementDeLecture> traiterUnCycle() {
+        return traiterUnCycle(evenement -> {
         });
     }
 }

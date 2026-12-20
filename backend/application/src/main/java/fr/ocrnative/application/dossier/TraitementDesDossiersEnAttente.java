@@ -1,5 +1,6 @@
 package fr.ocrnative.application.dossier;
 
+import fr.ocrnative.application.port.in.EvenementDeLecture;
 import fr.ocrnative.application.port.in.TraiterDossiersEnAttente;
 import fr.ocrnative.application.port.in.TransitionOcr;
 import fr.ocrnative.application.port.out.Dossiers;
@@ -54,12 +55,12 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
      * termine le cycle avant la lecture suivante.
      */
     @Override
-    public List<TransitionOcr> traiterUnCycle(Consumer<TransitionOcr> aChaqueTransition) {
-        List<TransitionOcr> transitions = new ArrayList<>();
-        // chaque transition est annoncée dès qu'elle est enregistrée, pas à la fin du cycle (#90)
-        Consumer<TransitionOcr> annoncer = transition -> {
-            transitions.add(transition);
-            aChaqueTransition.accept(transition);
+    public List<EvenementDeLecture> traiterUnCycle(Consumer<? super EvenementDeLecture> aChaqueEvenement) {
+        List<EvenementDeLecture> evenements = new ArrayList<>();
+        // chaque événement est annoncé dès qu'il est enregistré, pas à la fin du cycle (#90)
+        Consumer<EvenementDeLecture> annoncer = evenement -> {
+            evenements.add(evenement);
+            aChaqueEvenement.accept(evenement);
         };
         Instant debutDuCycle = horloge.maintenant();
         for (Dossier perdu : dossiers.lecturesCommenceesAvant(debutDuCycle.minus(regles.delaiAbandon()))) {
@@ -76,7 +77,7 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
             Lecture lecture = lire(reserve.get());
             enregistrer(reserve.get().enregistrerLecture(lecture.resultat(), horloge.maintenant(), regles), lecture, annoncer);
         }
-        return transitions;
+        return evenements;
     }
 
     /** Résultat d'une lecture et, si l'adaptateur est sorti de son contrat, la nature de l'anomalie. */
@@ -103,8 +104,8 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
         }
     }
 
-    private void enregistrer(Dossier issue, Lecture lecture, Consumer<TransitionOcr> annoncer) {
-        if (dossiers.enregistrerIssueDeLecture(issue)) {
+    private void enregistrer(Dossier issue, Lecture lecture, Consumer<EvenementDeLecture> annoncer) {
+        if (dossiers.enregistrerIssueDeLecture(issue, Optional.empty())) {
             Optional<CauseEchecOcr> cause = lecture.resultat() instanceof LectureOcr.Echouee echouee
                     ? Optional.of(echouee.cause()) : Optional.empty();
             annoncer.accept(new TransitionOcr(issue.numero(), issue.statut(), issue.ocr().essais(), cause,

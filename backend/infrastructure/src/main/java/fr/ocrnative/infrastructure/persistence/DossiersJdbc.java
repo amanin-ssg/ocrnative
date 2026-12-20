@@ -1,6 +1,7 @@
 package fr.ocrnative.infrastructure.persistence;
 
 import fr.ocrnative.application.port.out.Dossiers;
+import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
 import fr.ocrnative.domain.dossier.Dossier;
 import fr.ocrnative.domain.dossier.Empreinte;
 import fr.ocrnative.domain.dossier.IdentifiantDossier;
@@ -278,7 +279,7 @@ public class DossiersJdbc implements Dossiers {
      * Les valeurs d'une lecture réussie sont insérées par la même requête, donc avec le statut, atomiquement.
      */
     @Override
-    public boolean enregistrerIssueDeLecture(Dossier dossier) {
+    public boolean enregistrerIssueDeLecture(Dossier dossier, Optional<ComparaisonIdentite> comparaison) {
         String miseAJour = """
                 UPDATE dossier
                 SET statut = :statut, prochaine_tentative_ocr = :prochaineTentative, debut_ocr = :debut,
@@ -308,6 +309,21 @@ public class DossiersJdbc implements Dossiers {
                         FROM termine""")
                 .params(colonnes)
                 .update() == 1;
+    }
+
+    @Override
+    public List<Dossier> terminesSansComparaison(int lot) {
+        throw new UnsupportedOperationException("#94");
+    }
+
+    @Override
+    public boolean enregistrerComparaison(Dossier dossier, ComparaisonIdentite comparaison) {
+        throw new UnsupportedOperationException("#94");
+    }
+
+    @Override
+    public Optional<ComparaisonIdentite> comparaisonDe(NumeroDossier numero) {
+        throw new UnsupportedOperationException("#94");
     }
 
     private static void ajouter(Map<String, Object> colonnes, String champ, ValeurLue valeur) {
