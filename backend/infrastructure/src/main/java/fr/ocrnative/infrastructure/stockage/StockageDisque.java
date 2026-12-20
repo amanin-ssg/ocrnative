@@ -1,5 +1,6 @@
 package fr.ocrnative.infrastructure.stockage;
 
+import fr.ocrnative.application.port.out.PieceIntrouvable;
 import fr.ocrnative.application.port.out.StockageDocument;
 import fr.ocrnative.domain.dossier.IdentifiantDossier;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
@@ -53,6 +54,16 @@ public class StockageDisque implements StockageDocument {
             Files.deleteIfExists(fichier);
         } catch (IOException echec) {
             throw new StockageImpossible("Suppression impossible de la pièce " + reference.valeur(), echec);
+        }
+    }
+
+    @Override
+    public byte[] lire(ReferenceStockage reference) {
+        Path fichier = fichier(reference);
+        try {
+            return Files.readAllBytes(fichier);
+        } catch (IOException echec) {
+            throw new PieceIntrouvable("Lecture impossible de la pièce " + reference.valeur(), echec);
         }
     }
 

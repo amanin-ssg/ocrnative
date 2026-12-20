@@ -44,3 +44,16 @@ ocrnative:
       cas-par-defaut: ${OCRNATIVE_OCR_FACTICE_CAS_PAR_DEFAUT:conforme}
       # délai simulé d'une lecture, pour rendre l'asynchronisme visible en démo
       delai: ${OCRNATIVE_OCR_FACTICE_DELAI:2s}
+    traitement:
+      # lecture automatique des dossiers déposés (#8) : désactivée, les dossiers restent SOUMIS
+      actif: ${OCRNATIVE_OCR_TRAITEMENT_ACTIF:true}
+      # attente entre deux cycles (les cycles ne se chevauchent pas)
+      periode: ${OCRNATIVE_OCR_TRAITEMENT_PERIODE:5s}
+      # dossiers lus au plus par cycle
+      lot: ${OCRNATIVE_OCR_TRAITEMENT_LOT:5}
+      # essais de lecture au plus par dossier, puis OCR_ECHEC
+      essais-max: ${OCRNATIVE_OCR_TRAITEMENT_ESSAIS_MAX:3}
+      # attente avant de relancer une lecture en échec passager (fournisseur indisponible, délai dépassé)
+      delai-entre-essais: ${OCRNATIVE_OCR_TRAITEMENT_DELAI_ENTRE_ESSAIS:10s}
+      # une lecture en cours depuis plus longtemps est tenue pour perdue (arrêt pendant la lecture) et relancée
+      delai-abandon: ${OCRNATIVE_OCR_TRAITEMENT_DELAI_ABANDON:2m}

@@ -1,5 +1,6 @@
 package fr.ocrnative.infrastructure.stockage;
 
+import fr.ocrnative.application.port.out.PieceIntrouvable;
 import fr.ocrnative.domain.dossier.IdentifiantDossier;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
 import fr.ocrnative.domain.dossier.TypeDocument;
@@ -70,5 +71,38 @@ class StockageDisqueTest {
         assertThatThrownBy(() -> stockage.stocker(dossier, TypeDocument.JPEG, new byte[]{2}))
                 .isInstanceOf(StockageImpossible.class);
         assertThat(repertoire.resolve(dossier.valeur().toString())).hasBinaryContent(new byte[]{1});
+    }
+
+    @Test
+    void la_piece_stockee_est_relue_a_l_identique() {
+        StockageDisque stockage = new StockageDisque(repertoire);
+        byte[] contenu = {(byte) 0x89, 'P', 'N', 'G', 0, 1, 2};
+        ReferenceStockage reference = stockage.stocker(IdentifiantDossier.nouveau(), TypeDocument.PNG, contenu);
+
+        assertThat(stockage.lire(reference)).isEqualTo(contenu);
+    }
+
+    @Test
+    void une_piece_absente_du_disque_est_introuvable_sans_que_le_message_donne_le_chemin() {
+        ReferenceStockage disparue = new ReferenceStockage(UUID.randomUUID().toString());
+
+        assertThatThrownBy(() -> new StockageDisque(repertoire).lire(disparue))
+                .isInstanceOf(PieceIntrouvable.class)
+                .hasMessage("Lecture impossible de la pièce " + disparue.valeur())
+                .hasCauseInstanceOf(IOException.class);
+    }
+
+    @Test
+    void une_piece_illisible_est_introuvable() throws IOException {
+        ReferenceStockage reference = new ReferenceStockage(UUID.randomUUID().toString());
+        Files.createDirectory(repertoire.resolve(reference.valeur()));
+
+        assertThatThrownBy(() -> new StockageDisque(repertoire).lire(reference)).isInstanceOf(PieceIntrouvable.class);
+    }
+
+    @Test
+    void la_lecture_refuse_une_reference_qui_n_est_pas_un_uuid() {
+        assertThatThrownBy(() -> new StockageDisque(repertoire).lire(new ReferenceStockage("../secret")))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

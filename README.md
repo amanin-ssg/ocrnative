@@ -110,6 +110,56 @@ un document qui n'est pas une CNI, un échec pour un contenu vide ou qui n'est p
 le délai respecté, et `DELAI_DEPASSE` dans ce délai face à un fournisseur muet. Le contrat de l'adaptateur réel tourne
 contre un bouchon HTTP (WireMock ou équivalent), jamais contre l'API réelle en CI.
 
+### Lecture automatique des dossiers
+
+Après le dépôt, un traitement de fond lit la pièce de chaque dossier, sans action de l'agent (#8). Il tourne toutes
+les 5 secondes, lit au plus un lot de dossiers prêts (les plus anciens d'abord) et enregistre le résultat. Deux
+traitements, même parallèles, ne lisent jamais le même dossier.
+
+```text
+SOUMIS ──► OCR_EN_COURS ──► OCR_TERMINE    lecture réussie : les 6 valeurs lues sont gardées
+   ▲             │
+   │             ├──► OCR_ECHEC            document non reconnu, pièce introuvable, ou essais épuisés
+   └─────────────┘                         échec passager (fournisseur indisponible, délai dépassé) :
+                                           nouvel essai 10 s plus tard
+```
+
+Une lecture qui reste en cours plus de 2 minutes (arrêt de l'application pendant la lecture, par exemple) est
+abandonnée puis relancée comme un échec `DELAI_DEPASSE`.
+
+| Variable | Propriété | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `OCRNATIVE_OCR_TRAITEMENT_ACTIF` | `ocrnative.ocr.traitement.actif` | `true` | `false` : les dossiers déposés restent `SOUMIS` |
+| `OCRNATIVE_OCR_TRAITEMENT_PERIODE` | `ocrnative.ocr.traitement.periode` | `5s` | attente entre deux cycles, qui ne se chevauchent pas |
+| `OCRNATIVE_OCR_TRAITEMENT_LOT` | `ocrnative.ocr.traitement.lot` | `5` | dossiers lus au plus par cycle |
+| `OCRNATIVE_OCR_TRAITEMENT_ESSAIS_MAX` | `ocrnative.ocr.traitement.essais-max` | `3` | essais au plus par dossier, puis `OCR_ECHEC` |
+| `OCRNATIVE_OCR_TRAITEMENT_DELAI_ENTRE_ESSAIS` | `ocrnative.ocr.traitement.delai-entre-essais` | `10s` | attente avant un nouvel essai |
+| `OCRNATIVE_OCR_TRAITEMENT_DELAI_ABANDON` | `ocrnative.ocr.traitement.delai-abandon` | `2m` | durée au-delà de laquelle une lecture en cours est relancée |
+
+Une durée nulle ou négative, un lot ou un nombre d'essais inférieur à 1 empêchent le démarrage, avec un message
+qui nomme la propriété.
+
+**Suivre un dossier**, en attendant la vue agent (#10, #11). Chaque transition est journalisée, sans aucune donnée
+d'identité ni valeur lue :
+
+```bash
+docker compose logs -f backend | grep "Lecture OCR"
+# Lecture OCR : dossier OCR-2026-000001 OCR_EN_COURS, essai 1
+# Lecture OCR : dossier OCR-2026-000001 OCR_TERMINE, essai 1
+```
+
+Ou directement dans la base :
+
+```bash
+docker compose exec postgres psql -U ocrnative -d ocrnative -c "
+  SELECT numero, statut, essais_ocr, cause_echec_ocr, prochaine_tentative_ocr, debut_ocr, fin_ocr
+  FROM dossier ORDER BY annee DESC, sequence DESC LIMIT 10;"
+```
+
+Pour voir les relances en démo : `OCRNATIVE_OCR_FACTICE_CAS_PAR_DEFAUT=indisponible docker compose up --build --wait`,
+puis déposer une image qui n'est pas une carte de démo. Le journal montre 3 essais espacés d'environ 10 s, puis
+`OCR_ECHEC, essai 3, cause FOURNISSEUR_INDISPONIBLE`.
+
 ### Configuration
 
 Les identifiants de la base sont des valeurs de démo, utilisées par défaut. Pour les changer, ou changer le port :

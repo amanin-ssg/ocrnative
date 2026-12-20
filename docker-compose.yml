@@ -36,6 +36,13 @@ services:
       # faux fournisseur : cas rejoué pour un fichier quelconque (conforme, ecarts, echec, indisponible) et délai
       OCRNATIVE_OCR_FACTICE_CAS_PAR_DEFAUT: ${OCRNATIVE_OCR_FACTICE_CAS_PAR_DEFAUT:-conforme}
       OCRNATIVE_OCR_FACTICE_DELAI: ${OCRNATIVE_OCR_FACTICE_DELAI:-2s}
+      # traitement de lecture automatique (#8) : rythme, lots, relances et abandon
+      OCRNATIVE_OCR_TRAITEMENT_ACTIF: ${OCRNATIVE_OCR_TRAITEMENT_ACTIF:-true}
+      OCRNATIVE_OCR_TRAITEMENT_PERIODE: ${OCRNATIVE_OCR_TRAITEMENT_PERIODE:-5s}
+      OCRNATIVE_OCR_TRAITEMENT_LOT: ${OCRNATIVE_OCR_TRAITEMENT_LOT:-5}
+      OCRNATIVE_OCR_TRAITEMENT_ESSAIS_MAX: ${OCRNATIVE_OCR_TRAITEMENT_ESSAIS_MAX:-3}
+      OCRNATIVE_OCR_TRAITEMENT_DELAI_ENTRE_ESSAIS: ${OCRNATIVE_OCR_TRAITEMENT_DELAI_ENTRE_ESSAIS:-10s}
+      OCRNATIVE_OCR_TRAITEMENT_DELAI_ABANDON: ${OCRNATIVE_OCR_TRAITEMENT_DELAI_ABANDON:-2m}
     volumes:
       # stockage des pièces déposées (#6)
       - documents:/var/lib/ocrnative/documents

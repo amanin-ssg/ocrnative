@@ -18,8 +18,11 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        // pièces déposées dans un répertoire temporaire, partagé par tous les tests d'intégration
-        properties = "ocrnative.documents.repertoire=${java.io.tmpdir}/ocrnative-it-documents")
+        properties = {
+                // pièces déposées dans un répertoire temporaire, partagé par tous les tests d'intégration
+                "ocrnative.documents.repertoire=${java.io.tmpdir}/ocrnative-it-documents",
+                // traitement OCR arrêté : les tests ne dépendent pas de son rythme ; ceux qui le visent l'activent
+                "ocrnative.ocr.traitement.actif=false"})
 @Import(PostgresTestcontainersConfiguration.class)
 public @interface IntegrationTest {
 }

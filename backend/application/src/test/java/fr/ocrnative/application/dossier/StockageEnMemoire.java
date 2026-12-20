@@ -1,5 +1,6 @@
 package fr.ocrnative.application.dossier;
 
+import fr.ocrnative.application.port.out.PieceIntrouvable;
 import fr.ocrnative.application.port.out.StockageDocument;
 import fr.ocrnative.domain.dossier.IdentifiantDossier;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
@@ -23,5 +24,14 @@ class StockageEnMemoire implements StockageDocument {
     @Override
     public void supprimer(ReferenceStockage reference) {
         fichiers.remove(reference);
+    }
+
+    @Override
+    public byte[] lire(ReferenceStockage reference) {
+        byte[] contenu = fichiers.get(reference);
+        if (contenu == null) {
+            throw new PieceIntrouvable("Pièce absente : " + reference.valeur(), null);
+        }
+        return contenu.clone();
     }
 }

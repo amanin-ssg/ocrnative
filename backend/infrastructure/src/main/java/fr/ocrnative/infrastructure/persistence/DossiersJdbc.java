@@ -8,6 +8,7 @@ import fr.ocrnative.domain.dossier.NumeroDossier;
 import fr.ocrnative.domain.dossier.PieceJointe;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
 import fr.ocrnative.domain.dossier.StatutDossier;
+import fr.ocrnative.domain.dossier.SuiviOcr;
 import fr.ocrnative.domain.dossier.TypeDocument;
 import fr.ocrnative.domain.identite.DateDeNaissance;
 import fr.ocrnative.domain.identite.DateExpiration;
@@ -18,12 +19,23 @@ import fr.ocrnative.domain.identite.NomDeNaissance;
 import fr.ocrnative.domain.identite.NumeroDocument;
 import fr.ocrnative.domain.identite.Prenoms;
 import fr.ocrnative.domain.identite.SaisieDate;
+import fr.ocrnative.domain.ocr.CauseEchecOcr;
+import fr.ocrnative.domain.ocr.ChampsLus;
+import fr.ocrnative.domain.ocr.ValeurLue;
+import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,6 +44,9 @@ import java.util.UUID;
  */
 @Repository
 public class DossiersJdbc implements Dossiers {
+
+    /** Dossier et, s'il a été lu, ses valeurs lues. */
+    private static final String SELECTION = "SELECT * FROM dossier d LEFT JOIN lecture_ocr l ON l.dossier_id = d.id";
 
     private final JdbcClient jdbc;
 
@@ -68,7 +83,8 @@ public class DossiersJdbc implements Dossiers {
                             date_de_naissance, lieu_de_naissance_brut, lieu_de_naissance,
                             numero_document_brut, numero_document,
                             date_expiration_jour_brut, date_expiration_mois_brut, date_expiration_annee_brut, date_expiration,
-                            piece_type, piece_taille, piece_nombre_de_pages, piece_empreinte_sha256, piece_reference)
+                            piece_type, piece_taille, piece_nombre_de_pages, piece_empreinte_sha256, piece_reference,
+                            essais_ocr, prochaine_tentative_ocr, debut_ocr, fin_ocr, cause_echec_ocr)
                         VALUES (
                             :id, :annee, :sequence, :statut, :soumisLe,
                             :nomDeNaissanceBrut, :nomDeNaissance, :nomDUsageBrut, :nomDUsage,
@@ -76,11 +92,11 @@ public class DossiersJdbc implements Dossiers {
                             :naissanceJour, :naissanceMois, :naissanceAnnee, :dateDeNaissance,
                             :lieuBrut, :lieu, :numeroDocumentBrut, :numeroDocument,
                             :expirationJour, :expirationMois, :expirationAnnee, :dateExpiration,
-                            :pieceType, :pieceTaille, :piecePages, :pieceEmpreinte, :pieceReference)""")
-                .param("id", dossier.id().valeur())
+                            :pieceType, :pieceTaille, :piecePages, :pieceEmpreinte, :pieceReference,
+                            :essais, :prochaineTentative, :debut, :fin, :cause)""")
+                .params(colonnesDuSuivi(dossier))
                 .param("annee", dossier.numero().annee())
                 .param("sequence", dossier.numero().sequence())
-                .param("statut", dossier.statut().name())
                 .param("soumisLe", dossier.soumisLe())
                 .param("nomDeNaissanceBrut", identite.nomDeNaissance().brute())
                 .param("nomDeNaissance", identite.nomDeNaissance().valeur())
@@ -110,7 +126,7 @@ public class DossiersJdbc implements Dossiers {
 
     @Override
     public Optional<Dossier> parNumero(NumeroDossier numero) {
-        return jdbc.sql("SELECT * FROM dossier WHERE annee = :annee AND sequence = :sequence")
+        return jdbc.sql(SELECTION + " WHERE d.annee = :annee AND d.sequence = :sequence")
                 .param("annee", numero.annee())
                 .param("sequence", numero.sequence())
                 .query(DossiersJdbc::dossier)
@@ -138,10 +154,170 @@ public class DossiersJdbc implements Dossiers {
         return new Dossier(
                 new IdentifiantDossier(ligne.getObject("id", UUID.class)),
                 new NumeroDossier(ligne.getInt("annee"), ligne.getInt("sequence")),
-                StatutDossier.valueOf(ligne.getString("statut")),
                 ligne.getObject("soumis_le", LocalDate.class),
                 identite,
-                piece);
+                piece,
+                suivi(ligne));
+    }
+
+    private static SuiviOcr suivi(ResultSet ligne) throws SQLException {
+        int essais = ligne.getInt("essais_ocr");
+        NumeroDossier numero = new NumeroDossier(ligne.getInt("annee"), ligne.getInt("sequence"));
+        return switch (StatutDossier.valueOf(ligne.getString("statut"))) {
+            case SOUMIS -> new SuiviOcr.EnAttente(essais, instant(ligne, "prochaine_tentative_ocr"));
+            case OCR_EN_COURS -> new SuiviOcr.EnCours(essais, instant(ligne, "debut_ocr"));
+            case OCR_TERMINE -> new SuiviOcr.Terminee(essais, instant(ligne, "debut_ocr"), instant(ligne, "fin_ocr"),
+                    champsLus(ligne, numero));
+            case OCR_ECHEC -> new SuiviOcr.EnEchec(essais, instant(ligne, "debut_ocr"), instant(ligne, "fin_ocr"),
+                    CauseEchecOcr.valueOf(ligne.getString("cause_echec_ocr")));
+        };
+    }
+
+    private static ChampsLus champsLus(ResultSet ligne, NumeroDossier numero) throws SQLException {
+        if (ligne.getObject("dossier_id") == null) {
+            throw new IllegalStateException("Dossier " + numero.valeur() + " OCR_TERMINE sans valeurs lues (table lecture_ocr)");
+        }
+        return new ChampsLus(valeurLue(ligne, "nom_de_naissance"), valeurLue(ligne, "prenoms"),
+                valeurLue(ligne, "date_de_naissance"), valeurLue(ligne, "lieu_de_naissance"),
+                valeurLue(ligne, "numero_document"), valeurLue(ligne, "date_expiration"));
+    }
+
+    /** Les colonnes de lecture_ocr portent le suffixe _etat ou _texte : pas de collision avec celles du dossier. */
+    private static ValeurLue valeurLue(ResultSet ligne, String champ) throws SQLException {
+        String etat = ligne.getString(champ + "_etat");
+        return switch (etat) {
+            case "LUE" -> ValeurLue.lue(ligne.getString(champ + "_texte"));
+            case "ABSENTE" -> ValeurLue.absente();
+            case "ILLISIBLE" -> ValeurLue.illisible();
+            default -> throw new IllegalStateException("État de valeur lue inconnu pour " + champ + " : " + etat);
+        };
+    }
+
+    private static Instant instant(ResultSet ligne, String colonne) throws SQLException {
+        return ligne.getObject(colonne, OffsetDateTime.class).toInstant();
+    }
+
+    /** Identifiant, statut et colonnes du suivi de lecture ; une colonne que l'état ne porte pas vaut null. */
+    private static Map<String, Object> colonnesDuSuivi(Dossier dossier) {
+        Map<String, Object> colonnes = new HashMap<>();
+        colonnes.put("id", dossier.id().valeur());
+        colonnes.put("statut", dossier.statut().name());
+        colonnes.put("essais", dossier.ocr().essais());
+        colonnes.put("prochaineTentative", horodatage(null));
+        colonnes.put("debut", horodatage(null));
+        colonnes.put("fin", horodatage(null));
+        colonnes.put("cause", texte(null));
+        switch (dossier.ocr()) {
+            case SuiviOcr.EnAttente attente -> colonnes.put("prochaineTentative", horodatage(attente.prochaineTentative()));
+            case SuiviOcr.EnCours enCours -> colonnes.put("debut", horodatage(enCours.debut()));
+            case SuiviOcr.Terminee terminee -> {
+                colonnes.put("debut", horodatage(terminee.debut()));
+                colonnes.put("fin", horodatage(terminee.fin()));
+            }
+            case SuiviOcr.EnEchec echec -> {
+                colonnes.put("debut", horodatage(echec.debut()));
+                colonnes.put("fin", horodatage(echec.fin()));
+                colonnes.put("cause", texte(echec.cause().name()));
+            }
+        }
+        return colonnes;
+    }
+
+    /** Valeur typée, pour qu'un null soit transmis avec son type SQL. */
+    private static SqlParameterValue horodatage(Instant instant) {
+        return new SqlParameterValue(Types.TIMESTAMP_WITH_TIMEZONE, instant == null ? null : instant.atOffset(ZoneOffset.UTC));
+    }
+
+    private static SqlParameterValue texte(String texte) {
+        return new SqlParameterValue(Types.VARCHAR, texte);
+    }
+
+    /**
+     * Une seule requête courte : les dossiers choisis sont verrouillés en sautant ceux qu'un autre traitement
+     * a déjà verrouillés ({@code SKIP LOCKED}), puis passés à OCR_EN_COURS comme le fait
+     * {@link Dossier#commencerLecture(Instant)}. Aucun verrou n'est gardé pendant la lecture.
+     */
+    @Override
+    public List<Dossier> reserverPourLecture(Instant maintenant, int lot) {
+        if (lot < 1) {
+            throw new IllegalArgumentException("Un lot compte au moins un dossier : " + lot);
+        }
+        return jdbc.sql("""
+                        WITH choisis AS (
+                            SELECT id, prochaine_tentative_ocr AS prete_depuis FROM dossier
+                            WHERE statut = 'SOUMIS' AND prochaine_tentative_ocr <= :maintenant
+                            ORDER BY prochaine_tentative_ocr, annee, sequence
+                            LIMIT :lot
+                            FOR UPDATE SKIP LOCKED),
+                        reserves AS (
+                            UPDATE dossier d
+                            SET statut = 'OCR_EN_COURS', essais_ocr = d.essais_ocr + 1, debut_ocr = :maintenant,
+                                prochaine_tentative_ocr = NULL
+                            FROM choisis
+                            WHERE d.id = choisis.id
+                            RETURNING d.*, choisis.prete_depuis)
+                        SELECT * FROM reserves ORDER BY prete_depuis, annee, sequence""")
+                .param("maintenant", horodatage(maintenant))
+                .param("lot", lot)
+                .query(DossiersJdbc::dossier)
+                .list();
+    }
+
+    @Override
+    public List<Dossier> lecturesCommenceesAvant(Instant limite) {
+        return jdbc.sql(SELECTION + """
+                         WHERE d.statut = 'OCR_EN_COURS' AND d.debut_ocr < :limite
+                        ORDER BY d.debut_ocr, d.annee, d.sequence""")
+                .param("limite", horodatage(limite))
+                .query(DossiersJdbc::dossier)
+                .list();
+    }
+
+    /**
+     * Mise à jour conditionnée au statut OCR_EN_COURS et au nombre d'essais : une issue tardive ne change rien.
+     * Les valeurs d'une lecture réussie sont insérées par la même requête, donc avec le statut, atomiquement.
+     */
+    @Override
+    public boolean enregistrerIssueDeLecture(Dossier dossier) {
+        String miseAJour = """
+                UPDATE dossier
+                SET statut = :statut, prochaine_tentative_ocr = :prochaineTentative, debut_ocr = :debut,
+                    fin_ocr = :fin, cause_echec_ocr = :cause
+                WHERE id = :id AND statut = 'OCR_EN_COURS' AND essais_ocr = :essais""";
+        if (!(dossier.ocr() instanceof SuiviOcr.Terminee terminee)) {
+            return jdbc.sql(miseAJour).params(colonnesDuSuivi(dossier)).update() == 1;
+        }
+        Map<String, Object> colonnes = colonnesDuSuivi(dossier);
+        ChampsLus champs = terminee.champs();
+        ajouter(colonnes, "nomDeNaissance", champs.nomDeNaissance());
+        ajouter(colonnes, "prenoms", champs.prenoms());
+        ajouter(colonnes, "dateDeNaissance", champs.dateDeNaissance());
+        ajouter(colonnes, "lieuDeNaissance", champs.lieuDeNaissance());
+        ajouter(colonnes, "numeroDocument", champs.numeroDocument());
+        ajouter(colonnes, "dateExpiration", champs.dateExpiration());
+        return jdbc.sql("WITH termine AS (" + miseAJour + """
+                         RETURNING id)
+                        INSERT INTO lecture_ocr (dossier_id,
+                            nom_de_naissance_etat, nom_de_naissance_texte, prenoms_etat, prenoms_texte,
+                            date_de_naissance_etat, date_de_naissance_texte, lieu_de_naissance_etat, lieu_de_naissance_texte,
+                            numero_document_etat, numero_document_texte, date_expiration_etat, date_expiration_texte)
+                        SELECT id,
+                            :nomDeNaissanceEtat, :nomDeNaissanceTexte, :prenomsEtat, :prenomsTexte,
+                            :dateDeNaissanceEtat, :dateDeNaissanceTexte, :lieuDeNaissanceEtat, :lieuDeNaissanceTexte,
+                            :numeroDocumentEtat, :numeroDocumentTexte, :dateExpirationEtat, :dateExpirationTexte
+                        FROM termine""")
+                .params(colonnes)
+                .update() == 1;
+    }
+
+    private static void ajouter(Map<String, Object> colonnes, String champ, ValeurLue valeur) {
+        String etat = switch (valeur) {
+            case ValeurLue.Lue lue -> "LUE";
+            case ValeurLue.Absente absente -> "ABSENTE";
+            case ValeurLue.Illisible illisible -> "ILLISIBLE";
+        };
+        colonnes.put(champ + "Etat", etat);
+        colonnes.put(champ + "Texte", texte(valeur instanceof ValeurLue.Lue lue ? lue.texte() : null));
     }
 
     private static SaisieDate date(ResultSet ligne, String colonne) throws SQLException {

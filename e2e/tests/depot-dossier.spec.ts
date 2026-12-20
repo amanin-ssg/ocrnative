@@ -108,7 +108,8 @@ for (const largeur of [1280, 320]) {
     await sansViolationAxe(page);
 
     const dossier = dossierEnBase(numero);
-    // La lecture automatique (#8) peut déjà avoir commencé.
+    // Le dépôt crée le dossier SOUMIS ; le traitement de lecture (#8), actif dans la démo, peut déjà l'avoir pris.
+    // L'attente de OCR_TERMINE est le sujet de l'e2e de #84.
     expect(["SOUMIS", "OCR_EN_COURS", "OCR_TERMINE"]).toContain(dossier?.statut);
     expect(dossier?.taille).toBe(statSync(RECTO).size);
     // Le fichier stocké est bien celui envoyé, octet pour octet.

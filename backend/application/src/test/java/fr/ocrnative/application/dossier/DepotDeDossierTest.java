@@ -21,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -33,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DepotDeDossierTest {
 
-    private static final Horloge LE_19_DECEMBRE_2026 = () -> LocalDate.of(2026, 12, 19);
+    private static final Horloge LE_19_DECEMBRE_2026 = () -> Instant.parse("2026-12-19T12:00:00Z");
     private static final int TROIS_MO = 3 * 1024 * 1024;
     private static final Analyse JPEG_LISIBLE = new Analyse(Optional.of(TypeDocument.JPEG), new AnalyseFichier(true, 1));
     private static final Analyse PDF_DE_2_PAGES = new Analyse(Optional.of(TypeDocument.PDF), new AnalyseFichier(true, 2));
