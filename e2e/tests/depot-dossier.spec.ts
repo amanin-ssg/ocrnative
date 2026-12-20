@@ -3,12 +3,31 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dossierEnBase, empreinteDeLaPiece } from "./outils/demo";
+import { dossierEnBase, empreinteDeLaPiece, lectureOcr } from "./outils/demo";
 
 /** Fichiers synthétiques, jamais une vraie pièce : cartes fictives de démo et PDF vide. */
 const fichier = (nom: string) => fileURLToPath(new URL(`../fichiers/${nom}`, import.meta.url));
 // Carte de démo reconnue par le faux fournisseur OCR (README, « Lecture OCR factice »).
-const RECTO = fileURLToPath(new URL("../../demo/cartes/carte-conforme.png", import.meta.url));
+const carteDeDemo = (nom: string) =>
+  fileURLToPath(new URL(`../../demo/cartes/${nom}`, import.meta.url));
+const RECTO = carteDeDemo("carte-conforme.png");
+const CARTE_NON_RECONNUE = carteDeDemo("carte-echec.png");
+/** Lecture automatique : cycle de 5 s, lecture factice de 2 s dans la démo (#8). */
+const DELAI_MAX_LECTURE_MS = 20_000;
+
+// Chaque parcours peut attendre la lecture automatique jusqu'à 20 s.
+test.describe.configure({ timeout: 60_000 });
+
+/** Attend, par sondage borné de la base, que le dossier atteigne ce statut. */
+async function attendreStatut(numero: string, statut: string) {
+  await expect
+    .poll(() => dossierEnBase(numero)?.statut, {
+      message: `le dossier ${numero} doit passer à ${statut}`,
+      timeout: DELAI_MAX_LECTURE_MS,
+      intervals: [500],
+    })
+    .toBe(statut);
+}
 const DEUX_PAGES = fichier("deux-pages.pdf");
 const MO = 1024 * 1024;
 
@@ -81,7 +100,7 @@ async function sansViolationAxe(page: Page) {
 }
 
 for (const largeur of [1280, 320]) {
-  test(`dépôt complet au clavier jusqu'en base et sur disque, en ${largeur} px (US-6.6)`, async ({
+  test(`dépôt complet au clavier, en base, sur disque et lu par l'OCR, en ${largeur} px (US-6.6, US-8.5)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: largeur, height: 900 });
@@ -116,12 +135,36 @@ for (const largeur of [1280, 320]) {
     const empreinte = createHash("sha256").update(readFileSync(RECTO)).digest("hex");
     expect(empreinteDeLaPiece(dossier?.reference ?? "")).toBe(empreinte);
 
+    // Lecture automatique (#8) : le faux fournisseur reconnaît la carte de démo conforme.
+    await attendreStatut(numero, "OCR_TERMINE");
+    expect(lectureOcr(numero)).toEqual([
+      "DUPONT",
+      "HELENE, LOUISE",
+      "14 07 1990",
+      "LYON (69)",
+      "AB12CD345",
+      "03 05 2033",
+    ]);
+
     // Parcours terminé : la saisie est effacée.
     await page.goto("/usager/carte");
     await expect(page).toHaveURL(/\/usager$/);
     await expect(page.getByLabel(/^Nom de naissance/)).toHaveValue("");
   });
 }
+
+test("une carte non reconnue passe à OCR_ECHEC avec sa cause (US-8.5)", async ({ page }) => {
+  await arriverALEtape2(page);
+  await champFichier(page).setInputFiles(CARTE_NON_RECONNUE);
+
+  await page.getByRole("button", { name: "Envoyer mon dossier" }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dossier envoyé");
+  const numero = (await page.getByText(/^OCR-\d{4}-\d{6}$/).textContent()) ?? "";
+  await attendreStatut(numero, "OCR_ECHEC");
+  expect(dossierEnBase(numero)?.causeEchec).toBe("DOCUMENT_NON_RECONNU");
+  expect(lectureOcr(numero)).toBeUndefined();
+});
 
 test("un PDF de deux pages est refusé par le backend, sous le champ (US-6.6)", async ({ page }) => {
   await arriverALEtape2(page);

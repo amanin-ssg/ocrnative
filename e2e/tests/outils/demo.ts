@@ -20,23 +20,56 @@ function compose(...args: string[]): string {
   }
 }
 
-export type DossierEnBase = { statut: string; reference: string; taille: number };
-
-/** Dossier portant ce numéro, lu dans PostgreSQL ; `undefined` s'il n'existe pas. */
-export function dossierEnBase(numero: string): DossierEnBase | undefined {
-  if (!/^OCR-\d{4}-\d{6}$/.test(numero)) throw new Error(`Numéro inattendu : ${numero}`);
-  const ligne = compose(
+/** Lignes d'une requête SQL lue dans PostgreSQL, colonnes séparées par « | ». */
+function requete(sql: string): string[][] {
+  const sortie = compose(
     "exec",
     "-T",
     "postgres",
     "sh",
     "-c",
-    'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -F ";" -c "$0"',
-    `SELECT statut, piece_reference, piece_taille FROM dossier WHERE numero = '${numero}'`,
+    'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -F "|" -c "$0"',
+    sql,
   );
-  if (ligne === "") return undefined;
-  const [statut = "", reference = "", taille = ""] = ligne.split(";");
-  return { statut, reference, taille: Number(taille) };
+  return sortie === "" ? [] : sortie.split("\n").map((ligne) => ligne.split("|"));
+}
+
+function verifierNumero(numero: string) {
+  if (!/^OCR-\d{4}-\d{6}$/.test(numero)) throw new Error(`Numéro inattendu : ${numero}`);
+}
+
+export type DossierEnBase = {
+  statut: string;
+  reference: string;
+  taille: number;
+  /** Cause d'un dossier OCR_ECHEC (#8), vide sinon. */
+  causeEchec: string;
+};
+
+/** Dossier portant ce numéro, lu dans PostgreSQL ; `undefined` s'il n'existe pas. */
+export function dossierEnBase(numero: string): DossierEnBase | undefined {
+  verifierNumero(numero);
+  const [ligne] = requete(
+    "SELECT statut, piece_reference, piece_taille, coalesce(cause_echec_ocr, '') " +
+      `FROM dossier WHERE numero = '${numero}'`,
+  );
+  if (ligne === undefined) return undefined;
+  const [statut = "", reference = "", taille = "", causeEchec = ""] = ligne;
+  return { statut, reference, taille: Number(taille), causeEchec };
+}
+
+/**
+ * Textes lus par l'OCR pour ce dossier (table lecture_ocr, #8), dans l'ordre : nom, prénoms,
+ * date de naissance, lieu, numéro du document, date d'expiration ; `undefined` sans lecture.
+ */
+export function lectureOcr(numero: string): string[] | undefined {
+  verifierNumero(numero);
+  const [ligne] = requete(
+    "SELECT l.nom_de_naissance_texte, l.prenoms_texte, l.date_de_naissance_texte, " +
+      "l.lieu_de_naissance_texte, l.numero_document_texte, l.date_expiration_texte " +
+      `FROM lecture_ocr l JOIN dossier d ON d.id = l.dossier_id WHERE d.numero = '${numero}'`,
+  );
+  return ligne;
 }
 
 /** Empreinte SHA-256 de la pièce stockée sur le volume des documents, vue du backend. */
