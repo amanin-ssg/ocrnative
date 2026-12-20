@@ -3,8 +3,9 @@ import type { StatutDossier } from "../../shared/dossiers/ConsultationDossiers";
 import { useConsultationDossiers } from "../../shared/dossiers/useConsultationDossiers";
 
 /**
- * Liste des dossiers, chargée à l'ouverture de la page puis seulement à la demande de l'agent
- * (« Actualiser la liste », « Réessayer ») : pas de rafraîchissement automatique (RGESN).
+ * Liste des dossiers, chargée à chaque ouverture de la page (y compris au retour d'un dossier,
+ * pour des statuts à jour) puis seulement à la demande de l'agent (« Actualiser la liste »,
+ * « Réessayer ») : ni intervalle, ni rechargement au retour sur l'onglet (RGESN).
  */
 export function useDossiers(statut: StatutDossier | undefined) {
   const consultation = useConsultationDossiers();
@@ -13,7 +14,6 @@ export function useDossiers(statut: StatutDossier | undefined) {
     queryFn: () => consultation.lister(statut),
     // Le port ne rejette jamais : une panne est une réponse, l'agent choisit de réessayer.
     retry: false,
-    staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });

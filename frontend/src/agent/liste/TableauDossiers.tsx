@@ -1,4 +1,5 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import type { RetourALaListe } from "../dossier/retourALaListe";
 import type { ResumeDossier } from "../../shared/dossiers/ConsultationDossiers";
 import {
   CHAMPS_COMPARES,
@@ -46,10 +47,15 @@ export function TableauDossiers({
 }
 
 function LigneDossier({ dossier }: { dossier: ResumeDossier }) {
+  // La page du dossier ramène à cette liste, filtre compris.
+  const { pathname, search } = useLocation();
+  const retour: RetourALaListe = { retour: `${pathname}${search}` };
   return (
     <tr>
       <th scope="row">
-        <Link to={`/agent/dossiers/${dossier.numero}`}>{dossier.numero}</Link>
+        <Link to={`/agent/dossiers/${dossier.numero}`} state={retour}>
+          {dossier.numero}
+        </Link>
       </th>
       <td>{formaterDateDeDepot(dossier.deposeLe)}</td>
       <td>

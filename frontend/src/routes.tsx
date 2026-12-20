@@ -46,7 +46,7 @@ export function createRoutes({ chargerEspaceAgent = chargerAgentPage }: RoutesOp
               ],
             },
             // Espace agent : chargé à la demande, l'usager ne télécharge pas son code.
-            { path: "agent", lazy: async () => ({ Component: await chargerEspaceAgent() }) },
+            { path: "agent/*", lazy: async () => ({ Component: await chargerEspaceAgent() }) },
             { path: "*", element: <PageNonTrouvee /> },
           ],
         },
