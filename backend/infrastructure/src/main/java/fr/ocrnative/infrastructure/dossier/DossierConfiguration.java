@@ -1,9 +1,12 @@
 package fr.ocrnative.infrastructure.dossier;
 
+import fr.ocrnative.application.dossier.ConsultationDesDossiers;
 import fr.ocrnative.application.dossier.DepotDeDossier;
+import fr.ocrnative.application.port.in.ConsulterDossiers;
 import fr.ocrnative.application.port.in.DeposerDossier;
 import fr.ocrnative.application.port.out.AnalyseDocument;
 import fr.ocrnative.application.port.out.Dossiers;
+import fr.ocrnative.application.port.out.ResumesDossiers;
 import fr.ocrnative.application.port.out.StockageDocument;
 import fr.ocrnative.domain.Horloge;
 import fr.ocrnative.domain.dossier.TailleMaximale;
@@ -22,7 +25,7 @@ import org.springframework.util.unit.DataSize;
 import java.nio.file.Path;
 
 /**
- * Assemblage du dépôt de dossier : adaptateurs, cas d'usage et limite de taille.
+ * Assemblage du dépôt de dossier (adaptateurs, cas d'usage et limite de taille) et de la consultation par l'agent.
  * <p>
  * Le cas d'usage n'est pas transactionnel : le numéro est réservé en autocommit, pour ne pas tenir
  * le verrou du compteur pendant l'écriture du fichier ni réutiliser un numéro après un rollback.
@@ -52,6 +55,11 @@ class DossierConfiguration {
     DeposerDossier deposerDossier(Dossiers dossiers, StockageDocument stockage, AnalyseDocument analyse, Horloge horloge,
                                   TailleMaximale tailleMaximale) {
         return new DepotDeDossier(dossiers, stockage, analyse, horloge, tailleMaximale);
+    }
+
+    @Bean
+    ConsulterDossiers consulterDossiers(ResumesDossiers resumes) {
+        return new ConsultationDesDossiers(resumes);
     }
 
     /** Même limite que le domaine pour le fichier ; Spring la vérifie avant de lire la requête en entier. */

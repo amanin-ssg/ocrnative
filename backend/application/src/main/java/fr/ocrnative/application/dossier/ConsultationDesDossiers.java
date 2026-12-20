@@ -6,16 +6,24 @@ import fr.ocrnative.application.port.out.ResumesDossiers;
 import fr.ocrnative.domain.dossier.StatutDossier;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
-/** Stub rouge (#103). */
+/**
+ * Cas d'usage {@link ConsulterDossiers} (#103) : lecture seule, le filtre et le tri sont confiés au port de lecture,
+ * qui les fait en une requête.
+ */
 public class ConsultationDesDossiers implements ConsulterDossiers {
 
+    private final ResumesDossiers resumes;
+
     public ConsultationDesDossiers(ResumesDossiers resumes) {
+        this.resumes = Objects.requireNonNull(resumes, "resumes");
     }
 
     @Override
     public List<ResumeDossier> consulter(Optional<StatutDossier> statut) {
-        return List.of();
+        Objects.requireNonNull(statut, "statut");
+        return resumes.lister(statut);
     }
 }
