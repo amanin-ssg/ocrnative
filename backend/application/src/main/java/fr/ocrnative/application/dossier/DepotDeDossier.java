@@ -19,7 +19,7 @@ import fr.ocrnative.domain.identite.ResultatValidation;
 import fr.ocrnative.domain.saisie.Champ;
 import fr.ocrnative.domain.saisie.ErreurDeSaisie;
 
-import java.time.LocalDate;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -47,8 +47,8 @@ public class DepotDeDossier implements DeposerDossier {
 
     @Override
     public ResultatDepot deposer(DemandeDepot demande) {
-        LocalDate aujourdhui = horloge.aujourdhui();
-        ResultatValidation identite = IdentiteDeclaree.valider(demande.identite(), () -> aujourdhui);
+        Instant maintenant = horloge.maintenant();
+        ResultatValidation identite = IdentiteDeclaree.valider(demande.identite(), () -> maintenant);
         PieceVerifiee.Verification piece = PieceVerifiee.verifier(demande.fichier(), analyse, tailleMaximale);
 
         List<ErreurDeSaisie> erreurs = new ArrayList<>();
@@ -64,16 +64,16 @@ public class DepotDeDossier implements DeposerDossier {
 
         IdentiteDeclaree identiteValide = ((ResultatValidation.Valide) identite).identite();
         PieceVerifiee pieceConforme = ((PieceVerifiee.Verification.Conforme) piece).piece();
-        return new ResultatDepot.Depose(creer(identiteValide, pieceConforme, demande.fichier(), aujourdhui));
+        return new ResultatDepot.Depose(creer(identiteValide, pieceConforme, demande.fichier(), maintenant));
     }
 
-    private NumeroDossier creer(IdentiteDeclaree identite, PieceVerifiee piece, byte[] contenu, LocalDate aujourdhui) {
+    private NumeroDossier creer(IdentiteDeclaree identite, PieceVerifiee piece, byte[] contenu, Instant maintenant) {
         IdentifiantDossier id = IdentifiantDossier.nouveau();
-        NumeroDossier numero = dossiers.prochainNumero(aujourdhui.getYear());
+        NumeroDossier numero = dossiers.prochainNumero(Horloge.jourDe(maintenant).getYear());
         ReferenceStockage reference = stockage.stocker(id, piece.type(), contenu);
         PieceJointe pieceStockee = piece.stockeeSous(reference);
         try {
-            dossiers.enregistrer(Dossier.soumettre(id, numero, aujourdhui, identite, pieceStockee));
+            dossiers.enregistrer(Dossier.soumettre(id, numero, maintenant, identite, pieceStockee));
         } catch (RuntimeException echec) {
             supprimerSansMasquer(reference, echec);
             throw echec;

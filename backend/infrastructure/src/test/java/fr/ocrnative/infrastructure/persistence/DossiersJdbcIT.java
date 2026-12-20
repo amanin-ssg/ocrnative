@@ -9,6 +9,7 @@ import fr.ocrnative.domain.dossier.IdentifiantDossier;
 import fr.ocrnative.domain.dossier.NumeroDossier;
 import fr.ocrnative.domain.dossier.PieceJointe;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
+import fr.ocrnative.domain.dossier.StatutDossier;
 import fr.ocrnative.domain.dossier.TailleMaximale;
 import fr.ocrnative.domain.dossier.TypeDocument;
 import fr.ocrnative.domain.identite.IdentiteDeclaree;
@@ -27,7 +28,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -56,14 +57,14 @@ class DossiersJdbcIT {
     }
 
     private static IdentiteDeclaree identite(int annee) {
-        return ((ResultatValidation.Valide) IdentiteDeclaree.valider(saisie(), () -> LocalDate.of(annee, 1, 2))).identite();
+        return ((ResultatValidation.Valide) IdentiteDeclaree.valider(saisie(), () -> Instant.parse(annee + "-01-02T12:00:00Z"))).identite();
     }
 
     private static Dossier dossier(NumeroDossier numero) {
         IdentifiantDossier id = IdentifiantDossier.nouveau();
         PieceJointe piece = new PieceJointe(TypeDocument.PDF, 12_345, 1, new Empreinte("c".repeat(64)),
                 new ReferenceStockage(id.valeur().toString()));
-        return Dossier.soumettre(id, numero, LocalDate.of(numero.annee(), 1, 2), identite(numero.annee()), piece);
+        return Dossier.soumettre(id, numero, Instant.parse(numero.annee() + "-01-02T12:00:00Z"), identite(numero.annee()), piece);
     }
 
     @Test
@@ -72,7 +73,12 @@ class DossiersJdbcIT {
 
         dossiers.enregistrer(dossier);
 
-        assertThat(dossiers.parNumero(dossier.numero())).contains(dossier);
+        // Le suivi de lecture n'est pas encore persisté (#82) : relu, le dossier est SOUMIS, prêt pour son 1er essai.
+        assertThat(dossiers.parNumero(dossier.numero())).hasValueSatisfying(relu -> {
+            assertThat(relu).usingRecursiveComparison().ignoringFields("ocr").isEqualTo(dossier);
+            assertThat(relu.statut()).isEqualTo(StatutDossier.SOUMIS);
+            assertThat(relu.ocr().essais()).isZero();
+        });
     }
 
     @Test
@@ -109,7 +115,7 @@ class DossiersJdbcIT {
     @Test
     void vingt_depots_reussis_en_parallele_ont_des_numeros_distincts_et_consecutifs() throws Exception {
         DepotDeDossier depot = new DepotDeDossier(dossiers, new StockageDisque(documents), new AnalysePdfBox(),
-                () -> LocalDate.of(2035, 6, 1), TailleMaximale.PAR_DEFAUT);
+                () -> Instant.parse("2035-06-01T12:00:00Z"), TailleMaximale.PAR_DEFAUT);
         byte[] png = png();
         Callable<ResultatDepot> unDepot = () -> depot.deposer(new DemandeDepot(saisie(), png));
 

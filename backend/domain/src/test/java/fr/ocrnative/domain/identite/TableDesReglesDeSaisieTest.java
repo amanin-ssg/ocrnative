@@ -8,7 +8,7 @@ import fr.ocrnative.domain.Horloge;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 
-import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TableDesReglesDeSaisieTest {
 
-    private static final Horloge LE_18_DECEMBRE_2026 = () -> LocalDate.of(2026, 12, 18);
+    private static final Horloge LE_18_DECEMBRE_2026 = () -> Instant.parse("2026-12-18T12:00:00Z");
     private static final String NAISSANCE_PAR_DEFAUT = "14/07/1990";
 
     @ParameterizedTest(name = "{0} « {1} » → {2}")

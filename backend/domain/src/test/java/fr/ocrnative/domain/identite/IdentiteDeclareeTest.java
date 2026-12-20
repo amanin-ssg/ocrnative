@@ -6,6 +6,7 @@ import fr.ocrnative.domain.saisie.ErreurDeSaisie;
 import fr.ocrnative.domain.Horloge;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 import static fr.ocrnative.domain.saisie.Champ.DATE_EXPIRATION;
@@ -19,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class IdentiteDeclareeTest {
 
-    private static final Horloge LE_18_DECEMBRE_2026 = () -> LocalDate.of(2026, 12, 18);
+    private static final Horloge LE_18_DECEMBRE_2026 = () -> Instant.parse("2026-12-18T12:00:00Z");
 
     private static SaisieIdentite saisieConforme() {
         return new SaisieIdentite(
@@ -118,7 +119,7 @@ class IdentiteDeclareeTest {
     @Test
     void une_identite_ne_peut_pas_etre_assemblee_avec_une_expiration_avant_la_naissance() {
         IdentiteDeclaree identite = valide(saisieConforme());
-        Horloge en2040 = () -> LocalDate.of(2040, 1, 1);
+        Horloge en2040 = () -> Instant.parse("2040-01-01T12:00:00Z");
         ResultatValidation autreValidation = IdentiteDeclaree.valider(new SaisieIdentite("Dupont", null, "Marie",
                 new SaisieDate("01", "01", "2035"), "Lyon (69)", "AB12CD345", new SaisieDate("01", "01", "2050")), en2040);
         DateDeNaissance neeEn2035 = ((ResultatValidation.Valide) autreValidation).identite().dateDeNaissance();
