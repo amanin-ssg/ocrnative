@@ -56,6 +56,11 @@ public class StockageDisque implements StockageDocument {
         }
     }
 
+    @Override
+    public byte[] lire(ReferenceStockage reference) {
+        throw new UnsupportedOperationException("#81");
+    }
+
     /** Une référence est toujours un UUID : aucun chemin construit ne peut sortir du répertoire. */
     private Path fichier(ReferenceStockage reference) {
         String nom = reference.valeur();
