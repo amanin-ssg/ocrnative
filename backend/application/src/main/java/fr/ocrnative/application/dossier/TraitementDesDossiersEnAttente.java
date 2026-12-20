@@ -1,5 +1,6 @@
 package fr.ocrnative.application.dossier;
 
+import fr.ocrnative.application.port.in.ComparaisonEnregistree;
 import fr.ocrnative.application.port.in.EvenementDeLecture;
 import fr.ocrnative.application.port.in.TraiterDossiersEnAttente;
 import fr.ocrnative.application.port.in.TransitionOcr;
@@ -8,6 +9,7 @@ import fr.ocrnative.application.port.out.OcrProvider;
 import fr.ocrnative.application.port.out.PieceIntrouvable;
 import fr.ocrnative.application.port.out.StockageDocument;
 import fr.ocrnative.domain.Horloge;
+import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
 import fr.ocrnative.domain.dossier.Dossier;
 import fr.ocrnative.domain.dossier.ReglesDeLecture;
 import fr.ocrnative.domain.ocr.CauseEchecOcr;
@@ -49,8 +51,9 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
     }
 
     /**
-     * Les lectures perdues sont abandonnées d'abord : relancées, elles attendent le délai entre essais.
-     * Puis jusqu'à {@code lot} dossiers sont lus, chacun réservé au moment où sa lecture commence : un lot lent
+     * Les lectures perdues sont abandonnées d'abord : relancées, elles attendent le délai entre essais. Puis jusqu'à
+     * {@code lot} dossiers lus avant #94 reçoivent leur comparaison (rattrapage).
+     * Enfin jusqu'à {@code lot} dossiers sont lus, chacun réservé au moment où sa lecture commence : un lot lent
      * ne fait pas abandonner les dossiers qui attendent encore leur tour. Une interruption (arrêt de l'application)
      * termine le cycle avant la lecture suivante.
      */
@@ -66,6 +69,13 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
         for (Dossier perdu : dossiers.lecturesCommenceesAvant(debutDuCycle.minus(regles.delaiAbandon()))) {
             enregistrer(perdu.abandonner(debutDuCycle, regles), new Lecture(
                     new LectureOcr.Echouee(CauseEchecOcr.DELAI_DEPASSE), Optional.empty()), annoncer);
+        }
+        // rattrapage des dossiers lus avant #94 : comparés sans être relus
+        for (Dossier luSansComparaison : dossiers.terminesSansComparaison(lot)) {
+            ComparaisonIdentite comparaison = luSansComparaison.comparer().orElseThrow();
+            if (dossiers.enregistrerComparaison(luSansComparaison, comparaison)) {
+                annoncer.accept(new ComparaisonEnregistree(luSansComparaison.numero(), comparaison.nombreDErreurs()));
+            }
         }
         for (int i = 0; i < lot && !Thread.currentThread().isInterrupted(); i++) {
             Optional<Dossier> reserve = dossiers.reserverPourLecture(horloge.maintenant(), 1).stream().findFirst();
@@ -105,11 +115,14 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
     }
 
     private void enregistrer(Dossier issue, Lecture lecture, Consumer<EvenementDeLecture> annoncer) {
-        if (dossiers.enregistrerIssueDeLecture(issue, Optional.empty())) {
+        Optional<ComparaisonIdentite> comparaison = issue.comparer();
+        if (dossiers.enregistrerIssueDeLecture(issue, comparaison)) {
             Optional<CauseEchecOcr> cause = lecture.resultat() instanceof LectureOcr.Echouee echouee
                     ? Optional.of(echouee.cause()) : Optional.empty();
             annoncer.accept(new TransitionOcr(issue.numero(), issue.statut(), issue.ocr().essais(), cause,
                     lecture.anomalie()));
+            comparaison.ifPresent(compare ->
+                    annoncer.accept(new ComparaisonEnregistree(issue.numero(), compare.nombreDErreurs())));
         }
     }
 }

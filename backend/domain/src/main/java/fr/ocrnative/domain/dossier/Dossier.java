@@ -43,9 +43,14 @@ public record Dossier(
         return new Dossier(id, numero, Horloge.jourDe(depot), identite, piece, SuiviOcr.premierEssai(depot));
     }
 
-    /** Stub rouge (#94). */
+    /**
+     * Comparaison de l'identité déclarée aux valeurs lues (#94) : seulement pour un dossier OCR_TERMINE, qui a
+     * toujours la sienne. Un dossier en attente, en lecture ou en échec n'en a pas.
+     */
     public Optional<ComparaisonIdentite> comparer() {
-        return Optional.empty();
+        return ocr instanceof SuiviOcr.Terminee terminee
+                ? Optional.of(Comparaison.de(identite, terminee.champs()))
+                : Optional.empty();
     }
 
     public StatutDossier statut() {

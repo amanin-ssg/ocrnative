@@ -171,7 +171,8 @@ class TraitementDesDossiersEnAttenteTest {
         assertThat(dossiers.comparaisonDe(luAvant.numero())).contains(Comparaison.de(luAvant.identite(), CHAMPS));
         assertThat(enBase(luAvant).ocr()).isEqualTo(luAvant.ocr());
         assertThat(lus).extracting(TraitementDesDossiersEnAttenteTest::sequenceLue).containsExactly(pret.numero().sequence());
-        assertThat(annonceesAvantLaLecture.getFirst()).containsExactly(new ComparaisonEnregistree(luAvant.numero(), 0));
+        assertThat(annonceesAvantLaLecture.getFirst()).containsExactly(new ComparaisonEnregistree(luAvant.numero(), 0),
+                new TransitionOcr(pret.numero(), StatutDossier.OCR_EN_COURS, 1, Optional.empty()));
     }
 
     @Test

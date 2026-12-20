@@ -1,7 +1,9 @@
 package fr.ocrnative.infrastructure.persistence;
 
 import fr.ocrnative.application.port.out.Dossiers;
+import fr.ocrnative.domain.comparaison.ComparaisonChamp;
 import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
+import fr.ocrnative.domain.comparaison.MotifEcart;
 import fr.ocrnative.domain.dossier.Dossier;
 import fr.ocrnative.domain.dossier.Empreinte;
 import fr.ocrnative.domain.dossier.IdentifiantDossier;
@@ -23,6 +25,7 @@ import fr.ocrnative.domain.identite.SaisieDate;
 import fr.ocrnative.domain.ocr.CauseEchecOcr;
 import fr.ocrnative.domain.ocr.ChampsLus;
 import fr.ocrnative.domain.ocr.ValeurLue;
+import fr.ocrnative.domain.saisie.Champ;
 import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -39,6 +42,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Adaptateur JDBC du port {@link Dossiers} (pas de JPA).
@@ -276,10 +281,15 @@ public class DossiersJdbc implements Dossiers {
 
     /**
      * Mise à jour conditionnée au statut OCR_EN_COURS et au nombre d'essais : une issue tardive ne change rien.
-     * Les valeurs d'une lecture réussie sont insérées par la même requête, donc avec le statut, atomiquement.
+     * Les valeurs d'une lecture réussie et sa comparaison (#94) sont insérées par la même requête, donc avec le
+     * statut, atomiquement : si l'une des écritures échoue, le dossier reste OCR_EN_COURS et sera relu.
      */
     @Override
     public boolean enregistrerIssueDeLecture(Dossier dossier, Optional<ComparaisonIdentite> comparaison) {
+        if ((dossier.ocr() instanceof SuiviOcr.Terminee) != comparaison.isPresent()) {
+            throw new IllegalArgumentException("Dossier " + dossier.numero().valeur() + " " + dossier.statut()
+                    + " : la comparaison accompagne un dossier OCR_TERMINE, et lui seul");
+        }
         String miseAJour = """
                 UPDATE dossier
                 SET statut = :statut, prochaine_tentative_ocr = :prochaineTentative, debut_ocr = :debut,
@@ -296,34 +306,95 @@ public class DossiersJdbc implements Dossiers {
         ajouter(colonnes, "lieuDeNaissance", champs.lieuDeNaissance());
         ajouter(colonnes, "numeroDocument", champs.numeroDocument());
         ajouter(colonnes, "dateExpiration", champs.dateExpiration());
+        colonnes.putAll(colonnesDeLaComparaison(comparaison.get()));
         return jdbc.sql("WITH termine AS (" + miseAJour + """
-                         RETURNING id)
-                        INSERT INTO lecture_ocr (dossier_id,
-                            nom_de_naissance_etat, nom_de_naissance_texte, prenoms_etat, prenoms_texte,
-                            date_de_naissance_etat, date_de_naissance_texte, lieu_de_naissance_etat, lieu_de_naissance_texte,
-                            numero_document_etat, numero_document_texte, date_expiration_etat, date_expiration_texte)
-                        SELECT id,
-                            :nomDeNaissanceEtat, :nomDeNaissanceTexte, :prenomsEtat, :prenomsTexte,
-                            :dateDeNaissanceEtat, :dateDeNaissanceTexte, :lieuDeNaissanceEtat, :lieuDeNaissanceTexte,
-                            :numeroDocumentEtat, :numeroDocumentTexte, :dateExpirationEtat, :dateExpirationTexte
-                        FROM termine""")
+                         RETURNING id),
+                        lue AS (
+                            INSERT INTO lecture_ocr (dossier_id,
+                                nom_de_naissance_etat, nom_de_naissance_texte, prenoms_etat, prenoms_texte,
+                                date_de_naissance_etat, date_de_naissance_texte, lieu_de_naissance_etat, lieu_de_naissance_texte,
+                                numero_document_etat, numero_document_texte, date_expiration_etat, date_expiration_texte)
+                            SELECT id,
+                                :nomDeNaissanceEtat, :nomDeNaissanceTexte, :prenomsEtat, :prenomsTexte,
+                                :dateDeNaissanceEtat, :dateDeNaissanceTexte, :lieuDeNaissanceEtat, :lieuDeNaissanceTexte,
+                                :numeroDocumentEtat, :numeroDocumentTexte, :dateExpirationEtat, :dateExpirationTexte
+                            FROM termine
+                            RETURNING dossier_id)
+                        """ + INSERTION_COMPARAISON + " FROM lue CROSS JOIN " + VALEURS_COMPARAISON)
                 .params(colonnes)
-                .update() == 1;
+                .update() == ComparaisonIdentite.CHAMPS_COMPARES.size();
+    }
+
+    /** Colonnes de comparaison_champ, remplies depuis une source qui expose dossier_id. */
+    private static final String INSERTION_COMPARAISON = """
+            INSERT INTO comparaison_champ (dossier_id, champ, ordre, valeur_saisie, valeur_lue, verdict, motif)
+            SELECT dossier_id, v.champ, v.ordre, v.valeur_saisie, v.valeur_lue, v.verdict, v.motif""";
+
+    /** Les 6 lignes d'une comparaison, en paramètres nommés (voir {@link #colonnesDeLaComparaison}). */
+    private static final String VALEURS_COMPARAISON = "(VALUES "
+            + IntStream.rangeClosed(1, ComparaisonIdentite.CHAMPS_COMPARES.size())
+            .mapToObj(ordre -> "(:champ%1$d, %1$d, :saisie%1$d, :lue%1$d, :verdict%1$d, :motif%1$d)".formatted(ordre))
+            .collect(Collectors.joining(", "))
+            + ") AS v (champ, ordre, valeur_saisie, valeur_lue, verdict, motif)";
+
+    private static Map<String, Object> colonnesDeLaComparaison(ComparaisonIdentite comparaison) {
+        Map<String, Object> colonnes = new HashMap<>();
+        for (int i = 0; i < comparaison.champs().size(); i++) {
+            ComparaisonChamp champ = comparaison.champs().get(i);
+            int ordre = i + 1;
+            colonnes.put("champ" + ordre, texte(champ.champ().cle()));
+            colonnes.put("saisie" + ordre, texte(champ.saisie()));
+            colonnes.put("lue" + ordre, texte(champ.lue().orElse(null)));
+            colonnes.put("verdict" + ordre, texte(champ.verdict().name()));
+            colonnes.put("motif" + ordre, texte(champ.motif().map(Enum::name).orElse(null)));
+        }
+        return colonnes;
     }
 
     @Override
     public List<Dossier> terminesSansComparaison(int lot) {
-        throw new UnsupportedOperationException("#94");
+        if (lot < 1) {
+            throw new IllegalArgumentException("Un lot compte au moins un dossier : " + lot);
+        }
+        return jdbc.sql(SELECTION + """
+                         WHERE d.statut = 'OCR_TERMINE'
+                          AND NOT EXISTS (SELECT 1 FROM comparaison_champ c WHERE c.dossier_id = d.id)
+                        ORDER BY d.annee, d.sequence
+                        LIMIT :lot""")
+                .param("lot", lot)
+                .query(DossiersJdbc::dossier)
+                .list();
     }
 
+    /**
+     * Insertion conditionnée au statut OCR_TERMINE ; un rattrapage concurrent attend la fin du premier sur la clé
+     * (dossier, champ), puis n'écrit rien.
+     */
     @Override
     public boolean enregistrerComparaison(Dossier dossier, ComparaisonIdentite comparaison) {
-        throw new UnsupportedOperationException("#94");
+        Map<String, Object> colonnes = colonnesDeLaComparaison(comparaison);
+        colonnes.put("id", dossier.id().valeur());
+        return jdbc.sql("WITH termine AS (SELECT id AS dossier_id FROM dossier WHERE id = :id AND statut = 'OCR_TERMINE') "
+                        + INSERTION_COMPARAISON + " FROM termine CROSS JOIN " + VALEURS_COMPARAISON
+                        + " ON CONFLICT DO NOTHING")
+                .params(colonnes)
+                .update() > 0;
     }
 
     @Override
     public Optional<ComparaisonIdentite> comparaisonDe(NumeroDossier numero) {
-        throw new UnsupportedOperationException("#94");
+        List<ComparaisonChamp> champs = jdbc.sql("""
+                        SELECT c.champ, c.valeur_saisie, c.valeur_lue, c.motif
+                        FROM comparaison_champ c JOIN dossier d ON d.id = c.dossier_id
+                        WHERE d.annee = :annee AND d.sequence = :sequence
+                        ORDER BY c.ordre""")
+                .param("annee", numero.annee())
+                .param("sequence", numero.sequence())
+                .query((ligne, numeroLigne) -> new ComparaisonChamp(Champ.depuisCle(ligne.getString("champ")),
+                        ligne.getString("valeur_saisie"), Optional.ofNullable(ligne.getString("valeur_lue")),
+                        Optional.ofNullable(ligne.getString("motif")).map(MotifEcart::valueOf)))
+                .list();
+        return champs.isEmpty() ? Optional.empty() : Optional.of(new ComparaisonIdentite(champs));
     }
 
     private static void ajouter(Map<String, Object> colonnes, String champ, ValeurLue valeur) {
