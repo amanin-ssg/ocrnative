@@ -99,6 +99,12 @@ describe("HttpConsultationDossiers : GET /api/agent/dossiers", () => {
     ["une date mal formée", [{ ...DOSSIERS_DU_CONTRAT[0], deposeLe: "20/12/2026" }]],
     ["un nombre d'erreurs négatif", [{ ...DOSSIERS_DU_CONTRAT[1], champsEnErreur: -1 }]],
     ["un nombre d'erreurs décimal", [{ ...DOSSIERS_DU_CONTRAT[1], champsEnErreur: 1.5 }]],
+    ["plus de 6 champs en erreur", [{ ...DOSSIERS_DU_CONTRAT[1], champsEnErreur: 7 }]],
+    [
+      "des champs en erreur hors lecture terminée",
+      [{ ...DOSSIERS_DU_CONTRAT[0], champsEnErreur: 0 }],
+    ],
+    ["une cause hors échec", [{ ...DOSSIERS_DU_CONTRAT[1], causeEchec: "DELAI_DEPASSE" }]],
   ])("traduit une réponse hors contrat (%s) en panne", async (_cas, corps) => {
     repondre(200, corps);
 
