@@ -12,6 +12,7 @@ const carteDeDemo = (nom: string) =>
   fileURLToPath(new URL(`../../demo/cartes/${nom}`, import.meta.url));
 const RECTO = carteDeDemo("carte-conforme.png");
 const CARTE_NON_RECONNUE = carteDeDemo("carte-echec.png");
+const CARTE_AVEC_ECARTS = carteDeDemo("carte-ecarts.png");
 /** Lecture automatique : cycle de 5 s, lecture factice de 2 s dans la démo (#8). */
 const DELAI_MAX_LECTURE_MS = 20_000;
 
@@ -41,13 +42,13 @@ async function tabulerJusqua(page: Page, id: string) {
 }
 
 /** Étape 1 remplie au clavier, puis arrivée à l'étape 2. */
-async function arriverALEtape2(page: Page) {
+async function arriverALEtape2(page: Page, prenoms = "Hélène, Louise") {
   await page.goto("/usager");
   await expect(page.getByText("Service disponible")).toBeVisible();
-  // Identité de démo du README, celle que porte carte-conforme.png.
+  // Identité de démo du README ; prénoms « Hélène, Louise » pour carte-conforme.png.
   const saisies: [string, string][] = [
     ["nomDeNaissance", "Dupont"],
-    ["prenoms", "Hélène, Louise"],
+    ["prenoms", prenoms],
     ["dateDeNaissance-jour", "14"],
     ["dateDeNaissance-mois", "07"],
     ["dateDeNaissance-annee", "1990"],
@@ -164,6 +165,26 @@ test("une carte non reconnue passe à OCR_ECHEC avec sa cause (US-8.5)", async (
   await attendreStatut(numero, "OCR_ECHEC");
   expect(dossierEnBase(numero)?.causeEchec).toBe("DOCUMENT_NON_RECONNU");
   expect(lectureOcr(numero)).toBeUndefined();
+});
+
+test("une carte avec écarts est lue, saisie Dupont / Marie, Louise (US-9.4)", async ({ page }) => {
+  // Identité du README pour carte-ecarts.png : seuls les prénoms diffèrent de la carte conforme.
+  await arriverALEtape2(page, "Marie, Louise");
+  await champFichier(page).setInputFiles(CARTE_AVEC_ECARTS);
+
+  await page.getByRole("button", { name: "Envoyer mon dossier" }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dossier envoyé");
+  const numero = (await page.getByText(/^OCR-\d{4}-\d{6}$/).textContent()) ?? "";
+  await attendreStatut(numero, "OCR_TERMINE");
+  expect(lectureOcr(numero)).toEqual([
+    "DUPONT",
+    "MARIE",
+    "14 07 1990",
+    "",
+    "AB12CD845",
+    "03 05 2033",
+  ]);
 });
 
 test("un PDF de deux pages est refusé par le backend, sous le champ (US-6.6)", async ({ page }) => {
