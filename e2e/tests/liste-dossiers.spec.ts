@@ -53,7 +53,8 @@ async function actualiserJusqua(page: Page, numero: string, texte: string) {
     .poll(
       async () => {
         await page.getByRole("button", { name: "Actualiser la liste" }).click();
-        await expect(ligne(page, numero)).toBeVisible();
+        // Lecture sans attente : chaque sondage reste court et régulier.
+        if ((await ligne(page, numero).count()) === 0) return "";
         return ligne(page, numero).innerText();
       },
       {

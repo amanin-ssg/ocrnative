@@ -4,7 +4,7 @@ export type RetourALaListe = { retour: string };
 export function adresseDeRetour(state: unknown): string {
   if (typeof state === "object" && state !== null && "retour" in state) {
     const { retour } = state;
-    if (typeof retour === "string" && retour.startsWith("/agent")) return retour;
+    if (typeof retour === "string" && /^\/agent(\?|$)/.test(retour)) return retour;
   }
   return "/agent";
 }
