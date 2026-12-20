@@ -23,6 +23,6 @@ public interface Horloge {
 
     /** Jour, à Paris, d'un instant. */
     static LocalDate jourDe(Instant instant) {
-        throw new UnsupportedOperationException("#80");
+        return LocalDate.ofInstant(instant, PARIS);
     }
 }

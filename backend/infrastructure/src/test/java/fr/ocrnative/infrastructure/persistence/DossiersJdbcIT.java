@@ -9,6 +9,7 @@ import fr.ocrnative.domain.dossier.IdentifiantDossier;
 import fr.ocrnative.domain.dossier.NumeroDossier;
 import fr.ocrnative.domain.dossier.PieceJointe;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
+import fr.ocrnative.domain.dossier.StatutDossier;
 import fr.ocrnative.domain.dossier.TailleMaximale;
 import fr.ocrnative.domain.dossier.TypeDocument;
 import fr.ocrnative.domain.identite.IdentiteDeclaree;
@@ -72,7 +73,12 @@ class DossiersJdbcIT {
 
         dossiers.enregistrer(dossier);
 
-        assertThat(dossiers.parNumero(dossier.numero())).contains(dossier);
+        // Le suivi de lecture n'est pas encore persisté (#82) : relu, le dossier est SOUMIS, prêt pour son 1er essai.
+        assertThat(dossiers.parNumero(dossier.numero())).hasValueSatisfying(relu -> {
+            assertThat(relu).usingRecursiveComparison().ignoringFields("ocr").isEqualTo(dossier);
+            assertThat(relu.statut()).isEqualTo(StatutDossier.SOUMIS);
+            assertThat(relu.ocr().essais()).isZero();
+        });
     }
 
     @Test

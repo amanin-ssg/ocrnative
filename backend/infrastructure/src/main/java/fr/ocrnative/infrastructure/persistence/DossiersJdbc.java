@@ -1,13 +1,13 @@
 package fr.ocrnative.infrastructure.persistence;
 
 import fr.ocrnative.application.port.out.Dossiers;
+import fr.ocrnative.domain.Horloge;
 import fr.ocrnative.domain.dossier.Dossier;
 import fr.ocrnative.domain.dossier.Empreinte;
 import fr.ocrnative.domain.dossier.IdentifiantDossier;
 import fr.ocrnative.domain.dossier.NumeroDossier;
 import fr.ocrnative.domain.dossier.PieceJointe;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
-import fr.ocrnative.domain.Horloge;
 import fr.ocrnative.domain.dossier.SuiviOcr;
 import fr.ocrnative.domain.dossier.TypeDocument;
 import fr.ocrnative.domain.identite.DateDeNaissance;
