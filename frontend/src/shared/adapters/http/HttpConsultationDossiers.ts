@@ -14,6 +14,9 @@ interface Options {
   readonly delaiMaximalMs?: number;
 }
 
+/** Nombre de champs comparés par dossier (#9). */
+const CHAMPS_COMPARES = 6;
+
 const PANNE: ResultatConsultation = { issue: "panne" };
 
 const CAUSES: readonly CauseEchec[] = [
@@ -57,6 +60,10 @@ export class HttpConsultationDossiers implements ConsultationDossiers {
   }
 }
 
+function estNombreDErreurs(valeur: unknown): boolean {
+  return Number.isInteger(valeur) && Number(valeur) >= 0 && Number(valeur) <= CHAMPS_COMPARES;
+}
+
 /** Résumés du contrat, ou `undefined` si le corps n'est pas ce contrat. */
 function resumesDuContrat(contenu: unknown): ResumeDossier[] | undefined {
   if (!Array.isArray(contenu)) return undefined;
@@ -78,9 +85,12 @@ function resumeDuContrat(element: unknown): ResumeDossier | undefined {
   if (typeof numero !== "string" || numero === "") return undefined;
   if (typeof deposeLe !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(deposeLe)) return undefined;
   if (!estStatutDossier(statut)) return undefined;
-  if (champsEnErreur !== null && !(Number.isInteger(champsEnErreur) && Number(champsEnErreur) >= 0))
+  // Invariants du résumé côté backend : un nombre d'erreurs (0 à 6) seulement pour une
+  // lecture terminée et comparée, une cause seulement pour un échec.
+  if (champsEnErreur !== null && !(statut === "OCR_TERMINE" && estNombreDErreurs(champsEnErreur)))
     return undefined;
-  if (causeEchec !== null && !CAUSES.includes(causeEchec as CauseEchec)) return undefined;
+  if (causeEchec !== null && !(statut === "OCR_ECHEC" && CAUSES.includes(causeEchec as CauseEchec)))
+    return undefined;
   return {
     numero,
     deposeLe,
