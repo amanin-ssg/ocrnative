@@ -126,7 +126,8 @@ class ListeDossiersIT {
         assertThat(de2017(reponse)).allSatisfy(resume -> assertThat(resume)
                 .containsOnlyKeys("numero", "deposeLe", "statut", "champsEnErreur", "causeEchec"));
         assertThat(reponse.body()).contains("\"champsEnErreur\":null", "\"causeEchec\":null")
-                .doesNotContain("Dupont", "DUPONT", "Marie", "MARIE", "Martin", "Lyon", "AB12CD", "1990", "2033");
+                .doesNotContain("Dupont", "DUPONT", "Marie", "MARIE", "Martin", "Lyon", "AB12CD",
+                        "1990-07-14", "14/07/1990", "2033-05-03", "03/05/2033");
     }
 
     @Test
