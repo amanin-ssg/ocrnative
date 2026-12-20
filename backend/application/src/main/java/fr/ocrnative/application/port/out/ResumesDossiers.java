@@ -8,7 +8,8 @@ import java.util.Optional;
 
 /**
  * Port de lecture des résumés de dossiers pour la vue agent (#103), distinct du port {@link Dossiers} d'écriture :
- * il ne lit aucune donnée d'identité.
+ * il ne lit aucune donnée d'identité. Il renvoie volontairement {@link ResumeDossier}, défini dans port.in : le résumé
+ * est le même modèle de lecture de bout en bout, de la base à l'adaptateur web, qui ne dépend que de port.in.
  */
 public interface ResumesDossiers {
 
