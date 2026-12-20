@@ -21,7 +21,8 @@ public final class Normalisation {
     private static final Pattern VARIANTES_TRAIT_D_UNION = Pattern.compile("[\\x{2010}\\x{2011}\\x{2013}\\x{2212}]");
     /**
      * Apostrophe typographique (U+2019) et, par l'arbitrage A10, lettre apostrophe (U+02BC), guillemet simple ouvrant
-     * (U+2018) et accent aigu isolé (U+00B4), remplacés avant la décomposition qui ferait de U+00B4 un accent.
+     * (U+2018) et accent aigu isolé (U+00B4). U+00B4 n'est pas une marque combinante : NFD le laisse tel quel, il
+     * faut donc le remplacer explicitement (seule une forme de compatibilité, NFKD, en ferait un accent).
      */
     private static final Pattern VARIANTES_APOSTROPHE = Pattern.compile("[\\x{2019}\\x{02BC}\\x{2018}\\x{00B4}]");
     /**
