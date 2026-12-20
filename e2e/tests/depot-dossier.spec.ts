@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dossierEnBase, empreinteDeLaPiece, lectureOcr } from "./outils/demo";
+import { comparaison, dossierEnBase, empreinteDeLaPiece, lectureOcr } from "./outils/demo";
 
 /** Fichiers synthétiques, jamais une vraie pièce : cartes fictives de démo et PDF vide. */
 const fichier = (nom: string) => fileURLToPath(new URL(`../fichiers/${nom}`, import.meta.url));
@@ -13,6 +13,15 @@ const carteDeDemo = (nom: string) =>
 const RECTO = carteDeDemo("carte-conforme.png");
 const CARTE_NON_RECONNUE = carteDeDemo("carte-echec.png");
 const CARTE_AVEC_ECARTS = carteDeDemo("carte-ecarts.png");
+/** Champs comparés à la lecture, dans l'ordre du formulaire (#9). */
+const CHAMPS_COMPARES = [
+  "nomDeNaissance",
+  "prenoms",
+  "dateDeNaissance",
+  "lieuDeNaissance",
+  "numeroDocument",
+  "dateExpiration",
+];
 /** Lecture automatique : cycle de 5 s, lecture factice de 2 s dans la démo (#8). */
 const DELAI_MAX_LECTURE_MS = 20_000;
 
@@ -101,7 +110,7 @@ async function sansViolationAxe(page: Page) {
 }
 
 for (const largeur of [1280, 320]) {
-  test(`dépôt complet au clavier, en base, sur disque et lu par l'OCR, en ${largeur} px (US-6.6, US-8.5)`, async ({
+  test(`dépôt complet au clavier, en base, sur disque et lu par l'OCR sans écart, en ${largeur} px (US-6.6, US-8.5, US-9.4)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: largeur, height: 900 });
@@ -146,6 +155,10 @@ for (const largeur of [1280, 320]) {
       "AB12CD345",
       "03 05 2033",
     ]);
+    // Comparaison (#9) : les 6 champs comparés sont conformes, aucun en erreur.
+    const champs = comparaison(numero);
+    expect(champs.map((c) => c.champ)).toEqual(CHAMPS_COMPARES);
+    expect(champs.filter((c) => c.verdict !== "CONFORME")).toEqual([]);
 
     // Parcours terminé : la saisie est effacée.
     await page.goto("/usager/carte");
@@ -154,7 +167,9 @@ for (const largeur of [1280, 320]) {
   });
 }
 
-test("une carte non reconnue passe à OCR_ECHEC avec sa cause (US-8.5)", async ({ page }) => {
+test("une carte non reconnue passe à OCR_ECHEC avec sa cause, sans comparaison (US-8.5, US-9.4)", async ({
+  page,
+}) => {
   await arriverALEtape2(page);
   await champFichier(page).setInputFiles(CARTE_NON_RECONNUE);
 
@@ -165,9 +180,12 @@ test("une carte non reconnue passe à OCR_ECHEC avec sa cause (US-8.5)", async (
   await attendreStatut(numero, "OCR_ECHEC");
   expect(dossierEnBase(numero)?.causeEchec).toBe("DOCUMENT_NON_RECONNU");
   expect(lectureOcr(numero)).toBeUndefined();
+  expect(comparaison(numero)).toEqual([]);
 });
 
-test("une carte avec écarts est lue, saisie Dupont / Marie, Louise (US-9.4)", async ({ page }) => {
+test("une carte avec écarts donne 3 champs en erreur, saisie Dupont / Marie, Louise (US-9.4)", async ({
+  page,
+}) => {
   // Identité du README pour carte-ecarts.png : seuls les prénoms diffèrent de la carte conforme.
   await arriverALEtape2(page, "Marie, Louise");
   await champFichier(page).setInputFiles(CARTE_AVEC_ECARTS);
@@ -184,6 +202,14 @@ test("une carte avec écarts est lue, saisie Dupont / Marie, Louise (US-9.4)", a
     "",
     "AB12CD845",
     "03 05 2033",
+  ]);
+  // Comparaison (#9) : 3 champs en erreur, avec leur motif.
+  const champs = comparaison(numero);
+  expect(champs.map((c) => c.champ)).toEqual(CHAMPS_COMPARES);
+  expect(champs.filter((c) => c.verdict === "EN_ERREUR")).toEqual([
+    { champ: "prenoms", verdict: "EN_ERREUR", motif: "VALEURS_DIFFERENTES" },
+    { champ: "lieuDeNaissance", verdict: "EN_ERREUR", motif: "NON_LU_ILLISIBLE" },
+    { champ: "numeroDocument", verdict: "EN_ERREUR", motif: "VALEURS_DIFFERENTES" },
   ]);
 });
 

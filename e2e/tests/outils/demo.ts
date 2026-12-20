@@ -72,6 +72,20 @@ export function lectureOcr(numero: string): string[] | undefined {
   return ligne;
 }
 
+export type ChampCompare = { champ: string; verdict: string; motif: string };
+
+/**
+ * Comparaison saisie / lecture du dossier (table comparaison_champ, #9), dans l'ordre du
+ * formulaire ; vide si le dossier n'en a pas (lecture pas finie ou en échec).
+ */
+export function comparaison(numero: string): ChampCompare[] {
+  verifierNumero(numero);
+  return requete(
+    "SELECT c.champ, c.verdict, coalesce(c.motif, '') FROM comparaison_champ c " +
+      `JOIN dossier d ON d.id = c.dossier_id WHERE d.numero = '${numero}' ORDER BY c.ordre`,
+  ).map(([champ = "", verdict = "", motif = ""]) => ({ champ, verdict, motif }));
+}
+
 /** Empreinte SHA-256 de la pièce stockée sur le volume des documents, vue du backend. */
 export function empreinteDeLaPiece(reference: string): string {
   if (!/^[0-9a-f-]{36}$/.test(reference)) throw new Error(`Référence inattendue : ${reference}`);
