@@ -36,6 +36,7 @@ import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Persistance du suivi de lecture (US-8.3, #82). La base est partagée par tous les tests d'intégration :
@@ -107,6 +108,9 @@ class SuiviOcrJdbcIT {
             assertThat(reserve.ocr()).isEqualTo(new SuiviOcr.EnCours(1, A_10H));
             assertThat(relu(reserve)).isEqualTo(reserve);
         });
+        // la règle de commencerLecture est écrite en SQL : les deux doivent donner le même dossier
+        assertThat(reserves).containsExactlyElementsOf(prets.subList(0, 5).stream()
+                .map(pret -> pret.commencerLecture(A_10H)).toList());
         assertThat(relu(prets.get(5)).statut()).isEqualTo(StatutDossier.SOUMIS);
         assertThat(relu(pasEncorePret).statut()).isEqualTo(StatutDossier.SOUMIS);
         assertThat(dossiers.reserverPourLecture(A_10H, 5)).extracting(Dossier::numero)
@@ -124,6 +128,25 @@ class SuiviOcrJdbcIT {
 
         assertThat(relu(lu)).isEqualTo(lu);
         assertThat(relu(lu).ocr()).isEqualTo(new SuiviOcr.Terminee(1, A_10H, A_10H.plusSeconds(2), LIEU_ILLISIBLE));
+    }
+
+    @Test
+    void un_dossier_OCR_TERMINE_sans_valeurs_lues_est_signale_clairement() {
+        deposeA(A_10H);
+        Dossier lu = dossiers.reserverPourLecture(A_10H, 1).getFirst()
+                .enregistrerLecture(new LectureOcr.Reussie(LIEU_ILLISIBLE), A_10H.plusSeconds(2), REGLES);
+        dossiers.enregistrerIssueDeLecture(lu);
+        jdbc.sql("DELETE FROM lecture_ocr WHERE dossier_id = :id").param("id", lu.id().valeur()).update();
+
+        assertThatThrownBy(() -> relu(lu))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Dossier " + lu.numero().valeur() + " OCR_TERMINE sans valeurs lues (table lecture_ocr)");
+    }
+
+    @Test
+    void un_lot_compte_au_moins_un_dossier() {
+        assertThatThrownBy(() -> dossiers.reserverPourLecture(A_10H, 0))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("lot");
     }
 
     @Test
