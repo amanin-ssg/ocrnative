@@ -1,8 +1,11 @@
 package fr.ocrnative.application.dossier;
 
+import fr.ocrnative.application.port.in.ComparaisonEnregistree;
+import fr.ocrnative.application.port.in.EvenementDeLecture;
 import fr.ocrnative.application.port.in.TransitionOcr;
 import fr.ocrnative.application.port.out.OcrProvider;
 import fr.ocrnative.domain.Horloge;
+import fr.ocrnative.domain.comparaison.Comparaison;
 import fr.ocrnative.domain.dossier.Dossier;
 import fr.ocrnative.domain.dossier.Empreinte;
 import fr.ocrnative.domain.dossier.IdentifiantDossier;
@@ -103,15 +106,93 @@ class TraitementDesDossiersEnAttenteTest {
         Dossier premier = pret();
         Dossier second = pret();
 
-        List<TransitionOcr> transitions = traitement(5).traiterUnCycle();
+        List<EvenementDeLecture> transitions = traitement(5).traiterUnCycle();
 
         assertThat(enBase(premier).ocr()).isEqualTo(new SuiviOcr.Terminee(1, A_10H, A_10H, CHAMPS));
         assertThat(enBase(second).ocr()).isEqualTo(new SuiviOcr.Terminee(1, A_10H, A_10H, CHAMPS));
         assertThat(transitions).containsExactly(
                 new TransitionOcr(premier.numero(), StatutDossier.OCR_EN_COURS, 1, Optional.empty()),
                 new TransitionOcr(premier.numero(), StatutDossier.OCR_TERMINE, 1, Optional.empty()),
+                new ComparaisonEnregistree(premier.numero(), 0),
                 new TransitionOcr(second.numero(), StatutDossier.OCR_EN_COURS, 1, Optional.empty()),
-                new TransitionOcr(second.numero(), StatutDossier.OCR_TERMINE, 1, Optional.empty()));
+                new TransitionOcr(second.numero(), StatutDossier.OCR_TERMINE, 1, Optional.empty()),
+                new ComparaisonEnregistree(second.numero(), 0));
+    }
+
+    @Test
+    void une_lecture_reussie_est_enregistree_avec_sa_comparaison() {
+        Dossier dossier = pret();
+        ChampsLus ecarts = new ChampsLus(ValeurLue.lue("DUPONT"), ValeurLue.lue("MARIE"), ValeurLue.lue("14 07 1990"),
+                ValeurLue.illisible(), ValeurLue.lue("AB12CD845"), ValeurLue.lue("03 05 2033"));
+        fournisseur = document -> new LectureOcr.Reussie(ecarts);
+
+        List<EvenementDeLecture> evenements = traitement(5).traiterUnCycle();
+
+        assertThat(dossiers.comparaisonDe(dossier.numero())).contains(Comparaison.de(dossier.identite(), ecarts));
+        assertThat(evenements).last().isEqualTo(new ComparaisonEnregistree(dossier.numero(), 3));
+    }
+
+    @Test
+    void une_lecture_en_echec_n_a_pas_de_comparaison() {
+        Dossier dossier = pret();
+        fournisseur = document -> new LectureOcr.Echouee(CauseEchecOcr.DOCUMENT_NON_RECONNU);
+
+        List<EvenementDeLecture> evenements = traitement(5).traiterUnCycle();
+
+        assertThat(enBase(dossier).statut()).isEqualTo(StatutDossier.OCR_ECHEC);
+        assertThat(dossiers.comparaisonDe(dossier.numero())).isEmpty();
+        assertThat(evenements).hasOnlyElementsOfType(TransitionOcr.class);
+    }
+
+    @Test
+    void une_relance_n_a_pas_de_comparaison() {
+        Dossier dossier = pret();
+        fournisseur = document -> new LectureOcr.Echouee(CauseEchecOcr.FOURNISSEUR_INDISPONIBLE);
+
+        traitement(5).traiterUnCycle();
+
+        assertThat(enBase(dossier).statut()).isEqualTo(StatutDossier.SOUMIS);
+        assertThat(dossiers.comparaisonDe(dossier.numero())).isEmpty();
+    }
+
+    @Test
+    void un_dossier_lu_avant_la_comparaison_est_compare_au_cycle_suivant_sans_etre_relu() {
+        Dossier luAvant = dossier(new SuiviOcr.Terminee(1, A_10H.minusSeconds(60), A_10H.minusSeconds(58), CHAMPS));
+        Dossier pret = pret();
+        List<EvenementDeLecture> annoncees = new ArrayList<>();
+        List<List<EvenementDeLecture>> annonceesAvantLaLecture = new ArrayList<>();
+        fournisseur = document -> {
+            annonceesAvantLaLecture.add(List.copyOf(annoncees));
+            return REUSSIE;
+        };
+
+        traitement(5).traiterUnCycle(annoncees::add);
+
+        assertThat(dossiers.comparaisonDe(luAvant.numero())).contains(Comparaison.de(luAvant.identite(), CHAMPS));
+        assertThat(enBase(luAvant).ocr()).isEqualTo(luAvant.ocr());
+        assertThat(lus).extracting(TraitementDesDossiersEnAttenteTest::sequenceLue).containsExactly(pret.numero().sequence());
+        assertThat(annonceesAvantLaLecture.getFirst()).containsExactly(new ComparaisonEnregistree(luAvant.numero(), 0),
+                new TransitionOcr(pret.numero(), StatutDossier.OCR_EN_COURS, 1, Optional.empty()));
+    }
+
+    @Test
+    void le_rattrapage_compare_au_plus_un_lot_par_cycle() {
+        for (int i = 0; i < 3; i++) {
+            dossier(new SuiviOcr.Terminee(1, A_10H.minusSeconds(60), A_10H.minusSeconds(58), CHAMPS));
+        }
+
+        List<EvenementDeLecture> evenements = traitement(2).traiterUnCycle();
+
+        assertThat(evenements).hasSize(2).hasOnlyElementsOfType(ComparaisonEnregistree.class);
+        assertThat(dossiers.terminesSansComparaison(5)).hasSize(1);
+    }
+
+    @Test
+    void un_dossier_deja_compare_n_est_pas_rattrape() {
+        dossier(new SuiviOcr.EnAttente(0, A_10H.minusSeconds(60)));
+        traitement(5).traiterUnCycle();
+
+        assertThat(traitement(5).traiterUnCycle()).isEmpty();
     }
 
     @Test
@@ -149,25 +230,25 @@ class TraitementDesDossiersEnAttenteTest {
     @Test
     void la_reservation_est_annoncee_avant_la_lecture_et_l_issue_apres() {
         Dossier dossier = pret();
-        List<TransitionOcr> annoncees = new ArrayList<>();
-        List<List<TransitionOcr>> annonceesPendantLaLecture = new ArrayList<>();
+        List<EvenementDeLecture> annoncees = new ArrayList<>();
+        List<List<EvenementDeLecture>> annonceesPendantLaLecture = new ArrayList<>();
         fournisseur = document -> {
             annonceesPendantLaLecture.add(List.copyOf(annoncees));
             return REUSSIE;
         };
 
-        List<TransitionOcr> transitions = traitement(5).traiterUnCycle(annoncees::add);
+        List<EvenementDeLecture> transitions = traitement(5).traiterUnCycle(annoncees::add);
 
         assertThat(annonceesPendantLaLecture).containsExactly(
                 List.of(new TransitionOcr(dossier.numero(), StatutDossier.OCR_EN_COURS, 1, Optional.empty())));
-        assertThat(annoncees).isEqualTo(transitions).hasSize(2);
+        assertThat(annoncees).isEqualTo(transitions).hasSize(3);
     }
 
     @Test
     void un_abandon_est_annonce_avant_les_lectures_du_cycle() {
         Dossier perdue = dossier(new SuiviOcr.EnCours(1, A_10H.minus(Duration.ofMinutes(3))));
         pret();
-        List<TransitionOcr> annoncees = new ArrayList<>();
+        List<EvenementDeLecture> annoncees = new ArrayList<>();
         List<Integer> annonceesAvantLaLecture = new ArrayList<>();
         fournisseur = document -> {
             annonceesAvantLaLecture.add(annoncees.size());
@@ -193,7 +274,7 @@ class TraitementDesDossiersEnAttenteTest {
     void un_dossier_pas_encore_pret_attend_sans_appel_au_fournisseur() {
         Dossier dansCinqSecondes = dossier(new SuiviOcr.EnAttente(1, A_10H.plusSeconds(5)));
 
-        List<TransitionOcr> transitions = traitement(5).traiterUnCycle();
+        List<EvenementDeLecture> transitions = traitement(5).traiterUnCycle();
 
         assertThat(enBase(dansCinqSecondes)).isEqualTo(dansCinqSecondes);
         assertThat(lus).isEmpty();
@@ -220,7 +301,7 @@ class TraitementDesDossiersEnAttenteTest {
         Dossier dossier = pret();
         stockage.supprimer(dossier.piece().reference());
 
-        List<TransitionOcr> transitions = traitement(5).traiterUnCycle();
+        List<EvenementDeLecture> transitions = traitement(5).traiterUnCycle();
 
         assertThat(enBase(dossier).ocr()).isEqualTo(new SuiviOcr.EnEchec(1, A_10H, A_10H, CauseEchecOcr.PIECE_INTROUVABLE));
         assertThat(lus).isEmpty();
@@ -239,7 +320,7 @@ class TraitementDesDossiersEnAttenteTest {
             return REUSSIE;
         };
 
-        List<TransitionOcr> transitions = traitement(5).traiterUnCycle();
+        List<EvenementDeLecture> transitions = traitement(5).traiterUnCycle();
 
         assertThat(enBase(premier).ocr()).isEqualTo(new SuiviOcr.EnAttente(1, A_10H.plusSeconds(10)));
         assertThat(enBase(second).statut()).isEqualTo(StatutDossier.OCR_TERMINE);
@@ -252,10 +333,11 @@ class TraitementDesDossiersEnAttenteTest {
         Dossier dossier = pret();
         fournisseur = document -> null;
 
-        List<TransitionOcr> transitions = traitement(5).traiterUnCycle();
+        List<EvenementDeLecture> transitions = traitement(5).traiterUnCycle();
 
         assertThat(enBase(dossier).ocr()).isEqualTo(new SuiviOcr.EnAttente(1, A_10H.plusSeconds(10)));
-        assertThat(transitions).last().extracting(TransitionOcr::anomalie).isEqualTo(Optional.of("réponse vide"));
+        assertThat(transitions).last().isInstanceOfSatisfying(TransitionOcr.class,
+                transition -> assertThat(transition.anomalie()).contains("réponse vide"));
     }
 
     @Test
@@ -273,7 +355,7 @@ class TraitementDesDossiersEnAttenteTest {
         Dossier perdue = dossier(new SuiviOcr.EnCours(1, A_10H.minus(Duration.ofMinutes(3))));
         Dossier recente = dossier(new SuiviOcr.EnCours(1, A_10H.minus(Duration.ofMinutes(1))));
 
-        List<TransitionOcr> transitions = traitement(5).traiterUnCycle();
+        List<EvenementDeLecture> transitions = traitement(5).traiterUnCycle();
 
         assertThat(enBase(perdue).ocr()).isEqualTo(new SuiviOcr.EnAttente(1, A_10H.plusSeconds(10)));
         assertThat(enBase(recente)).isEqualTo(recente);
@@ -299,12 +381,12 @@ class TraitementDesDossiersEnAttenteTest {
             // pendant la lecture, un autre traitement abandonne l'essai et le relance
             Dossier enCours = enBase(dossier);
             Instant plusTard = A_10H.plus(Duration.ofMinutes(3));
-            dossiers.enregistrerIssueDeLecture(enCours.abandonner(plusTard, REGLES));
+            dossiers.enregistrerIssueDeLecture(enCours.abandonner(plusTard, REGLES), Optional.empty());
             dossiers.reserverPourLecture(plusTard.plusSeconds(10), 1);
             return REUSSIE;
         };
 
-        List<TransitionOcr> transitions = traitement(5).traiterUnCycle();
+        List<EvenementDeLecture> transitions = traitement(5).traiterUnCycle();
 
         assertThat(enBase(dossier).ocr()).isEqualTo(new SuiviOcr.EnCours(2, A_10H.plus(Duration.ofMinutes(3)).plusSeconds(10)));
         assertThat(transitions).containsExactly(

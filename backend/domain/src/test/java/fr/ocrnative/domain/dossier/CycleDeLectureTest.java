@@ -1,5 +1,7 @@
 package fr.ocrnative.domain.dossier;
 
+import fr.ocrnative.domain.comparaison.Comparaison;
+import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
 import fr.ocrnative.domain.ocr.CauseEchecOcr;
 import fr.ocrnative.domain.ocr.ChampsLus;
 import fr.ocrnative.domain.ocr.LectureOcr;
@@ -200,6 +202,29 @@ class CycleDeLectureTest {
 
             assertThat(enLectureDepuis(Duration.ofSeconds(31), 1).abandonner(A_10H, regles).statut())
                     .isEqualTo(StatutDossier.SOUMIS);
+        }
+    }
+
+    /** US-9.3 (#94) : un dossier OCR_TERMINE a toujours sa comparaison, les autres n'en ont pas. */
+    @Nested
+    class ComparaisonALaFinDeLaLecture {
+
+        @Test
+        void un_dossier_OCR_TERMINE_compare_son_identite_declaree_aux_valeurs_lues() {
+            Dossier termine = enLecture(1).enregistrerLecture(new LectureOcr.Reussie(CHAMPS), A_10H, REGLES);
+
+            ComparaisonIdentite comparaison = termine.comparer().orElseThrow();
+
+            assertThat(comparaison).isEqualTo(Comparaison.de(termine.identite(), CHAMPS));
+            assertThat(comparaison.nombreDErreurs()).isEqualTo(3);
+        }
+
+        @Test
+        void un_dossier_qui_n_est_pas_OCR_TERMINE_n_a_pas_de_comparaison() {
+            assertThat(dossier(SuiviOcr.premierEssai(DEPOT)).comparer()).isEmpty();
+            assertThat(enLecture(1).comparer()).isEmpty();
+            assertThat(dossier(new SuiviOcr.EnEchec(1, A_10H, A_10H.plusSeconds(2), CauseEchecOcr.DOCUMENT_NON_RECONNU))
+                    .comparer()).isEmpty();
         }
     }
 
