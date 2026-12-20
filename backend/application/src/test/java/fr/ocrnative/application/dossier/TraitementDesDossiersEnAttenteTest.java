@@ -22,6 +22,7 @@ import fr.ocrnative.domain.ocr.ChampsLus;
 import fr.ocrnative.domain.ocr.DocumentALire;
 import fr.ocrnative.domain.ocr.LectureOcr;
 import fr.ocrnative.domain.ocr.ValeurLue;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -55,8 +56,16 @@ class TraitementDesDossiersEnAttenteTest {
         return fournisseur.apply(document);
     };
 
+    /** Horloge du test : figée, sauf quand un fournisseur simulé la fait avancer. */
+    private Instant maintenant = A_10H;
+
+    @AfterEach
+    void effacerLInterruption() {
+        Thread.interrupted();
+    }
+
     private TraitementDesDossiersEnAttente traitement(int lot) {
-        return new TraitementDesDossiersEnAttente(dossiers, stockage, ocr, () -> A_10H, REGLES, lot);
+        return new TraitementDesDossiersEnAttente(dossiers, stockage, ocr, () -> maintenant, REGLES, lot);
     }
 
     private static IdentiteDeclaree identite() {
@@ -100,9 +109,41 @@ class TraitementDesDossiersEnAttenteTest {
         assertThat(enBase(second).ocr()).isEqualTo(new SuiviOcr.Terminee(1, A_10H, A_10H, CHAMPS));
         assertThat(transitions).containsExactly(
                 new TransitionOcr(premier.numero(), StatutDossier.OCR_EN_COURS, 1, Optional.empty()),
-                new TransitionOcr(second.numero(), StatutDossier.OCR_EN_COURS, 1, Optional.empty()),
                 new TransitionOcr(premier.numero(), StatutDossier.OCR_TERMINE, 1, Optional.empty()),
+                new TransitionOcr(second.numero(), StatutDossier.OCR_EN_COURS, 1, Optional.empty()),
                 new TransitionOcr(second.numero(), StatutDossier.OCR_TERMINE, 1, Optional.empty()));
+    }
+
+    @Test
+    void chaque_dossier_du_lot_est_reserve_au_moment_ou_sa_lecture_commence() {
+        Dossier premier = pret();
+        Dossier second = pret();
+        fournisseur = document -> {
+            maintenant = maintenant.plusSeconds(30);
+            return REUSSIE;
+        };
+
+        traitement(5).traiterUnCycle();
+
+        assertThat(enBase(premier).ocr()).isEqualTo(new SuiviOcr.Terminee(1, A_10H, A_10H.plusSeconds(30), CHAMPS));
+        assertThat(enBase(second).ocr())
+                .isEqualTo(new SuiviOcr.Terminee(1, A_10H.plusSeconds(30), A_10H.plusSeconds(60), CHAMPS));
+    }
+
+    @Test
+    void une_interruption_arrete_le_cycle_avant_la_lecture_suivante() {
+        Dossier premier = pret();
+        Dossier second = pret();
+        fournisseur = document -> {
+            Thread.currentThread().interrupt();
+            return REUSSIE;
+        };
+
+        traitement(5).traiterUnCycle();
+
+        assertThat(enBase(premier).statut()).isEqualTo(StatutDossier.OCR_TERMINE);
+        assertThat(enBase(second)).isEqualTo(second);
+        assertThat(lus).hasSize(1);
     }
 
     @Test
@@ -169,7 +210,7 @@ class TraitementDesDossiersEnAttenteTest {
         assertThat(enBase(premier).ocr()).isEqualTo(new SuiviOcr.EnAttente(1, A_10H.plusSeconds(10)));
         assertThat(enBase(second).statut()).isEqualTo(StatutDossier.OCR_TERMINE);
         assertThat(transitions).contains(new TransitionOcr(premier.numero(), StatutDossier.SOUMIS, 1,
-                Optional.of(CauseEchecOcr.FOURNISSEUR_INDISPONIBLE)));
+                Optional.of(CauseEchecOcr.FOURNISSEUR_INDISPONIBLE), Optional.of("IllegalStateException")));
     }
 
     @Test
@@ -177,9 +218,10 @@ class TraitementDesDossiersEnAttenteTest {
         Dossier dossier = pret();
         fournisseur = document -> null;
 
-        traitement(5).traiterUnCycle();
+        List<TransitionOcr> transitions = traitement(5).traiterUnCycle();
 
         assertThat(enBase(dossier).ocr()).isEqualTo(new SuiviOcr.EnAttente(1, A_10H.plusSeconds(10)));
+        assertThat(transitions).last().extracting(TransitionOcr::anomalie).isEqualTo(Optional.of("réponse vide"));
     }
 
     @Test
