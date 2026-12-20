@@ -61,6 +61,28 @@ describe("Filtre de la liste par statut (US-10.4)", () => {
     expect(numerosAffiches()).toEqual(["OCR-2026-000001"]);
   });
 
+  it("garde le focus sur « Filtrer » pendant et après le chargement de la liste filtrée", async () => {
+    const user = userEvent.setup();
+    renderRoute("/agent", { consultation: consultationDuContrat() });
+
+    await user.selectOptions(await listeStatut(), "Lecture en échec");
+    await user.click(screen.getByRole("button", { name: "Filtrer" }));
+
+    expect(screen.getByRole("button", { name: "Filtrer" })).toHaveFocus();
+    await screen.findByText("1 dossier « Lecture en échec »");
+    expect(screen.getByRole("button", { name: "Filtrer" })).toHaveFocus();
+  });
+
+  it("garde le filtre affiché quand la liste filtrée est en panne", async () => {
+    renderRoute("/agent?statut=OCR_ECHEC", {
+      consultation: new ConsultationDossiersEnMemoire({ issue: "panne" }),
+    });
+
+    await screen.findByRole("alert");
+
+    expect(await listeStatut()).toHaveDisplayValue("Lecture en échec");
+  });
+
   it("ne filtre pas au simple choix dans la liste (pas de changement de contexte)", async () => {
     const user = userEvent.setup();
     const consultation = consultationDuContrat();
