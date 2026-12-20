@@ -167,7 +167,9 @@ Quand une lecture réussit, les 6 champs lus sont comparés à la saisie (#9), d
 un dossier `OCR_TERMINE` a toujours sa comparaison, un dossier `OCR_ECHEC` n'en a pas. Le nom d'usage n'est pas
 comparé. Chaque champ est `CONFORME` ou `EN_ERREUR`, avec un motif : `VALEURS_DIFFERENTES` (après normalisation,
 voir `docs/regles-comparaison.csv`), `NON_LU_ABSENT`, `NON_LU_ILLISIBLE` ou `DATE_NON_INTERPRETABLE`. Un dossier lu
-avant cette version est comparé au cycle de traitement suivant.
+avant cette version est comparé au cycle de traitement suivant. Une comparaison enregistrée est **figée** : si
+`docs/regles-comparaison.csv` évolue, les dossiers déjà comparés gardent leur verdict, sans recalcul. C'est voulu pour
+la traçabilité : on sait ce que l'agent a vu, et un dossier tranché ne bouge plus (décision du BO sur #9).
 
 Voir la comparaison d'un dossier, en attendant la vue agent (#10, #11) :
 
