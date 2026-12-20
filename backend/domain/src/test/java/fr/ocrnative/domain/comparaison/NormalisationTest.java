@@ -30,6 +30,21 @@ class NormalisationTest {
     }
 
     @Test
+    void les_variantes_de_l_apostrophe_deviennent_droites() {
+        assertThat(Normalisation.texte("d\u02BCA d\u2018B d\u00B4C")).isEqualTo("D'A D'B D'C");
+    }
+
+    @Test
+    void les_variantes_du_trait_d_union_et_le_signe_moins_deviennent_un_trait_d_union() {
+        assertThat(Normalisation.texte("a\u2010b\u2011c\u2013d\u2212e")).isEqualTo("A-B-C-D-E");
+    }
+
+    @Test
+    void les_ligatures_fi_et_fl_sont_developpees() {
+        assertThat(Normalisation.texte("\uFB01not \uFB02ers")).isEqualTo("FINOT FLERS");
+    }
+
+    @Test
     void la_virgule_compte_comme_un_espace_puis_les_espaces_sont_reduits() {
         assertThat(Normalisation.texte(" Marie ,  Louise,Anne ")).isEqualTo("MARIE LOUISE ANNE");
     }
