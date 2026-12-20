@@ -1,0 +1,36 @@
+{
+  "description": "Contrat de GET /api/agent/dossiers (US-10.2, #104), rejoué tel quel par le backend (MockMvc + faux port) et par le front (MSW + adaptateur HTTP). Résumés du plus récent au plus ancien ; champsEnErreur et causeEchec valent null quand ils ne s'appliquent pas ; aucune donnée d'identité.",
+  "echanges": [
+    {
+      "cas": "liste complète",
+      "requete": "/api/agent/dossiers",
+      "statut": 200,
+      "corps": [
+        { "numero": "OCR-2026-000004", "deposeLe": "2026-12-20", "statut": "SOUMIS", "champsEnErreur": null, "causeEchec": null },
+        { "numero": "OCR-2026-000003", "deposeLe": "2026-12-19", "statut": "OCR_TERMINE", "champsEnErreur": 3, "causeEchec": null },
+        { "numero": "OCR-2026-000002", "deposeLe": "2026-12-19", "statut": "OCR_TERMINE", "champsEnErreur": 0, "causeEchec": null },
+        { "numero": "OCR-2026-000001", "deposeLe": "2026-12-18", "statut": "OCR_ECHEC", "champsEnErreur": null, "causeEchec": "DOCUMENT_NON_RECONNU" }
+      ]
+    },
+    {
+      "cas": "filtre sur un statut",
+      "requete": "/api/agent/dossiers?statut=OCR_ECHEC",
+      "statut": 200,
+      "corps": [
+        { "numero": "OCR-2026-000001", "deposeLe": "2026-12-18", "statut": "OCR_ECHEC", "champsEnErreur": null, "causeEchec": "DOCUMENT_NON_RECONNU" }
+      ]
+    },
+    {
+      "cas": "aucun dossier",
+      "requete": "/api/agent/dossiers",
+      "statut": 200,
+      "corps": []
+    },
+    {
+      "cas": "statut inconnu",
+      "requete": "/api/agent/dossiers?statut=VALIDE",
+      "statut": 400,
+      "corps": { "erreurs": [{ "champ": "statut", "code": "STATUT_INCONNU" }] }
+    }
+  ]
+}

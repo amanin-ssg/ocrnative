@@ -33,6 +33,7 @@ cas ".nvmrc racine : tout"                "true true true"         .nvmrc
 cas "nom proche sans être un dossier"     "false false false"      frontend-notes.md backendlike.txt
 cas "table des règles de saisie"         "true true true"         docs/regles-saisie-identite.csv
 cas "table des règles de la pièce jointe"  "true true true"         docs/regles-piece-jointe.csv
+cas "contrat d'API partagé front / back"   "true true true"         docs/contrat-liste-dossiers.json
 cas "images de démo (empreintes du faux OCR)" "true false true"   demo/cartes/carte-conforme.png
 cas "autre document de docs/"            "false false false"      docs/autre.md
 cas "plusieurs zones"                     "true true true"         README.md backend/x frontend/y

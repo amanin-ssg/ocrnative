@@ -5,6 +5,9 @@ import { createRoutes, type RoutesOptions } from "../routes";
 import { BackendGatewayEnMemoire } from "../shared/adapters/memoire/BackendGatewayEnMemoire";
 import type { BackendGateway } from "../shared/backend/BackendGateway";
 import { BackendGatewayProvider } from "../shared/backend/BackendGatewayProvider";
+import { ConsultationDossiersEnMemoire } from "../shared/adapters/memoire/ConsultationDossiersEnMemoire";
+import type { ConsultationDossiers } from "../shared/dossiers/ConsultationDossiers";
+import { ConsultationDossiersProvider } from "../shared/dossiers/ConsultationDossiersProvider";
 import { DepotDossierEnMemoire } from "../shared/adapters/memoire/DepotDossierEnMemoire";
 import type { DepotDossier } from "../shared/depot/DepotDossier";
 import { DepotDossierProvider } from "../shared/depot/DepotDossierProvider";
@@ -20,6 +23,8 @@ type RenderRouteOptions = RoutesOptions & {
   horloge?: Horloge;
   /** Dépôt des dossiers ; par défaut un faux en mémoire qui accepte tout. */
   depot?: DepotDossier;
+  /** Consultation des dossiers (espace agent) ; par défaut un faux en mémoire sans dossier. */
+  consultation?: ConsultationDossiers;
 };
 
 export const AUJOURDHUI_DES_TESTS = { annee: 2026, mois: 12, jour: 18 };
@@ -31,6 +36,7 @@ export function renderRoute(
     gateway = new BackendGatewayEnMemoire(),
     horloge = new HorlogeFigee(AUJOURDHUI_DES_TESTS),
     depot = new DepotDossierEnMemoire(),
+    consultation = new ConsultationDossiersEnMemoire({ issue: "liste", dossiers: [] }),
     ...options
   }: RenderRouteOptions = {},
 ) {
@@ -40,7 +46,9 @@ export function renderRoute(
       <BackendGatewayProvider gateway={gateway}>
         <HorlogeProvider horloge={horloge}>
           <DepotDossierProvider depot={depot}>
-            <RouterProvider router={router} />
+            <ConsultationDossiersProvider consultation={consultation}>
+              <RouterProvider router={router} />
+            </ConsultationDossiersProvider>
           </DepotDossierProvider>
         </HorlogeProvider>
       </BackendGatewayProvider>

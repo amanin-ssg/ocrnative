@@ -3,10 +3,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { createRoutes } from "./routes";
+import { HttpConsultationDossiers } from "./shared/adapters/http/HttpConsultationDossiers";
 import { HttpDepotDossier } from "./shared/adapters/http/HttpDepotDossier";
 import { HttpBackendGateway } from "./shared/adapters/http/HttpBackendGateway";
 import { HorlogeSysteme } from "./shared/adapters/horloge/HorlogeSysteme";
 import { BackendGatewayProvider } from "./shared/backend/BackendGatewayProvider";
+import { ConsultationDossiersProvider } from "./shared/dossiers/ConsultationDossiersProvider";
 import { DepotDossierProvider } from "./shared/depot/DepotDossierProvider";
 import { HorlogeProvider } from "./shared/horloge/HorlogeProvider";
 import { creerQueryClient } from "./shared/donnees/creerQueryClient";
@@ -28,7 +30,9 @@ createRoot(root).render(
       <BackendGatewayProvider gateway={new HttpBackendGateway()}>
         <HorlogeProvider horloge={new HorlogeSysteme()}>
           <DepotDossierProvider depot={new HttpDepotDossier()}>
-            <RouterProvider router={router} />
+            <ConsultationDossiersProvider consultation={new HttpConsultationDossiers()}>
+              <RouterProvider router={router} />
+            </ConsultationDossiersProvider>
           </DepotDossierProvider>
         </HorlogeProvider>
       </BackendGatewayProvider>

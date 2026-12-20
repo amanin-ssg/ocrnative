@@ -1,10 +1,5 @@
-import { PageTitle } from "../shared/page/PageTitle";
+import { ListeDossiers } from "./liste/ListeDossiers";
 
 export function AgentPage() {
-  return (
-    <>
-      <PageTitle>Espace agent</PageTitle>
-      <h1>Dossiers à vérifier</h1>
-    </>
-  );
+  return <ListeDossiers />;
 }
