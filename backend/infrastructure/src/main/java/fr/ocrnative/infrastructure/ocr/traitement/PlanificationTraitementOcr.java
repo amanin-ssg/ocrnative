@@ -36,6 +36,12 @@ class PlanificationTraitementOcr {
 
     private static void journaliser(TransitionOcr transition) {
         String cause = transition.cause().map(c -> ", cause " + c).orElse("");
+        if (transition.anomalie().isPresent()) {
+            JOURNAL.warn("Lecture OCR : dossier {} {}, essai {}{}, anomalie de l'adaptateur : {}",
+                    transition.numero().valeur(), transition.statut(), transition.essais(), cause,
+                    transition.anomalie().get());
+            return;
+        }
         JOURNAL.info("Lecture OCR : dossier {} {}, essai {}{}", transition.numero().valeur(), transition.statut(),
                 transition.essais(), cause);
     }
