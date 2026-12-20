@@ -46,15 +46,14 @@ export function ListeDossiers() {
       <p className="fr-text--lead">
         Ouvrez un dossier pour comparer la carte aux informations saisies par l'usager.
       </p>
+      {/* Hors du chargement : le formulaire, et le focus sur « Filtrer », restent en place. */}
+      <FiltreStatut statut={statut} filtrer={filtrer} />
       {data === undefined ? (
         <p role="status">Chargement de la liste des dossiers…</p>
       ) : data.issue === "panne" ? (
         <AlertePanne reessayer={actualiser} />
       ) : (
-        <>
-          <FiltreStatut statut={statut} filtrer={filtrer} />
-          <Dossiers dossiers={data.dossiers} statut={statut} actualiser={actualiser} />
-        </>
+        <Dossiers dossiers={data.dossiers} statut={statut} actualiser={actualiser} />
       )}
     </>
   );
