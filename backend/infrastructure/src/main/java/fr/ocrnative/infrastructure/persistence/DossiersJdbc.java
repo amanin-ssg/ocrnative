@@ -8,6 +8,7 @@ import fr.ocrnative.domain.dossier.IdentifiantDossier;
 import fr.ocrnative.domain.dossier.NumeroDossier;
 import fr.ocrnative.domain.dossier.PieceJointe;
 import fr.ocrnative.domain.dossier.ReferenceStockage;
+import fr.ocrnative.domain.dossier.StatutDossier;
 import fr.ocrnative.domain.dossier.SuiviOcr;
 import fr.ocrnative.domain.dossier.TypeDocument;
 import fr.ocrnative.domain.identite.DateDeNaissance;
@@ -138,7 +139,12 @@ public class DossiersJdbc implements Dossiers {
                 new ReferenceStockage(ligne.getString("piece_reference")));
         LocalDate soumisLe = ligne.getObject("soumis_le", LocalDate.class);
         // Provisoire jusqu'à la persistance du suivi de lecture (#82) : seul le statut SOUMIS existe en base,
-        // et un dossier déjà déposé est prêt pour son premier essai.
+        // et un dossier déjà déposé est prêt pour son premier essai. Tout autre statut est refusé plutôt que
+        // ramené à SOUMIS, au cas où le traitement (#81) écrirait d'autres statuts avant #82.
+        String statut = ligne.getString("statut");
+        if (!StatutDossier.SOUMIS.name().equals(statut)) {
+            throw new IllegalStateException("Relecture du statut " + statut + " pas encore prise en charge (#82)");
+        }
         return new Dossier(
                 new IdentifiantDossier(ligne.getObject("id", UUID.class)),
                 new NumeroDossier(ligne.getInt("annee"), ligne.getInt("sequence")),
