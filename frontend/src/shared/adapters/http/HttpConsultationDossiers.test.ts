@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { delay, http, HttpResponse } from "msw";
+import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { ResultatConsultation } from "../../dossiers/ConsultationDossiers";
@@ -22,7 +22,7 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 const repondre = (status: number, corps: unknown) =>
-  server.use(http.get(DOSSIERS, () => HttpResponse.json(corps, { status })));
+  server.use(http.get(DOSSIERS, () => HttpResponse.json(corps as JsonBodyType, { status })));
 
 verifierContratConsultationDossiers("L'adaptateur HTTP", (resultat) => {
   server.use(
@@ -45,7 +45,7 @@ describe("HttpConsultationDossiers : GET /api/agent/dossiers", () => {
       http.get(DOSSIERS, ({ request }) => {
         demande = new URL(request.url);
         accept = request.headers.get("Accept");
-        return HttpResponse.json(echange.corps, { status: echange.statut });
+        return HttpResponse.json(echange.corps as JsonBodyType, { status: echange.statut });
       }),
     );
 

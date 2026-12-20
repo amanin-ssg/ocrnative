@@ -6,10 +6,7 @@
 export type StatutDossier = "SOUMIS" | "OCR_EN_COURS" | "OCR_TERMINE" | "OCR_ECHEC";
 
 export type CauseEchec =
-  | "DOCUMENT_NON_RECONNU"
-  | "FOURNISSEUR_INDISPONIBLE"
-  | "DELAI_DEPASSE"
-  | "PIECE_INTROUVABLE";
+  "DOCUMENT_NON_RECONNU" | "FOURNISSEUR_INDISPONIBLE" | "DELAI_DEPASSE" | "PIECE_INTROUVABLE";
 
 /** Résumé d'un dossier, sans aucune donnée d'identité : contrat de GET /api/agent/dossiers. */
 export type ResumeDossier = {

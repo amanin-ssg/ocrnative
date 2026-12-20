@@ -73,7 +73,11 @@ describe("Liste des dossiers de l'agent (US-10.3)", () => {
     const ligne = ligneDu(await tableauAffiche(), "OCR-2026-000003");
 
     const cellules = within(ligne).getAllByRole("cell");
-    expect(cellules.map((c) => c.textContent)).toEqual(["19/12/2026", "Lecture terminée", "3 sur 6"]);
+    expect(cellules.map((c) => c.textContent)).toEqual([
+      "19/12/2026",
+      "Lecture terminée",
+      "3 sur 6",
+    ]);
   });
 
   it("affiche « Lecture en échec » et sa cause pour le dossier 000001, non comparé", async () => {

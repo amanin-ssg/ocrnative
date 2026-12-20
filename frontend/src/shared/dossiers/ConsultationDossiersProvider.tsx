@@ -10,7 +10,5 @@ export function ConsultationDossiersProvider({
   consultation: ConsultationDossiers;
   children: ReactNode;
 }) {
-  return (
-    <ConsultationDossiersContext value={consultation}>{children}</ConsultationDossiersContext>
-  );
+  return <ConsultationDossiersContext value={consultation}>{children}</ConsultationDossiersContext>;
 }
