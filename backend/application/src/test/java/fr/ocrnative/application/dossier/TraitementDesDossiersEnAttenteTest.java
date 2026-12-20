@@ -147,6 +147,40 @@ class TraitementDesDossiersEnAttenteTest {
     }
 
     @Test
+    void la_reservation_est_annoncee_avant_la_lecture_et_l_issue_apres() {
+        Dossier dossier = pret();
+        List<TransitionOcr> annoncees = new ArrayList<>();
+        List<List<TransitionOcr>> annonceesPendantLaLecture = new ArrayList<>();
+        fournisseur = document -> {
+            annonceesPendantLaLecture.add(List.copyOf(annoncees));
+            return REUSSIE;
+        };
+
+        List<TransitionOcr> transitions = traitement(5).traiterUnCycle(annoncees::add);
+
+        assertThat(annonceesPendantLaLecture).containsExactly(
+                List.of(new TransitionOcr(dossier.numero(), StatutDossier.OCR_EN_COURS, 1, Optional.empty())));
+        assertThat(annoncees).isEqualTo(transitions).hasSize(2);
+    }
+
+    @Test
+    void un_abandon_est_annonce_avant_les_lectures_du_cycle() {
+        Dossier perdue = dossier(new SuiviOcr.EnCours(1, A_10H.minus(Duration.ofMinutes(3))));
+        pret();
+        List<TransitionOcr> annoncees = new ArrayList<>();
+        List<Integer> annonceesAvantLaLecture = new ArrayList<>();
+        fournisseur = document -> {
+            annonceesAvantLaLecture.add(annoncees.size());
+            return REUSSIE;
+        };
+
+        traitement(5).traiterUnCycle(annoncees::add);
+
+        assertThat(annonceesAvantLaLecture).containsExactly(2);
+        assertThat(annoncees.getFirst().numero()).isEqualTo(perdue.numero());
+    }
+
+    @Test
     void le_fournisseur_recoit_le_type_et_le_contenu_de_la_piece_stockee() {
         Dossier dossier = pret();
 

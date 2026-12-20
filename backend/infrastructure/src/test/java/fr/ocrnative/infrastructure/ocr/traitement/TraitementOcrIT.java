@@ -16,6 +16,9 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -26,7 +29,7 @@ import static org.awaitility.Awaitility.await;
  */
 @IntegrationTest
 @TestPropertySource(properties = {"ocrnative.ocr.traitement.actif=true", "ocrnative.ocr.traitement.periode=200ms",
-        "ocrnative.ocr.factice.delai=100ms"})
+        "ocrnative.ocr.factice.delai=1s"})
 @DirtiesContext
 @ExtendWith(OutputCaptureExtension.class)
 class TraitementOcrIT {
@@ -46,10 +49,18 @@ class TraitementOcrIT {
 
         assertThat(dossiers.parNumero(numero).orElseThrow().ocr()).isInstanceOfSatisfying(SuiviOcr.Terminee.class,
                 terminee -> assertThat(terminee.champs().nomDeNaissance()).isEqualTo(ValeurLue.lue("DUPONT")));
-        assertThat(journal.getOut())
-                .contains("Lecture OCR : dossier " + numero.valeur() + " OCR_EN_COURS, essai 1")
-                .contains("Lecture OCR : dossier " + numero.valeur() + " OCR_TERMINE, essai 1")
-                .doesNotContain(DepotsDeDemo.DONNEES_PERSONNELLES);
+        assertThat(journal.getOut()).doesNotContain(DepotsDeDemo.DONNEES_PERSONNELLES);
+        // #90 : la lecture en cours est journalisée dès la réservation, environ le délai du faux (1 s) avant l'issue
+        Instant enCours = horodatage(journal, "Lecture OCR : dossier " + numero.valeur() + " OCR_EN_COURS, essai 1");
+        Instant termine = horodatage(journal, "Lecture OCR : dossier " + numero.valeur() + " OCR_TERMINE, essai 1");
+        assertThat(Duration.between(enCours, termine)).isBetween(Duration.ofMillis(900), Duration.ofSeconds(5));
+    }
+
+    /** Horodatage (début de ligne, format ISO de Spring Boot) de la seule ligne du journal qui contient le texte. */
+    private static Instant horodatage(CapturedOutput journal, String texte) {
+        List<String> lignes = journal.getOut().lines().filter(ligne -> ligne.contains(texte)).toList();
+        assertThat(lignes).as(texte).hasSize(1);
+        return OffsetDateTime.parse(lignes.getFirst().substring(0, lignes.getFirst().indexOf(' '))).toInstant();
     }
 
     @Test

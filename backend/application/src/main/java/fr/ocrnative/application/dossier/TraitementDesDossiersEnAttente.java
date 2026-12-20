@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Cas d'usage {@link TraiterDossiersEnAttente} (#81). Aucune transaction n'est ouverte ici : chaque appel au port
@@ -53,22 +54,27 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
      * termine le cycle avant la lecture suivante.
      */
     @Override
-    public List<TransitionOcr> traiterUnCycle() {
+    public List<TransitionOcr> traiterUnCycle(Consumer<TransitionOcr> aChaqueTransition) {
         List<TransitionOcr> transitions = new ArrayList<>();
+        // chaque transition est annoncée dès qu'elle est enregistrée, pas à la fin du cycle (#90)
+        Consumer<TransitionOcr> annoncer = transition -> {
+            transitions.add(transition);
+            aChaqueTransition.accept(transition);
+        };
         Instant debutDuCycle = horloge.maintenant();
         for (Dossier perdu : dossiers.lecturesCommenceesAvant(debutDuCycle.minus(regles.delaiAbandon()))) {
             enregistrer(perdu.abandonner(debutDuCycle, regles), new Lecture(
-                    new LectureOcr.Echouee(CauseEchecOcr.DELAI_DEPASSE), Optional.empty()), transitions);
+                    new LectureOcr.Echouee(CauseEchecOcr.DELAI_DEPASSE), Optional.empty()), annoncer);
         }
         for (int i = 0; i < lot && !Thread.currentThread().isInterrupted(); i++) {
             Optional<Dossier> reserve = dossiers.reserverPourLecture(horloge.maintenant(), 1).stream().findFirst();
             if (reserve.isEmpty()) {
                 break;
             }
-            transitions.add(new TransitionOcr(reserve.get().numero(), reserve.get().statut(), reserve.get().ocr().essais(),
+            annoncer.accept(new TransitionOcr(reserve.get().numero(), reserve.get().statut(), reserve.get().ocr().essais(),
                     Optional.empty()));
             Lecture lecture = lire(reserve.get());
-            enregistrer(reserve.get().enregistrerLecture(lecture.resultat(), horloge.maintenant(), regles), lecture, transitions);
+            enregistrer(reserve.get().enregistrerLecture(lecture.resultat(), horloge.maintenant(), regles), lecture, annoncer);
         }
         return transitions;
     }
@@ -97,11 +103,11 @@ public class TraitementDesDossiersEnAttente implements TraiterDossiersEnAttente 
         }
     }
 
-    private void enregistrer(Dossier issue, Lecture lecture, List<TransitionOcr> transitions) {
+    private void enregistrer(Dossier issue, Lecture lecture, Consumer<TransitionOcr> annoncer) {
         if (dossiers.enregistrerIssueDeLecture(issue)) {
             Optional<CauseEchecOcr> cause = lecture.resultat() instanceof LectureOcr.Echouee echouee
                     ? Optional.of(echouee.cause()) : Optional.empty();
-            transitions.add(new TransitionOcr(issue.numero(), issue.statut(), issue.ocr().essais(), cause,
+            annoncer.accept(new TransitionOcr(issue.numero(), issue.statut(), issue.ocr().essais(), cause,
                     lecture.anomalie()));
         }
     }
