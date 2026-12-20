@@ -30,4 +30,19 @@ describe("ConsultationDossiersEnMemoire", () => {
     });
     expect(consultation.consultations).toBe(2);
   });
+
+  it("filtre la liste sur un statut, comme l'API, et garde les filtres demandés", async () => {
+    const consultation = new ConsultationDossiersEnMemoire({
+      issue: "liste",
+      dossiers: DOSSIERS_DU_CONTRAT,
+    });
+
+    const resultat = await consultation.lister("OCR_TERMINE");
+
+    expect(resultat).toEqual({
+      issue: "liste",
+      dossiers: DOSSIERS_DU_CONTRAT.filter((d) => d.statut === "OCR_TERMINE"),
+    });
+    expect(consultation.demandes).toEqual(["OCR_TERMINE"]);
+  });
 });

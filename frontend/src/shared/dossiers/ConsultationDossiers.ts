@@ -3,7 +3,13 @@
  * composants n'en connaissent que cette interface, jamais `fetch`.
  */
 
-export type StatutDossier = "SOUMIS" | "OCR_EN_COURS" | "OCR_TERMINE" | "OCR_ECHEC";
+export const STATUTS_DOSSIER = ["SOUMIS", "OCR_EN_COURS", "OCR_TERMINE", "OCR_ECHEC"] as const;
+
+export type StatutDossier = (typeof STATUTS_DOSSIER)[number];
+
+export function estStatutDossier(valeur: unknown): valeur is StatutDossier {
+  return STATUTS_DOSSIER.includes(valeur as StatutDossier);
+}
 
 export type CauseEchec =
   "DOCUMENT_NON_RECONNU" | "FOURNISSEUR_INDISPONIBLE" | "DELAI_DEPASSE" | "PIECE_INTROUVABLE";
@@ -27,6 +33,9 @@ export type ResultatConsultation =
   | { issue: "panne" };
 
 export interface ConsultationDossiers {
-  /** Ne rejette jamais : toute panne est traduite en `{ issue: "panne" }`. */
-  lister(): Promise<ResultatConsultation>;
+  /**
+   * Dossiers d'un statut, ou tous sans statut : le filtre est appliqué par le backend.
+   * Ne rejette jamais : toute panne est traduite en `{ issue: "panne" }`.
+   */
+  lister(statut?: StatutDossier): Promise<ResultatConsultation>;
 }
