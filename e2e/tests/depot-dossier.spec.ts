@@ -5,9 +5,10 @@ import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dossierEnBase, empreinteDeLaPiece } from "./outils/demo";
 
-/** Fichiers synthétiques : une carte fictive marquée SPÉCIMEN, jamais une vraie pièce. */
+/** Fichiers synthétiques, jamais une vraie pièce : cartes fictives de démo et PDF vide. */
 const fichier = (nom: string) => fileURLToPath(new URL(`../fichiers/${nom}`, import.meta.url));
-const RECTO = fichier("recto-test.jpg");
+// Carte de démo reconnue par le faux fournisseur OCR (README, « Lecture OCR factice »).
+const RECTO = fileURLToPath(new URL("../../demo/cartes/carte-conforme.png", import.meta.url));
 const DEUX_PAGES = fichier("deux-pages.pdf");
 const MO = 1024 * 1024;
 
@@ -24,11 +25,10 @@ async function tabulerJusqua(page: Page, id: string) {
 async function arriverALEtape2(page: Page) {
   await page.goto("/usager");
   await expect(page.getByText("Service disponible")).toBeVisible();
-  // Carte valable encore deux ans, quelle que soit la date du jour.
-  const expiration = String(new Date().getFullYear() + 2);
+  // Identité de démo du README, celle que porte carte-conforme.png.
   const saisies: [string, string][] = [
     ["nomDeNaissance", "Dupont"],
-    ["prenoms", "Marie, Louise"],
+    ["prenoms", "Hélène, Louise"],
     ["dateDeNaissance-jour", "14"],
     ["dateDeNaissance-mois", "07"],
     ["dateDeNaissance-annee", "1990"],
@@ -36,7 +36,7 @@ async function arriverALEtape2(page: Page) {
     ["numeroDocument", "AB12CD345"],
     ["dateExpiration-jour", "03"],
     ["dateExpiration-mois", "05"],
-    ["dateExpiration-annee", expiration],
+    ["dateExpiration-annee", "2033"],
   ];
   for (const [id, valeur] of saisies) {
     await tabulerJusqua(page, id);
@@ -88,7 +88,7 @@ for (const largeur of [1280, 320]) {
     await arriverALEtape2(page);
 
     await champFichier(page).setInputFiles(RECTO);
-    await expect(page.getByText(/^recto-test\.jpg – /)).toBeVisible();
+    await expect(page.getByText(/^carte-conforme\.png – /)).toBeVisible();
     await sansDefilementHorizontal(page);
     await sansViolationAxe(page);
     await champFichier(page).focus();
@@ -108,7 +108,8 @@ for (const largeur of [1280, 320]) {
     await sansViolationAxe(page);
 
     const dossier = dossierEnBase(numero);
-    expect(dossier?.statut).toBe("SOUMIS");
+    // La lecture automatique (#8) peut déjà avoir commencé.
+    expect(["SOUMIS", "OCR_EN_COURS", "OCR_TERMINE"]).toContain(dossier?.statut);
     expect(dossier?.taille).toBe(statSync(RECTO).size);
     // Le fichier stocké est bien celui envoyé, octet pour octet.
     const empreinte = createHash("sha256").update(readFileSync(RECTO)).digest("hex");
