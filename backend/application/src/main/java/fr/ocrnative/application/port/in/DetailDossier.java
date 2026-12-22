@@ -22,7 +22,9 @@ import java.util.Optional;
  * @param nomDUsage  nom d'usage déclaré, normalisé ; facultatif et non comparé
  * @param saisies    les 6 champs comparés, dans l'ordre du formulaire, avec leur valeur normalisée à la saisie
  *                   (dates au format jj/mm/aaaa)
- * @param comparaison comparaison enregistrée : seulement pour un dossier OCR_TERMINE, et vide avant le rattrapage
+ * @param comparaison comparaison enregistrée : seulement pour un dossier OCR_TERMINE, et vide avant le rattrapage.
+ *                    Chacun de ses champs garde la valeur saisie telle qu'elle a été comparée : quand la comparaison
+ *                    existe, c'est cette valeur que l'agent voit (comparaison figée), et non celle de {@code saisies}.
  */
 public record DetailDossier(NumeroDossier numero, LocalDate deposeLe, StatutDossier statut,
                             Optional<CauseEchecOcr> causeEchec, TypeDocument typePiece, Optional<String> nomDUsage,
