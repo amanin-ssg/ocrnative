@@ -1,0 +1,267 @@
+{
+  "description": "Contrat de GET /api/agent/dossiers/{numero} (US-11.2, #115), rejoué par le backend (MockMvc + faux port) et par le front (MSW + adaptateur HTTP). Champs dans l'ordre du formulaire ; valeurSaisie normalisée à la saisie (dates jj/mm/aaaa) ; valeurLue = texte brut lu, null si non lu ; sans comparaison (comparee false) : champsEnErreur, valeurLue, verdict et motif à null.",
+  "echanges": [
+    {
+      "cas": "lecture terminée avec écarts",
+      "requete": "/api/agent/dossiers/OCR-2026-000003",
+      "statut": 200,
+      "corps": {
+        "numero": "OCR-2026-000003",
+        "deposeLe": "2026-12-19",
+        "statut": "OCR_TERMINE",
+        "causeEchec": null,
+        "typePiece": "PNG",
+        "nomDUsage": "Martin",
+        "comparee": true,
+        "champsEnErreur": 3,
+        "champs": [
+          {
+            "champ": "nomDeNaissance",
+            "valeurSaisie": "Dupont",
+            "valeurLue": "DUPONT",
+            "verdict": "CONFORME",
+            "motif": null
+          },
+          {
+            "champ": "prenoms",
+            "valeurSaisie": "Marie, Louise",
+            "valeurLue": "MARIE",
+            "verdict": "EN_ERREUR",
+            "motif": "VALEURS_DIFFERENTES"
+          },
+          {
+            "champ": "dateDeNaissance",
+            "valeurSaisie": "14/07/1990",
+            "valeurLue": "14 07 1990",
+            "verdict": "CONFORME",
+            "motif": null
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "valeurSaisie": "Lyon (69)",
+            "valeurLue": null,
+            "verdict": "EN_ERREUR",
+            "motif": "NON_LU_ILLISIBLE"
+          },
+          {
+            "champ": "numeroDocument",
+            "valeurSaisie": "AB12CD345",
+            "valeurLue": "AB12CD845",
+            "verdict": "EN_ERREUR",
+            "motif": "VALEURS_DIFFERENTES"
+          },
+          {
+            "champ": "dateExpiration",
+            "valeurSaisie": "03/05/2033",
+            "valeurLue": "03 05 2033",
+            "verdict": "CONFORME",
+            "motif": null
+          }
+        ]
+      }
+    },
+    {
+      "cas": "lecture terminée sans écart",
+      "requete": "/api/agent/dossiers/OCR-2026-000002",
+      "statut": 200,
+      "corps": {
+        "numero": "OCR-2026-000002",
+        "deposeLe": "2026-12-19",
+        "statut": "OCR_TERMINE",
+        "causeEchec": null,
+        "typePiece": "JPEG",
+        "nomDUsage": null,
+        "comparee": true,
+        "champsEnErreur": 0,
+        "champs": [
+          {
+            "champ": "nomDeNaissance",
+            "valeurSaisie": "Dupont",
+            "valeurLue": "DUPONT",
+            "verdict": "CONFORME",
+            "motif": null
+          },
+          {
+            "champ": "prenoms",
+            "valeurSaisie": "Hélène, Louise",
+            "valeurLue": "HELENE, LOUISE",
+            "verdict": "CONFORME",
+            "motif": null
+          },
+          {
+            "champ": "dateDeNaissance",
+            "valeurSaisie": "14/07/1990",
+            "valeurLue": "14 07 1990",
+            "verdict": "CONFORME",
+            "motif": null
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "valeurSaisie": "Lyon (69)",
+            "valeurLue": "LYON (69)",
+            "verdict": "CONFORME",
+            "motif": null
+          },
+          {
+            "champ": "numeroDocument",
+            "valeurSaisie": "AB12CD345",
+            "valeurLue": "AB12CD345",
+            "verdict": "CONFORME",
+            "motif": null
+          },
+          {
+            "champ": "dateExpiration",
+            "valeurSaisie": "03/05/2033",
+            "valeurLue": "03 05 2033",
+            "verdict": "CONFORME",
+            "motif": null
+          }
+        ]
+      }
+    },
+    {
+      "cas": "en attente de lecture",
+      "requete": "/api/agent/dossiers/OCR-2026-000004",
+      "statut": 200,
+      "corps": {
+        "numero": "OCR-2026-000004",
+        "deposeLe": "2026-12-20",
+        "statut": "SOUMIS",
+        "causeEchec": null,
+        "typePiece": "JPEG",
+        "nomDUsage": null,
+        "comparee": false,
+        "champsEnErreur": null,
+        "champs": [
+          {
+            "champ": "nomDeNaissance",
+            "valeurSaisie": "Dupont",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "prenoms",
+            "valeurSaisie": "Hélène, Louise",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "dateDeNaissance",
+            "valeurSaisie": "14/07/1990",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "valeurSaisie": "Lyon (69)",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "numeroDocument",
+            "valeurSaisie": "AB12CD345",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "dateExpiration",
+            "valeurSaisie": "03/05/2033",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          }
+        ]
+      }
+    },
+    {
+      "cas": "lecture en échec",
+      "requete": "/api/agent/dossiers/OCR-2026-000001",
+      "statut": 200,
+      "corps": {
+        "numero": "OCR-2026-000001",
+        "deposeLe": "2026-12-18",
+        "statut": "OCR_ECHEC",
+        "causeEchec": "DOCUMENT_NON_RECONNU",
+        "typePiece": "PDF",
+        "nomDUsage": null,
+        "comparee": false,
+        "champsEnErreur": null,
+        "champs": [
+          {
+            "champ": "nomDeNaissance",
+            "valeurSaisie": "Dupont",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "prenoms",
+            "valeurSaisie": "Hélène, Louise",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "dateDeNaissance",
+            "valeurSaisie": "14/07/1990",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "valeurSaisie": "Lyon (69)",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "numeroDocument",
+            "valeurSaisie": "AB12CD345",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          },
+          {
+            "champ": "dateExpiration",
+            "valeurSaisie": "03/05/2033",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null
+          }
+        ]
+      }
+    },
+    {
+      "cas": "dossier inconnu",
+      "requete": "/api/agent/dossiers/OCR-2026-000999",
+      "statut": 404,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "numero",
+            "code": "DOSSIER_INCONNU"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "numéro mal formé",
+      "requete": "/api/agent/dossiers/OCR-26-3",
+      "statut": 404,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "numero",
+            "code": "DOSSIER_INCONNU"
+          }
+        ]
+      }
+    }
+  ]
+}
