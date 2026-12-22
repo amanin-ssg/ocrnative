@@ -157,9 +157,8 @@ describe("Document indisponible (US-11.5)", () => {
 
     const zone = await zoneDocument();
 
-    expect(await within(zone).findByRole("status")).toHaveTextContent(
-      "Le document déposé est introuvable",
-    );
+    const message = await within(zone).findByText("Le document déposé est introuvable");
+    expect(message.closest('[role="status"]')).not.toBeNull();
     expect(within(zone).queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
     expect(
       within(zone).queryByRole("button", { name: "Agrandir le document" }),

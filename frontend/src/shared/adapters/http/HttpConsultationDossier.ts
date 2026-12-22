@@ -24,6 +24,8 @@ interface Options {
 
 /** Types servis par `GET …/document` : un PDF y est déjà rendu en PNG. */
 const TYPES_D_IMAGE = ["image/png", "image/jpeg"];
+/** Le JSON reste admis, en dernier : les 404 du contrat en sont (sans lui, le backend répond 406). */
+const ACCEPT_DU_DOCUMENT = [...TYPES_D_IMAGE, "application/json;q=0.1"].join(", ");
 
 const PANNE: ResultatDetail = { issue: "panne" };
 const TYPES_PIECE: readonly TypePiece[] = ["JPEG", "PNG", "PDF"];
@@ -76,7 +78,7 @@ export class HttpConsultationDossier implements ConsultationDossier {
     );
     try {
       const reponse = await fetch(adresse, {
-        headers: { Accept: TYPES_D_IMAGE.join(", ") },
+        headers: { Accept: ACCEPT_DU_DOCUMENT },
         signal: AbortSignal.timeout(this.delaiMaximalDocumentMs),
       });
       return await documentDeLaReponse(reponse);
