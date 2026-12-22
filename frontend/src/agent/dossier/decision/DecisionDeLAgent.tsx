@@ -326,7 +326,10 @@ function GroupeDeChoix({
     >
       <legend className="fr-fieldset__legend">{LIBELLES_CHAMP[champ]} : valeur à retenir</legend>
       {radio("SAISIE", "Saisie de l'usager", valeurSaisie)}
+      {/* Un champ conforme ouvert pour une erreur : sa lecture égale sa saisie, le backend la
+          refuserait (CHOIX_INATTENDU, #144). */}
       {!manuel &&
+        ligne.verdict !== "CONFORME" &&
         (valeurLue === null ? (
           <div className="fr-fieldset__element">
             <p className="fr-hint-text decision__non-lu">
