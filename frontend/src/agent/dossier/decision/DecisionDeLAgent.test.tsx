@@ -232,6 +232,26 @@ describe("Décision de l'agent sur les écarts (US-12.4)", () => {
     expect(within(expiration).getByRole("radio", { name: /^Saisie de l'usager/ })).toHaveFocus();
   });
 
+  it("n'offre pas « Lecture de la carte » sur un champ conforme ouvert pour une erreur (#144)", async () => {
+    const dossier: DetailDossier = {
+      ...DETAIL_AVEC_ECARTS,
+      champs: DETAIL_AVEC_ECARTS.champs.map((l) =>
+        l.champ === "dateDeNaissance" ? { ...l, valeurSaisie: "01/01/2035" } : l,
+      ),
+    };
+    const { user } = ouvrir(dossier);
+    await sectionDecision();
+
+    await user.click(valider());
+
+    await screen.findByRole("alert");
+    expect(
+      within(groupe("Date d'expiration"))
+        .getAllByRole("radio")
+        .map((r) => r.closest(".fr-radio-group")?.textContent),
+    ).toEqual(["Saisie de l'usager : 03/05/2033", "Autre valeur (correction)"]);
+  });
+
   it("carte expirée au dépôt, expiration conforme : erreur sans correction proposée (#144)", async () => {
     const dossier: DetailDossier = {
       ...DETAIL_AVEC_ECARTS,
