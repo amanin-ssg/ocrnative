@@ -14,11 +14,12 @@ public class ConsultationDUnDossier implements ConsulterDossier {
     private final DetailsDossiers details;
 
     public ConsultationDUnDossier(DetailsDossiers details) {
-        this.details = details;
+        this.details = Objects.requireNonNull(details, "details");
     }
 
     @Override
     public Optional<DetailDossier> consulter(NumeroDossier numero) {
-        return Optional.empty();
+        Objects.requireNonNull(numero, "numero");
+        return details.detail(numero);
     }
 }
