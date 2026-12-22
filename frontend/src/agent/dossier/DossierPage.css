@@ -31,6 +31,14 @@
     grid-template-areas: "document comparaison" "document decision";
   }
 
+  /*
+   * Dossier validé (#150, maquette 26) : le tableau des valeurs retenues a 5 colonnes ; un
+   * document plus étroit lui laisse la place de s'afficher sans défiler dès 1280 px.
+   */
+  .dossier-colonnes--valide {
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+
   /* Le document reste visible pendant la décision. */
   .dossier-colonnes__document {
     position: sticky;
