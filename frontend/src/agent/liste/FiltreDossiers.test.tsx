@@ -4,7 +4,10 @@ import { axe } from "vitest-axe";
 import { describe, expect, it } from "vitest";
 import { ConsultationDossiersEnMemoire } from "../../shared/adapters/memoire/ConsultationDossiersEnMemoire";
 import type { ResumeDossier } from "../../shared/dossiers/ConsultationDossiers";
-import { DOSSIERS_DU_CONTRAT } from "../../test/contrats/consultationDossiersContract";
+import {
+  DOSSIERS_DU_CONTRAT,
+  COMPTE_DU_CONTRAT,
+} from "../../test/contrats/consultationDossiersContract";
 import { renderRoute } from "../../test/renderRoute";
 
 const consultationDuContrat = () =>
@@ -74,7 +77,7 @@ describe("Filtre de la liste par statut (US-10.4)", () => {
     };
     const consultation = new ConsultationDossiersEnMemoire({
       issue: "liste",
-      dossiers: [valide, ...DOSSIERS_DU_CONTRAT],
+      dossiers: [valide, ...DOSSIERS_DU_CONTRAT.filter((d) => d.statut !== "VALIDE")],
     });
     renderRoute("/agent", { consultation });
 
@@ -143,7 +146,7 @@ describe("Filtre de la liste par statut (US-10.4)", () => {
 
     await user.click(screen.getByRole("link", { name: "Afficher tous les dossiers" }));
 
-    expect(await screen.findByText("4 dossiers")).toBeInTheDocument();
+    expect(await screen.findByText(COMPTE_DU_CONTRAT)).toBeInTheDocument();
     expect(router.state.location.search).toBe("");
     expect(await listeStatut()).toHaveDisplayValue("Tous les statuts");
   });
@@ -169,7 +172,7 @@ describe("Filtre de la liste par statut (US-10.4)", () => {
     await user.selectOptions(await listeStatut(), "Tous les statuts");
     await user.click(screen.getByRole("button", { name: "Filtrer" }));
 
-    expect(await screen.findByText("4 dossiers")).toBeInTheDocument();
+    expect(await screen.findByText(COMPTE_DU_CONTRAT)).toBeInTheDocument();
     expect(router.state.location.search).toBe("");
     expect(screen.queryByRole("link", { name: "Afficher tous les dossiers" })).toBeNull();
   });
@@ -183,7 +186,7 @@ describe("Filtre de la liste par statut (US-10.4)", () => {
 
     await router.navigate(-1);
 
-    expect(await screen.findByText("4 dossiers")).toBeInTheDocument();
+    expect(await screen.findByText(COMPTE_DU_CONTRAT)).toBeInTheDocument();
     await waitFor(async () => {
       expect(await listeStatut()).toHaveDisplayValue("Tous les statuts");
     });
@@ -193,7 +196,7 @@ describe("Filtre de la liste par statut (US-10.4)", () => {
     const consultation = consultationDuContrat();
     renderRoute("/agent?statut=xyz", { consultation });
 
-    expect(await screen.findByText("4 dossiers")).toBeInTheDocument();
+    expect(await screen.findByText(COMPTE_DU_CONTRAT)).toBeInTheDocument();
     expect(await listeStatut()).toHaveDisplayValue("Tous les statuts");
     expect(consultation.demandes).toEqual([undefined]);
   });

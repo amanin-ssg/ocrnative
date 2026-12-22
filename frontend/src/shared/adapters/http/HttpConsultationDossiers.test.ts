@@ -4,7 +4,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { ResultatConsultation, ResumeDossier } from "../../dossiers/ConsultationDossiers";
 import {
-  DOSSIERS_DU_CONTRAT,
+  dossierDuContrat,
   ECHANGES_DU_CONTRAT,
   verifierContratConsultationDossiers,
 } from "../../../test/contrats/consultationDossiersContract";
@@ -108,18 +108,18 @@ describe("HttpConsultationDossiers : GET /api/agent/dossiers", () => {
 
   it.each<[string, unknown]>([
     ["un corps qui n'est pas un tableau", { dossiers: [] }],
-    ["un statut inconnu", [{ ...DOSSIERS_DU_CONTRAT[0], statut: "REJETE" }]],
-    ["une cause inconnue", [{ ...DOSSIERS_DU_CONTRAT[3], causeEchec: "AUTRE" }]],
-    ["un numéro absent", [{ ...DOSSIERS_DU_CONTRAT[0], numero: undefined }]],
-    ["une date mal formée", [{ ...DOSSIERS_DU_CONTRAT[0], deposeLe: "20/12/2026" }]],
-    ["un nombre d'erreurs négatif", [{ ...DOSSIERS_DU_CONTRAT[1], champsEnErreur: -1 }]],
-    ["un nombre d'erreurs décimal", [{ ...DOSSIERS_DU_CONTRAT[1], champsEnErreur: 1.5 }]],
-    ["plus de 6 champs en erreur", [{ ...DOSSIERS_DU_CONTRAT[1], champsEnErreur: 7 }]],
+    ["un statut inconnu", [{ ...dossierDuContrat("SOUMIS"), statut: "REJETE" }]],
+    ["une cause inconnue", [{ ...dossierDuContrat("OCR_ECHEC"), causeEchec: "AUTRE" }]],
+    ["un numéro absent", [{ ...dossierDuContrat("SOUMIS"), numero: undefined }]],
+    ["une date mal formée", [{ ...dossierDuContrat("SOUMIS"), deposeLe: "20/12/2026" }]],
+    ["un nombre d'erreurs négatif", [{ ...dossierDuContrat("OCR_TERMINE"), champsEnErreur: -1 }]],
+    ["un nombre d'erreurs décimal", [{ ...dossierDuContrat("OCR_TERMINE"), champsEnErreur: 1.5 }]],
+    ["plus de 6 champs en erreur", [{ ...dossierDuContrat("OCR_TERMINE"), champsEnErreur: 7 }]],
     [
       "des champs en erreur hors lecture terminée",
-      [{ ...DOSSIERS_DU_CONTRAT[0], champsEnErreur: 0 }],
+      [{ ...dossierDuContrat("SOUMIS"), champsEnErreur: 0 }],
     ],
-    ["une cause hors échec", [{ ...DOSSIERS_DU_CONTRAT[1], causeEchec: "DELAI_DEPASSE" }]],
+    ["une cause hors échec", [{ ...dossierDuContrat("OCR_TERMINE"), causeEchec: "DELAI_DEPASSE" }]],
     [
       "un dossier validé avec une cause et des champs en erreur",
       [{ ...VALIDE_APRES_ECARTS, causeEchec: "DELAI_DEPASSE" }],
@@ -154,11 +154,11 @@ describe("HttpConsultationDossiers : GET /api/agent/dossiers", () => {
   });
 
   it("ne garde que les champs du contrat", async () => {
-    repondre(200, [{ ...DOSSIERS_DU_CONTRAT[0], nom: "DUPONT" }]);
+    repondre(200, [{ ...dossierDuContrat("SOUMIS"), nom: "DUPONT" }]);
 
     const resultat: ResultatConsultation = await new HttpConsultationDossiers(BACKEND).lister();
 
-    expect(resultat).toEqual({ issue: "liste", dossiers: [DOSSIERS_DU_CONTRAT[0]] });
+    expect(resultat).toEqual({ issue: "liste", dossiers: [dossierDuContrat("SOUMIS")] });
   });
 
   it("abandonne au-delà du délai maximal et renvoie une panne", async () => {

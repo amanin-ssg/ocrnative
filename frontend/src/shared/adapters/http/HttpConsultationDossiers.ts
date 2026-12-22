@@ -78,11 +78,14 @@ function resumeDuContrat(element: unknown): ResumeDossier | undefined {
   if (typeof deposeLe !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(deposeLe)) return undefined;
   if (!estStatutDossier(statut)) return undefined;
   // Invariants du résumé côté backend : un nombre d'erreurs (0 à 6) seulement pour une
-  // lecture terminée et comparée, une cause seulement pour un échec.
-  if (champsEnErreur !== null && !(statut === "OCR_TERMINE" && estNombreDErreurs(champsEnErreur)))
+  // lecture terminée et comparée, une cause seulement pour un échec. Un dossier validé garde
+  // l'un ou l'autre, jamais les deux (#12).
+  const comparable = statut === "OCR_TERMINE" || statut === "VALIDE";
+  if (champsEnErreur !== null && !(comparable && estNombreDErreurs(champsEnErreur)))
     return undefined;
-  if (causeEchec !== null && !(statut === "OCR_ECHEC" && estCauseEchec(causeEchec)))
-    return undefined;
+  const sansLecture = statut === "OCR_ECHEC" || statut === "VALIDE";
+  if (causeEchec !== null && !(sansLecture && estCauseEchec(causeEchec))) return undefined;
+  if (statut === "VALIDE" && (champsEnErreur === null) === (causeEchec === null)) return undefined;
   return {
     numero,
     deposeLe,

@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { describe, expect, it } from "vitest";
 import { ConsultationDossiersEnMemoire } from "../../shared/adapters/memoire/ConsultationDossiersEnMemoire";
-import { DOSSIERS_DU_CONTRAT } from "../../test/contrats/consultationDossiersContract";
+import {
+  DOSSIERS_DU_CONTRAT,
+  COMPTE_DU_CONTRAT,
+} from "../../test/contrats/consultationDossiersContract";
 import { renderRoute } from "../../test/renderRoute";
 
 const consultationDuContrat = () =>
@@ -56,7 +59,7 @@ describe("Navigation de la liste vers un dossier (US-10.5)", () => {
   it("annonce aussi le retour arrière du navigateur (#113)", async () => {
     const user = userEvent.setup();
     const { router } = renderRoute("/agent", { consultation: consultationDuContrat() });
-    await screen.findByText("4 dossiers");
+    await screen.findByText(COMPTE_DU_CONTRAT);
     await user.click(screen.getByRole("link", { name: "OCR-2026-000003" }));
     await titreDuDossier("OCR-2026-000003");
 
@@ -71,7 +74,7 @@ describe("Navigation de la liste vers un dossier (US-10.5)", () => {
   it("laisse le focus sur « Filtrer » quand le filtre change, sans quitter la liste", async () => {
     const user = userEvent.setup();
     renderRoute("/agent", { consultation: consultationDuContrat() });
-    await screen.findByText("4 dossiers");
+    await screen.findByText(COMPTE_DU_CONTRAT);
 
     await user.selectOptions(screen.getByRole("combobox", { name: "Statut" }), "Lecture en échec");
     await user.click(screen.getByRole("button", { name: "Filtrer" }));
@@ -84,13 +87,13 @@ describe("Navigation de la liste vers un dossier (US-10.5)", () => {
     const user = userEvent.setup();
     const consultation = consultationDuContrat();
     renderRoute("/agent", { consultation });
-    await screen.findByText("4 dossiers");
+    await screen.findByText(COMPTE_DU_CONTRAT);
     await user.click(screen.getByRole("link", { name: "OCR-2026-000004" }));
     await titreDuDossier("OCR-2026-000004");
 
     await user.click(screen.getByRole("link", { name: "Retour à la liste des dossiers" }));
 
-    await screen.findByText("4 dossiers");
+    await screen.findByText(COMPTE_DU_CONTRAT);
     await waitFor(() => expect(consultation.consultations).toBe(2));
   });
 
@@ -103,7 +106,7 @@ describe("Navigation de la liste vers un dossier (US-10.5)", () => {
 
     await user.click(screen.getByRole("link", { name: "Retour à la liste des dossiers" }));
 
-    expect(await screen.findByText("4 dossiers")).toBeInTheDocument();
+    expect(await screen.findByText(COMPTE_DU_CONTRAT)).toBeInTheDocument();
     expect(router.state.location.search).toBe("");
   });
 

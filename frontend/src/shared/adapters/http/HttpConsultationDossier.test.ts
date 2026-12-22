@@ -180,7 +180,9 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
       "une origine inconnue",
       {
         ...DETAIL_VALIDE,
-        champs: DETAIL_VALIDE.champs.map((c, i) => (i === 0 ? { ...c, origine: "AUTRE" as never } : c)),
+        champs: DETAIL_VALIDE.champs.map((c, i) =>
+          i === 0 ? { ...c, origine: "AUTRE" as never } : c,
+        ),
       },
     ],
     [
@@ -203,10 +205,7 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
       "un dossier validé sans cause ni comparaison",
       { ...DETAIL_VALIDE_APRES_ECHEC, causeEchec: null },
     ],
-    [
-      "un dossier validé comparé avec une cause",
-      { ...DETAIL_VALIDE, causeEchec: "DELAI_DEPASSE" },
-    ],
+    ["un dossier validé comparé avec une cause", { ...DETAIL_VALIDE, causeEchec: "DELAI_DEPASSE" }],
     [
       "une saisie absente",
       {

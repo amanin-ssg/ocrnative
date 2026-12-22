@@ -81,13 +81,13 @@ function Statut({ dossier: { statut, causeEchec } }: { dossier: ResumeDossier })
   );
 }
 
-function ChampsEnErreur({ dossier: { statut, champsEnErreur } }: { dossier: ResumeDossier }) {
+function ChampsEnErreur({ dossier: { causeEchec, champsEnErreur } }: { dossier: ResumeDossier }) {
   if (champsEnErreur === null) {
     return (
       <>
         <span aria-hidden="true">–</span>
         <span className="fr-sr-only">
-          {statut === "OCR_ECHEC" ? "non comparé" : "pas encore comparé"}
+          {causeEchec !== null ? "non comparé" : "pas encore comparé"}
         </span>
       </>
     );

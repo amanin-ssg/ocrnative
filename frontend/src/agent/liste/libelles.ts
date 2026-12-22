@@ -8,6 +8,7 @@ export const LIBELLES_STATUT: Record<StatutDossier, string> = {
   OCR_EN_COURS: "Lecture en cours",
   OCR_TERMINE: "Lecture terminée",
   OCR_ECHEC: "Lecture en échec",
+  VALIDE: "Validé",
 };
 
 /** Couleur DSFR du badge : le libellé porte toujours le sens, jamais la couleur seule. */
@@ -16,6 +17,7 @@ export const SEVERITE_STATUT: Record<StatutDossier, string> = {
   OCR_EN_COURS: "fr-badge--info",
   OCR_TERMINE: "fr-badge--success",
   OCR_ECHEC: "fr-badge--error",
+  VALIDE: "fr-badge--success",
 };
 
 export const LIBELLES_CAUSE: Record<CauseEchec, string> = {

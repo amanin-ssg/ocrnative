@@ -196,7 +196,7 @@ function Synthese({ ecarts }: { ecarts: number }) {
   );
 }
 
-const ATTENTES: Record<Exclude<DetailDossier["statut"], "OCR_ECHEC">, string> = {
+const ATTENTES: Record<Exclude<DetailDossier["statut"], "OCR_ECHEC" | "VALIDE">, string> = {
   SOUMIS: "Lecture en attente",
   OCR_EN_COURS: "Lecture en cours",
   OCR_TERMINE: "Comparaison en préparation",
@@ -209,6 +209,8 @@ function SansComparaison({
   dossier: DetailDossier;
   actualiser: () => void;
 }) {
+  // Validé après un échec : le contrôle manuel est fait, plus rien à annoncer (#12).
+  if (dossier.statut === "VALIDE") return null;
   if (dossier.statut === "OCR_ECHEC") {
     const cause = dossier.causeEchec === null ? "" : ` : ${LIBELLES_CAUSE[dossier.causeEchec]}`;
     return (
