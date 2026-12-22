@@ -173,7 +173,13 @@ function ContenuDuDossier({
           dossier={dossier}
         />
       )}
-      <div className="dossier-colonnes">
+      <div
+        className={
+          dossier.statut === "VALIDE"
+            ? "dossier-colonnes dossier-colonnes--valide"
+            : "dossier-colonnes"
+        }
+      >
         <div className="dossier-colonnes__comparaison">
           {dossier.statut === "VALIDE" ? (
             <TableauDesValeursRetenues dossier={dossier} />
