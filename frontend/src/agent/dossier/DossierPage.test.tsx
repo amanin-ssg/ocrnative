@@ -34,6 +34,50 @@ describe("Navigation de la liste vers un dossier (US-10.5)", () => {
     expect(screen.getByRole("combobox", { name: "Statut" })).toHaveDisplayValue("Lecture en échec");
   });
 
+  it("annonce le retour à la liste : le titre « Dossiers à vérifier » prend le focus (#113)", async () => {
+    const user = userEvent.setup();
+    renderRoute("/agent?statut=OCR_ECHEC", { consultation: consultationDuContrat() });
+    await screen.findByText("1 dossier « Lecture en échec »");
+    await user.click(screen.getByRole("link", { name: "OCR-2026-000001" }));
+    await titreDuDossier("OCR-2026-000001");
+
+    await user.click(screen.getByRole("link", { name: "Retour à la liste des dossiers" }));
+
+    const titre = await screen.findByRole("heading", { level: 1, name: "Dossiers à vérifier" });
+    await waitFor(() => {
+      expect(titre).toHaveFocus();
+    });
+    expect(titre).toHaveAttribute("tabindex", "-1");
+    expect(screen.getByRole("combobox", { name: "Statut" })).toHaveDisplayValue("Lecture en échec");
+  });
+
+  it("annonce aussi le retour arrière du navigateur (#113)", async () => {
+    const user = userEvent.setup();
+    const { router } = renderRoute("/agent", { consultation: consultationDuContrat() });
+    await screen.findByText("4 dossiers");
+    await user.click(screen.getByRole("link", { name: "OCR-2026-000003" }));
+    await titreDuDossier("OCR-2026-000003");
+
+    await router.navigate(-1);
+
+    const titre = await screen.findByRole("heading", { level: 1, name: "Dossiers à vérifier" });
+    await waitFor(() => {
+      expect(titre).toHaveFocus();
+    });
+  });
+
+  it("laisse le focus sur « Filtrer » quand le filtre change, sans quitter la liste", async () => {
+    const user = userEvent.setup();
+    renderRoute("/agent", { consultation: consultationDuContrat() });
+    await screen.findByText("4 dossiers");
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Statut" }), "Lecture en échec");
+    await user.click(screen.getByRole("button", { name: "Filtrer" }));
+
+    await screen.findByText("1 dossier « Lecture en échec »");
+    expect(screen.getByRole("button", { name: "Filtrer" })).toHaveFocus();
+  });
+
   it("recharge la liste au retour du dossier, pour montrer les statuts à jour", async () => {
     const user = userEvent.setup();
     const consultation = consultationDuContrat();
