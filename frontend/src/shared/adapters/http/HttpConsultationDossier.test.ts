@@ -8,10 +8,16 @@ import {
   DETAIL_EN_ECHEC,
   DETAIL_SANS_ECART,
   ECHANGES_DU_DETAIL,
+  OCTETS_PNG,
   verifierContratConsultationDossier,
+  verifierContratDocumentDuDossier,
 } from "../../../test/contrats/consultationDossierContract";
 import type { DetailDossier } from "../../dossiers/ConsultationDossier";
-import { DELAI_MAXIMAL_DETAIL_MS, HttpConsultationDossier } from "./HttpConsultationDossier";
+import {
+  DELAI_MAXIMAL_DETAIL_MS,
+  DELAI_MAXIMAL_DOCUMENT_MS,
+  HttpConsultationDossier,
+} from "./HttpConsultationDossier";
 
 const BACKEND = "http://backend.test";
 const DETAIL = `${BACKEND}/api/agent/dossiers/:numero`;
@@ -201,5 +207,102 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
 
   it("attend 10 s au plus par défaut", () => {
     expect(DELAI_MAXIMAL_DETAIL_MS).toBe(10_000);
+  });
+});
+
+const DOCUMENT = `${BACKEND}/api/agent/dossiers/:numero/document`;
+
+const image = (type: string, octets: Uint8Array = OCTETS_PNG) =>
+  new HttpResponse(octets, {
+    headers: {
+      "Content-Type": type,
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": "inline",
+    },
+  });
+
+const pieceIntrouvable = () =>
+  HttpResponse.json(
+    { erreurs: [{ champ: "document", code: "PIECE_INTROUVABLE" }] },
+    { status: 404 },
+  );
+
+verifierContratDocumentDuDossier("L'adaptateur HTTP", (_numero, resultat) => {
+  server.use(
+    http.get(DOCUMENT, async () => {
+      switch (resultat.issue) {
+        case "document":
+          return image(resultat.image.type, new Uint8Array(await resultat.image.arrayBuffer()));
+        case "introuvable":
+          return pieceIntrouvable();
+        case "panne":
+          return HttpResponse.error();
+      }
+    }),
+  );
+  return new HttpConsultationDossier(BACKEND);
+});
+
+describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}/document (US-11.3)", () => {
+  const documentDe = (numero = DETAIL_AVEC_ECARTS.numero, options = {}) =>
+    new HttpConsultationDossier(BACKEND, options).document(numero);
+
+  it("demande une image pour le numéro encodé, et rend ses octets tels quels", async () => {
+    let demande: Request | undefined;
+    server.use(
+      http.get(DOCUMENT, ({ request }) => {
+        demande = request;
+        return image("image/jpeg");
+      }),
+    );
+
+    const resultat = await documentDe("OCR-2026-000002");
+
+    expect(new URL(demande?.url ?? "").pathname).toBe(
+      "/api/agent/dossiers/OCR-2026-000002/document",
+    );
+    expect(demande?.headers.get("Accept")).toBe("image/png, image/jpeg");
+    if (resultat.issue !== "document") throw new Error(`Issue inattendue : ${resultat.issue}`);
+    expect(resultat.image.type).toBe("image/jpeg");
+    expect(new Uint8Array(await resultat.image.arrayBuffer())).toEqual(OCTETS_PNG);
+  });
+
+  it.each([
+    ["un autre type que JPEG ou PNG", () => image("application/pdf")],
+    ["du HTML", () => image("text/html")],
+    [
+      "un 404 pour un dossier inconnu",
+      () =>
+        HttpResponse.json(
+          { erreurs: [{ champ: "numero", code: "DOSSIER_INCONNU" }] },
+          { status: 404 },
+        ),
+    ],
+    ["un 404 sans corps du contrat", () => new HttpResponse("Not Found", { status: 404 })],
+    ["un rendu impossible (500)", () => HttpResponse.json({}, { status: 500 })],
+    ["un service indisponible (503)", () => new HttpResponse(null, { status: 503 })],
+    ["un réseau coupé", () => HttpResponse.error()],
+  ])("traduit %s en panne", async (_cas, reponse) => {
+    server.use(http.get(DOCUMENT, reponse));
+
+    await expect(documentDe()).resolves.toEqual({ issue: "panne" });
+  });
+
+  it("abandonne au-delà du délai maximal", async () => {
+    server.use(
+      http.get(DOCUMENT, async () => {
+        await delay(200);
+        return image("image/png");
+      }),
+    );
+
+    await expect(
+      documentDe(DETAIL_AVEC_ECARTS.numero, { delaiMaximalDocumentMs: 50 }),
+    ).resolves.toEqual({ issue: "panne" });
+  });
+
+  it("laisse 30 s par défaut au document, plus lourd que le détail", () => {
+    expect(DELAI_MAXIMAL_DOCUMENT_MS).toBe(30_000);
   });
 });

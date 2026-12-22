@@ -65,7 +65,17 @@ export type ResultatDetail =
   /** Réseau coupé, erreur serveur ou réponse hors contrat : l'agent peut réessayer. */
   | { issue: "panne" };
 
+export type ResultatDocument =
+  /** Recto déposé, toujours une image (JPEG ou PNG ; un PDF est rendu en PNG par le backend). */
+  | { issue: "document"; image: Blob }
+  /** Pièce absente du stockage (404 PIECE_INTROUVABLE) : définitif, rien à réessayer. */
+  | { issue: "introuvable" }
+  /** Réseau coupé, erreur serveur ou réponse hors contrat : l'agent peut réessayer. */
+  | { issue: "panne" };
+
 export interface ConsultationDossier {
   /** Ne rejette jamais : toute panne est traduite en `{ issue: "panne" }`. */
   consulter(numero: string): Promise<ResultatDetail>;
+  /** Recto déposé pour ce dossier. Ne rejette jamais. */
+  document(numero: string): Promise<ResultatDocument>;
 }
