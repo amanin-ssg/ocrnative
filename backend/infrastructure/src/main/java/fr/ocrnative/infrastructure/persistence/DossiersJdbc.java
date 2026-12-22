@@ -176,6 +176,8 @@ public class DossiersJdbc implements Dossiers {
                     champsLus(ligne, numero));
             case OCR_ECHEC -> new SuiviOcr.EnEchec(essais, instant(ligne, "debut_ocr"), instant(ligne, "fin_ocr"),
                     CauseEchecOcr.valueOf(ligne.getString("cause_echec_ocr")));
+            // un dossier validé (#12) n'est plus dans le cycle de lecture : il est lu par DetailsDossiersJdbc
+            case VALIDE -> throw new IllegalStateException("Dossier validé, hors du cycle de lecture : " + numero);
         };
     }
 
