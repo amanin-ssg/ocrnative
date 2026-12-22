@@ -41,6 +41,11 @@ export class ConsultationDossierEnMemoire implements ConsultationDossier {
     }
   }
 
+  /** Dossier connu sous ce numéro, tel qu'il serait consulté. */
+  dossier(numero: string): DetailDossier | undefined {
+    return this.dossiers.get(numero);
+  }
+
   /** Remplace l'image servie pour ce dossier. */
   deposerDocument(numero: string, image: Blob): void {
     this.documents.set(numero, image);
