@@ -38,7 +38,10 @@ describe("Envoyer mon dossier (US-6.5)", () => {
     await utilisateur.click(screen.getByRole("button", { name: ENVOYER }));
 
     const titre = await screen.findByRole("heading", { level: 1, name: "Dossier envoyé" });
-    expect(titre).toHaveFocus();
+    // Le focus est posé par un effet, après l'affichage du titre : on l'attend.
+    await waitFor(() => {
+      expect(titre).toHaveFocus();
+    });
     expect(screen.getByText("OCR-2026-000042")).toBeInTheDocument();
     expect(
       screen.getByText("Conservez ce numéro : il identifie votre dossier."),
@@ -112,9 +115,12 @@ describe("Envoyer mon dossier (US-6.5)", () => {
 
     await utilisateur.click(screen.getByRole("button", { name: ENVOYER }));
 
-    expect(
-      await screen.findByRole("alert", { name: "Le formulaire contient 1 erreur" }),
-    ).toHaveFocus();
+    const recapitulatif = await screen.findByRole("alert", {
+      name: "Le formulaire contient 1 erreur",
+    });
+    await waitFor(() => {
+      expect(recapitulatif).toHaveFocus();
+    });
     expect(champFichier()).toHaveAttribute("aria-invalid", "true");
     expect(champFichier()).toHaveAccessibleDescription(new RegExp(message));
     expect(screen.getByText("carte-recto.jpg – 2,4 Mo")).toBeInTheDocument();
@@ -156,7 +162,9 @@ describe("Envoyer mon dossier (US-6.5)", () => {
 
     const alerte = await screen.findByRole("alert", { name: "Envoi impossible" });
     expect(alerte).toHaveTextContent(PANNE);
-    expect(alerte).toHaveFocus();
+    await waitFor(() => {
+      expect(alerte).toHaveFocus();
+    });
     expect(screen.getByText("carte-recto.jpg – 2,4 Mo")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: ENVOYER })).toBeEnabled();
     expect(screen.getByRole("region", { name: "Vos informations" })).toHaveTextContent("Dupont");

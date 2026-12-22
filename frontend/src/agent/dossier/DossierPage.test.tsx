@@ -24,7 +24,9 @@ describe("Navigation de la liste vers un dossier (US-10.5)", () => {
 
     const titre = await titreDuDossier("OCR-2026-000001");
     expect(router.state.location.pathname).toBe("/agent/dossiers/OCR-2026-000001");
-    expect(titre).toHaveFocus();
+    await waitFor(() => {
+      expect(titre).toHaveFocus();
+    });
 
     await user.click(screen.getByRole("link", { name: "Retour à la liste des dossiers" }));
 
