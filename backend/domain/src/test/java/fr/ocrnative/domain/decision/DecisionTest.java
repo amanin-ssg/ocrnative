@@ -1,0 +1,281 @@
+package fr.ocrnative.domain.decision;
+
+import fr.ocrnative.domain.comparaison.ComparaisonChamp;
+import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
+import fr.ocrnative.domain.comparaison.MotifEcart;
+import fr.ocrnative.domain.dossier.NumeroDossier;
+import fr.ocrnative.domain.dossier.StatutDossier;
+import fr.ocrnative.domain.identite.SaisieDate;
+import fr.ocrnative.domain.saisie.Champ;
+import fr.ocrnative.domain.saisie.CodeErreur;
+import fr.ocrnative.domain.saisie.ErreurDeSaisie;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+/** US-12.1 (#133) : recevabilité de la décision de l'agent et valeurs retenues. */
+class DecisionTest {
+
+    static final NumeroDossier NUMERO = new NumeroDossier(2026, 3);
+    static final LocalDate LE_19_DECEMBRE_2026 = LocalDate.of(2026, 12, 19);
+    /** Un mois après le dépôt : les règles de date se jugent quand même à la date de dépôt (E1). */
+    static final Instant LE_22_JANVIER_2027 = Instant.parse("2027-01-22T10:00:00Z");
+
+    static final Map<Champ, String> SAISIES = Map.of(
+            Champ.NOM_DE_NAISSANCE, "Dupont",
+            Champ.PRENOMS, "Marie, Louise",
+            Champ.DATE_DE_NAISSANCE, "14/07/1990",
+            Champ.LIEU_DE_NAISSANCE, "Lyon (69)",
+            Champ.NUMERO_DOCUMENT, "AB12CD345",
+            Champ.DATE_EXPIRATION, "03/05/2033");
+
+    /** Le cas « écarts » de la démo : prénoms différents, lieu illisible, numéro différent. */
+    static final ComparaisonIdentite ECARTS = new ComparaisonIdentite(List.of(
+            new ComparaisonChamp(Champ.NOM_DE_NAISSANCE, "Dupont", Optional.of("DUPONT"), Optional.empty()),
+            new ComparaisonChamp(Champ.PRENOMS, "Marie, Louise", Optional.of("MARIE"),
+                    Optional.of(MotifEcart.VALEURS_DIFFERENTES)),
+            new ComparaisonChamp(Champ.DATE_DE_NAISSANCE, "14/07/1990", Optional.of("14 07 1990"), Optional.empty()),
+            new ComparaisonChamp(Champ.LIEU_DE_NAISSANCE, "Lyon (69)", Optional.empty(),
+                    Optional.of(MotifEcart.NON_LU_ILLISIBLE)),
+            new ComparaisonChamp(Champ.NUMERO_DOCUMENT, "AB12CD345", Optional.of("ab12cd845"),
+                    Optional.of(MotifEcart.VALEURS_DIFFERENTES)),
+            new ComparaisonChamp(Champ.DATE_EXPIRATION, "03/05/2033", Optional.of("03 05 2033"), Optional.empty())));
+
+    static DossierADecider lu(ComparaisonIdentite comparaison) {
+        return new DossierADecider(NUMERO, StatutDossier.OCR_TERMINE, LE_19_DECEMBRE_2026, SAISIES,
+                Optional.of(comparaison));
+    }
+
+    static DossierADecider enEchec() {
+        return new DossierADecider(NUMERO, StatutDossier.OCR_ECHEC, LE_19_DECEMBRE_2026, SAISIES, Optional.empty());
+    }
+
+    static Choix saisie() {
+        return new Choix.RetenirSaisie();
+    }
+
+    static Choix lecture() {
+        return new Choix.RetenirLecture();
+    }
+
+    static Choix texte(String correction) {
+        return new Choix.Corriger(new Correction.Texte(correction));
+    }
+
+    static Choix date(String jour, String mois, String annee) {
+        return new Choix.Corriger(new Correction.Date(new SaisieDate(jour, mois, annee)));
+    }
+
+    static ResultatDecision decider(DossierADecider dossier, Map<Champ, Choix> choix, boolean atteste) {
+        return Decision.decider(dossier, new DecisionAgent(choix, atteste), LE_22_JANVIER_2027);
+    }
+
+    static List<ErreurDeSaisie> erreurs(ResultatDecision resultat) {
+        assertThat(resultat).isInstanceOf(ResultatDecision.Refusee.class);
+        return ((ResultatDecision.Refusee) resultat).erreurs();
+    }
+
+    static ResultatDecision.Acceptee acceptee(ResultatDecision resultat) {
+        assertThat(resultat).isInstanceOf(ResultatDecision.Acceptee.class);
+        return (ResultatDecision.Acceptee) resultat;
+    }
+
+    /** Les trois écarts tranchés comme dans le scénario, plus les choix donnés. */
+    static Map<Champ, Choix> ecartsTranches(Map<Champ, Choix> enPlus) {
+        Map<Champ, Choix> choix = new HashMap<>(Map.of(Champ.PRENOMS, saisie(),
+                Champ.LIEU_DE_NAISSANCE, texte("Lyon 3e (69)"), Champ.NUMERO_DOCUMENT, lecture()));
+        choix.putAll(enPlus);
+        return choix;
+    }
+
+    @Test
+    void des_ecarts_tranches_valident_le_dossier_avec_l_origine_de_chaque_valeur() {
+        ResultatDecision.Acceptee validation = acceptee(decider(lu(ECARTS), ecartsTranches(Map.of()), false));
+
+        assertThat(validation.numero()).isEqualTo(NUMERO);
+        assertThat(validation.valideLe()).isEqualTo(LE_22_JANVIER_2027);
+        assertThat(validation.valeurs())
+                .extracting(ValeurRetenue::champ, ValeurRetenue::origine, ValeurRetenue::valeur,
+                        ValeurRetenue::correctionBrute)
+                .containsExactly(
+                        tuple(Champ.NOM_DE_NAISSANCE, OrigineValeur.SAISIE, "Dupont", Optional.empty()),
+                        tuple(Champ.PRENOMS, OrigineValeur.SAISIE, "Marie, Louise", Optional.empty()),
+                        tuple(Champ.DATE_DE_NAISSANCE, OrigineValeur.SAISIE, "14/07/1990", Optional.empty()),
+                        tuple(Champ.LIEU_DE_NAISSANCE, OrigineValeur.CORRECTION, "Lyon 3e (69)", Optional.of("Lyon 3e (69)")),
+                        // la lecture retenue est normalisée comme une saisie
+                        tuple(Champ.NUMERO_DOCUMENT, OrigineValeur.LECTURE, "AB12CD845", Optional.empty()),
+                        tuple(Champ.DATE_EXPIRATION, OrigineValeur.SAISIE, "03/05/2033", Optional.empty()));
+    }
+
+    @Test
+    void une_correction_est_normalisee_et_sa_saisie_brute_est_gardee() {
+        ResultatDecision.Acceptee validation = acceptee(decider(lu(ECARTS), ecartsTranches(Map.of(
+                Champ.LIEU_DE_NAISSANCE, texte("  Lyon   3e (69) "),
+                Champ.DATE_EXPIRATION, date("3", "5", "2033"))), false));
+
+        assertThat(validation.valeurs().get(3).valeur()).isEqualTo("Lyon 3e (69)");
+        assertThat(validation.valeurs().get(3).correctionBrute()).contains("  Lyon   3e (69) ");
+        assertThat(validation.valeurs().get(5)).isEqualTo(new ValeurRetenue(Champ.DATE_EXPIRATION,
+                OrigineValeur.CORRECTION, "03/05/2033", Optional.of("3/5/2033")));
+    }
+
+    @Test
+    void une_date_lue_retenue_est_relue_au_format_jj_mm_aaaa() {
+        ResultatDecision.Acceptee validation = acceptee(decider(lu(ECARTS), ecartsTranches(Map.of(
+                Champ.DATE_DE_NAISSANCE, lecture())), false));
+
+        assertThat(validation.valeurs().get(2)).isEqualTo(
+                new ValeurRetenue(Champ.DATE_DE_NAISSANCE, OrigineValeur.LECTURE, "14/07/1990", Optional.empty()));
+    }
+
+    @Test
+    void un_ecart_non_tranche_est_refuse_avec_CHOIX_OBLIGATOIRE() {
+        Map<Champ, Choix> choix = ecartsTranches(Map.of());
+        choix.remove(Champ.PRENOMS);
+
+        assertThat(erreurs(decider(lu(ECARTS), choix, false)))
+                .containsExactly(new ErreurDeSaisie(Champ.PRENOMS, CodeErreur.CHOIX_OBLIGATOIRE));
+    }
+
+    @Test
+    void une_correction_suit_les_regles_de_la_saisie() {
+        assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.DATE_EXPIRATION, date("31", "02", "2030"))),
+                false))).containsExactly(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.DATE_INEXISTANTE));
+        assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.LIEU_DE_NAISSANCE, texte(" "))), false)))
+                .containsExactly(new ErreurDeSaisie(Champ.LIEU_DE_NAISSANCE, CodeErreur.OBLIGATOIRE));
+    }
+
+    @ParameterizedTest(name = "expiration corrigée au {0} : {1}")
+    @CsvSource({
+            "20/12/2026, ''",
+            "19/12/2026, ''",
+            "18/12/2026, DOCUMENT_EXPIRE",
+            "19/12/2036, ''",
+            "20/12/2036, EXPIRATION_TROP_LOINTAINE"})
+    void les_regles_de_date_se_jugent_a_la_date_de_depot(String expiration, String code) {
+        String[] parties = expiration.split("/");
+
+        ResultatDecision resultat = decider(lu(ECARTS), ecartsTranches(Map.of(Champ.DATE_EXPIRATION,
+                date(parties[0], parties[1], parties[2]))), false);
+
+        if (code.isEmpty()) {
+            assertThat(resultat).isInstanceOf(ResultatDecision.Acceptee.class);
+        } else {
+            assertThat(erreurs(resultat)).containsExactly(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.valueOf(code)));
+        }
+    }
+
+    @Test
+    void les_regles_croisees_s_appliquent_aux_valeurs_retenues() {
+        assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.DATE_EXPIRATION, date("01", "01", "1990"))),
+                false))).containsExactly(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.EXPIRATION_AVANT_NAISSANCE));
+        // une naissance corrigée est comparée à l'expiration retenue (la saisie, ici 03/05/2033)
+        assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.DATE_DE_NAISSANCE, date("04", "05", "2033"))),
+                false))).contains(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.EXPIRATION_AVANT_NAISSANCE));
+    }
+
+    @Test
+    void la_lecture_d_un_champ_non_lu_ne_peut_pas_etre_retenue() {
+        assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.LIEU_DE_NAISSANCE, lecture())), false)))
+                .containsExactly(new ErreurDeSaisie(Champ.LIEU_DE_NAISSANCE, CodeErreur.LECTURE_INDISPONIBLE));
+    }
+
+    @Test
+    void une_lecture_retenue_doit_respecter_les_regles_de_la_saisie() {
+        ComparaisonIdentite dateIlleLisible = new ComparaisonIdentite(ECARTS.champs().stream()
+                .map(champ -> champ.champ() == Champ.DATE_DE_NAISSANCE
+                        ? new ComparaisonChamp(Champ.DATE_DE_NAISSANCE, "14/07/1990", Optional.of("14 O7 1990"),
+                        Optional.of(MotifEcart.DATE_NON_INTERPRETABLE))
+                        : champ)
+                .toList());
+
+        assertThat(erreurs(decider(lu(dateIlleLisible), ecartsTranches(Map.of(Champ.DATE_DE_NAISSANCE, lecture())),
+                false))).containsExactly(new ErreurDeSaisie(Champ.DATE_DE_NAISSANCE, CodeErreur.DATE_MAL_FORMEE));
+    }
+
+    @Test
+    void les_erreurs_viennent_toutes_dans_l_ordre_du_formulaire() {
+        Map<Champ, Choix> choix = new HashMap<>(Map.of(Champ.DATE_EXPIRATION, date("31", "02", "2030"),
+                Champ.LIEU_DE_NAISSANCE, lecture(), Champ.NUMERO_DOCUMENT, texte("12")));
+
+        assertThat(erreurs(decider(lu(ECARTS), choix, false))).containsExactly(
+                new ErreurDeSaisie(Champ.PRENOMS, CodeErreur.CHOIX_OBLIGATOIRE),
+                new ErreurDeSaisie(Champ.LIEU_DE_NAISSANCE, CodeErreur.LECTURE_INDISPONIBLE),
+                new ErreurDeSaisie(Champ.NUMERO_DOCUMENT, CodeErreur.FORMAT_NUMERO_DOCUMENT),
+                new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.DATE_INEXISTANTE));
+    }
+
+    @Test
+    void apres_un_echec_la_saisie_est_retenue_si_le_controle_manuel_est_atteste() {
+        ResultatDecision.Acceptee validation = acceptee(decider(enEchec(),
+                Map.of(Champ.DATE_EXPIRATION, date("3", "05", "2034")), true));
+
+        assertThat(validation.valeurs()).extracting(ValeurRetenue::origine).containsExactly(OrigineValeur.SAISIE,
+                OrigineValeur.SAISIE, OrigineValeur.SAISIE, OrigineValeur.SAISIE, OrigineValeur.SAISIE,
+                OrigineValeur.CORRECTION);
+        assertThat(validation.valeurs()).extracting(ValeurRetenue::valeur).containsExactly("Dupont", "Marie, Louise",
+                "14/07/1990", "Lyon (69)", "AB12CD345", "03/05/2034");
+    }
+
+    @Test
+    void apres_un_echec_le_controle_manuel_doit_etre_atteste() {
+        assertThat(erreurs(decider(enEchec(), Map.of(), false)))
+                .containsExactly(new ErreurDeSaisie(Champ.CONTROLE_MANUEL, CodeErreur.CONTROLE_MANUEL_OBLIGATOIRE));
+        assertThat(erreurs(decider(enEchec(), Map.of(Champ.PRENOMS, texte("")), false))).containsExactly(
+                new ErreurDeSaisie(Champ.PRENOMS, CodeErreur.OBLIGATOIRE),
+                new ErreurDeSaisie(Champ.CONTROLE_MANUEL, CodeErreur.CONTROLE_MANUEL_OBLIGATOIRE));
+    }
+
+    @Test
+    void apres_un_echec_aucune_lecture_ne_peut_etre_retenue() {
+        assertThat(erreurs(decider(enEchec(), Map.of(Champ.NOM_DE_NAISSANCE, lecture()), true)))
+                .containsExactly(new ErreurDeSaisie(Champ.NOM_DE_NAISSANCE, CodeErreur.LECTURE_INDISPONIBLE));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = StatutDossier.class, names = {"SOUMIS", "OCR_EN_COURS"})
+    void un_dossier_pas_encore_lu_n_est_pas_validable(StatutDossier statut) {
+        DossierADecider dossier = new DossierADecider(NUMERO, statut, LE_19_DECEMBRE_2026, SAISIES, Optional.empty());
+
+        assertThat(decider(dossier, Map.of(), true))
+                .isEqualTo(new ResultatDecision.NonValidable(CodeErreur.DOSSIER_NON_VALIDABLE));
+    }
+
+    @Test
+    void un_dossier_lu_pas_encore_compare_n_est_pas_validable() {
+        DossierADecider dossier = new DossierADecider(NUMERO, StatutDossier.OCR_TERMINE, LE_19_DECEMBRE_2026, SAISIES,
+                Optional.empty());
+
+        assertThat(decider(dossier, ecartsTranches(Map.of()), true))
+                .isEqualTo(new ResultatDecision.NonValidable(CodeErreur.DOSSIER_NON_VALIDABLE));
+    }
+
+    @Test
+    void un_dossier_deja_valide_le_reste() {
+        DossierADecider dossier = new DossierADecider(NUMERO, StatutDossier.VALIDE, LE_19_DECEMBRE_2026, SAISIES,
+                Optional.of(ECARTS));
+
+        assertThat(decider(dossier, ecartsTranches(Map.of()), false))
+                .isEqualTo(new ResultatDecision.NonValidable(CodeErreur.DOSSIER_DEJA_VALIDE));
+    }
+
+    @Test
+    void la_comparaison_figee_n_est_pas_modifiee() {
+        ComparaisonIdentite avant = new ComparaisonIdentite(ECARTS.champs());
+
+        decider(lu(ECARTS), ecartsTranches(Map.of()), false);
+
+        assertThat(ECARTS).isEqualTo(avant);
+    }
+}
