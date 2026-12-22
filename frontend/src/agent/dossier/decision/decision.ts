@@ -1,8 +1,14 @@
 import type {
   ChampDuDossier,
   DetailDossier,
+  LigneDuDossier,
   OrigineValeur,
 } from "../../../shared/dossiers/ConsultationDossier";
+import type {
+  ChampRetenu,
+  DemandeDeValidation,
+  ErreurDeValidation,
+} from "../../../shared/dossiers/ValidationDossier";
 import { CHAMPS_DU_DOSSIER } from "../../../shared/dossiers/ConsultationDossier";
 import type { DateCalendaire } from "../../../shared/horloge/Horloge";
 import {
@@ -11,7 +17,7 @@ import {
   type SaisieIdentite,
 } from "../../../shared/identite/saisieIdentite";
 import type { CodeErreur } from "../../../shared/identite/validation/codes";
-import { messageErreur } from "../../../shared/identite/validation/messages";
+import { aUnMessage, messageErreur } from "../../../shared/identite/validation/messages";
 import { validerSaisie } from "../../../shared/identite/validation/validerSaisie";
 
 /**
@@ -204,3 +210,78 @@ export function libelleDeCible(cible: CibleDErreur): string {
 
 /** Ordre du récapitulatif : celui du formulaire, puis la case. */
 export const CIBLES_DANS_L_ORDRE: readonly CibleDErreur[] = [...CHAMPS_DU_DOSSIER, CONTROLE_MANUEL];
+
+/** Corps de la validation (#135) : chaque champ tranché ; la correction seulement si corrigé. */
+export function demandeDeValidation(
+  dossier: DetailDossier,
+  decision: Decision,
+): DemandeDeValidation {
+  return {
+    champs: dossier.champs.flatMap(({ champ }): ChampRetenu[] => {
+      const retenue = decision.choix[champ];
+      if (retenue === undefined) return [];
+      const correction = decision.corrections[champ];
+      return retenue === "CORRECTION"
+        ? [{ champ, retenue, correction: correction ?? "" }]
+        : [{ champ, retenue }];
+    }),
+    controleManuelAtteste: decision.controleAtteste,
+  };
+}
+
+export type ValeurRetenueAffichee = {
+  ligne: LigneDuDossier;
+  valeur: string;
+  origine: OrigineValeur;
+};
+
+/** Valeur que la validation retiendra pour chacun des 6 champs, pour la confirmation. */
+export function valeursAConfirmer(
+  dossier: DetailDossier,
+  decision: Decision,
+): ValeurRetenueAffichee[] {
+  return dossier.champs.map((ligne) => {
+    const origine = decision.choix[ligne.champ] ?? "SAISIE";
+    const correction = decision.corrections[ligne.champ] ?? "";
+    const valeur =
+      origine === "LECTURE"
+        ? (ligne.valeurLue ?? "")
+        : origine === "SAISIE"
+          ? ligne.valeurSaisie
+          : typeof correction === "string"
+            ? correction.trim()
+            : [correction.jour.padStart(2, "0"), correction.mois.padStart(2, "0"), correction.annee]
+                .map((partie) => partie.trim())
+                .join("/");
+    return { ligne, valeur, origine };
+  });
+}
+
+const CODES_DE_DECISION: readonly string[] = [
+  "CHOIX_OBLIGATOIRE",
+  "LECTURE_INDISPONIBLE",
+  "CONTROLE_MANUEL_OBLIGATOIRE",
+];
+
+/**
+ * Erreurs d'un 400 du backend, sur les champs du formulaire ; `undefined` si l'une d'elles est
+ * inconnue du front (champ ou code) : l'agent ne saurait pas quoi corriger, c'est une panne.
+ */
+export function erreursDuBackend(
+  erreurs: readonly ErreurDeValidation[],
+): ErreursDecision | undefined {
+  const traduites: ErreursDecision = {};
+  for (const { champ, code } of erreurs) {
+    if (champ === CONTROLE_MANUEL) {
+      if (code !== "CONTROLE_MANUEL_OBLIGATOIRE") return undefined;
+      traduites[CONTROLE_MANUEL] = code;
+      continue;
+    }
+    if (!(CHAMPS_DU_DOSSIER as readonly string[]).includes(champ)) return undefined;
+    const cible = champ as ChampDuDossier;
+    if (CODES_DE_DECISION.includes(code)) traduites[cible] ??= code as CodeDecision;
+    else if (aUnMessage(cible, code)) traduites[cible] ??= code;
+    else return undefined;
+  }
+  return traduites;
+}

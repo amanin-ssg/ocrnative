@@ -20,7 +20,6 @@ import {
   libelleDeCible,
   messageDeDecision,
   modeDeDecision,
-  validerCible,
   validerDecision,
   type CibleDErreur,
   type CodeDecision,
@@ -42,6 +41,8 @@ type DecisionDeLAgentProps = {
 };
 
 const ID_CONTROLE = "decision-controle";
+/** « Valider le dossier… », où revient le focus quand la confirmation se referme. */
+export const ID_VALIDER = "decision-valider";
 const idRadio = (champ: ChampDuDossier, origine: OrigineValeur) => `decision-${champ}-${origine}`;
 const idCorrection = (champ: ChampDuDossier) => `decision-${champ}-correction`;
 const idMessage = (cible: CibleDErreur) => `decision-${cible}-message`;
@@ -84,26 +85,37 @@ export function DecisionDeLAgent({
   useEffect(() => {
     signalerErreurs(enErreur);
   }, [enErreur, signalerErreurs]);
+  // Une décision retirée (dossier validé) n'a plus d'erreur à signaler.
+  useEffect(
+    () => () => {
+      signalerErreurs(false);
+    },
+    [signalerErreurs],
+  );
 
   if (mode === undefined) return null;
 
   /** Applique un changement et retire l'erreur de la cible dès qu'elle est corrigée. */
-  const modifier = (cible: CibleDErreur, suivante: Decision) => {
+  const modifier = (suivante: Decision) => {
     setDecision(suivante);
-    if (erreurs[cible] === undefined) return;
-    const code = validerCible(dossier, suivante, cible);
-    setErreurs((courantes) => {
-      const autres = Object.fromEntries(
-        Object.entries(courantes).filter(([c]) => c !== cible),
-      ) as ErreursDecision;
-      return code === undefined ? autres : { ...autres, [cible]: code };
-    });
+    if (Object.keys(erreurs).length === 0) return;
+    // Les erreurs affichées suivent la décision : retirées une fois corrigées, et une erreur
+    // croisée (E2) suit la date dont elle dépend.
+    const toutes = validerDecision(dossier, suivante);
+    setErreurs((courantes) =>
+      Object.fromEntries(
+        Object.keys(courantes).flatMap((c) => {
+          const code = toutes[c as CibleDErreur];
+          return code === undefined ? [] : [[c, code]];
+        }),
+      ),
+    );
   };
   const choisir = (champ: ChampDuDossier, origine: OrigineValeur) => {
-    modifier(champ, { ...decision, choix: { ...decision.choix, [champ]: origine } });
+    modifier({ ...decision, choix: { ...decision.choix, [champ]: origine } });
   };
   const corriger = (champ: ChampDuDossier, correction: Correction) => {
-    modifier(champ, { ...decision, corrections: { ...decision.corrections, [champ]: correction } });
+    modifier({ ...decision, corrections: { ...decision.corrections, [champ]: correction } });
   };
 
   const soumettre = (event: SyntheticEvent<HTMLFormElement>) => {
@@ -177,11 +189,11 @@ export function DecisionDeLAgent({
               cochee={decision.controleAtteste}
               erreur={erreurs[CONTROLE_MANUEL]}
               cocher={(controleAtteste) => {
-                modifier(CONTROLE_MANUEL, { ...decision, controleAtteste });
+                modifier({ ...decision, controleAtteste });
               }}
             />
           )}
-          <button type="submit" className="fr-btn decision__valider">
+          <button type="submit" id={ID_VALIDER} className="fr-btn decision__valider">
             Valider le dossier…
           </button>
           <p className="fr-text--sm fr-mt-1w fr-mb-0">

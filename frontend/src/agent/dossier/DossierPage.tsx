@@ -14,7 +14,15 @@ import { DocumentDuDossier } from "./DocumentDuDossier";
 import "./DossierPage.css";
 import { syntheseDesEcarts } from "./libellesDuDetail";
 import { adresseDeRetour } from "./retourALaListe";
-import { TableauDeComparaison, TableauDesSaisies } from "./TableauDuDossier";
+import {
+  TableauDeComparaison,
+  TableauDesSaisies,
+  TableauDesValeursRetenues,
+} from "./TableauDuDossier";
+import { valeursAConfirmer } from "./decision/decision";
+import { AlerteDeValidation } from "./validation/AlerteDeValidation";
+import { FenetreDeConfirmation } from "./validation/FenetreDeConfirmation";
+import { useValidationDuDossier } from "./validation/useValidationDuDossier";
 import { useDetailDossier } from "./useDetailDossier";
 
 const NUMERO_DE_DOSSIER = /^OCR-\d{4}-\d{6}$/;
@@ -134,9 +142,6 @@ const LIGNE_D_INFORMATIONS = {
   alignItems: "center",
 } as const;
 
-/** Confirmation et envoi de la décision : US-12.5 (#137). */
-const confirmerPlusTard = () => undefined;
-
 function ContenuDuDossier({
   dossier,
   actualiser,
@@ -146,6 +151,7 @@ function ContenuDuDossier({
   actualiser: () => void;
   signalerErreurs: (enErreur: boolean) => void;
 }) {
+  const validation = useValidationDuDossier(dossier);
   return (
     <>
       <div className="fr-mb-3w" style={LIGNE_D_INFORMATIONS}>
@@ -160,9 +166,18 @@ function ContenuDuDossier({
         <span>Déposé le {formaterDateDeDepot(dossier.deposeLe)}</span>
         {dossier.champsEnErreur !== null && <Synthese ecarts={dossier.champsEnErreur} />}
       </div>
+      {validation.alerte !== undefined && (
+        <AlerteDeValidation
+          issue={validation.alerte.issue}
+          envoi={validation.alerte.envoi}
+          dossier={dossier}
+        />
+      )}
       <div className="dossier-colonnes">
         <div className="dossier-colonnes__comparaison">
-          {dossier.comparee ? (
+          {dossier.statut === "VALIDE" ? (
+            <TableauDesValeursRetenues dossier={dossier} />
+          ) : dossier.comparee ? (
             <TableauDeComparaison champs={dossier.champs} />
           ) : (
             <>
@@ -183,11 +198,21 @@ function ContenuDuDossier({
         <div className="dossier-colonnes__decision">
           <DecisionDeLAgent
             dossier={dossier}
-            demanderConfirmation={confirmerPlusTard}
+            demanderConfirmation={validation.demanderConfirmation}
             signalerErreurs={signalerErreurs}
+            erreursDuServeur={validation.erreursDuServeur}
           />
         </div>
       </div>
+      {validation.aConfirmer !== undefined && (
+        <FenetreDeConfirmation
+          numero={dossier.numero}
+          valeurs={valeursAConfirmer(dossier, validation.aConfirmer)}
+          enCours={validation.enCours}
+          confirmer={validation.confirmer}
+          revenir={validation.revenir}
+        />
+      )}
     </>
   );
 }

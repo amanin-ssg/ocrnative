@@ -232,6 +232,26 @@ describe("Décision de l'agent sur les écarts (US-12.4)", () => {
     expect(within(expiration).getByRole("radio", { name: /^Saisie de l'usager/ })).toHaveFocus();
   });
 
+  it("met à jour l'erreur croisée de l'expiration dès que la naissance est corrigée (E2)", async () => {
+    const { user } = ouvrir(DETAIL_EN_ECHEC);
+    await sectionDecision();
+    await user.click(screen.getByRole("checkbox", { name: /^J'ai contrôlé/ }));
+    const naissance = groupe("Date de naissance");
+    await user.click(within(naissance).getByRole("radio", { name: "Autre valeur (correction)" }));
+    await user.type(within(naissance).getByRole("textbox", { name: "Jour" }), "1");
+    await user.type(within(naissance).getByRole("textbox", { name: "Mois" }), "1");
+    await user.type(within(naissance).getByRole("textbox", { name: "Année" }), "2034");
+    await user.click(valider());
+    expect(groupe("Date d'expiration")).toHaveAccessibleDescription(
+      "La date d'expiration doit être après la date de naissance",
+    );
+
+    await user.clear(within(naissance).getByRole("textbox", { name: "Année" }));
+    await user.type(within(naissance).getByRole("textbox", { name: "Année" }), "1990");
+
+    expect(groupe("Date d'expiration")).not.toHaveAccessibleDescription(/après la date/);
+  });
+
   it("ne présente aucune violation d'accessibilité, avec ou sans erreurs", async () => {
     const { user, container } = ouvrir(DETAIL_AVEC_ECARTS);
     await sectionDecision();

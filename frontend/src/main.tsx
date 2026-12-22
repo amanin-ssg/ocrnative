@@ -1,3 +1,5 @@
+import { HttpValidationDossier } from "./shared/adapters/http/HttpValidationDossier";
+import { ValidationDossierProvider } from "./shared/dossiers/ValidationDossierProvider";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -34,7 +36,9 @@ createRoot(root).render(
           <DepotDossierProvider depot={new HttpDepotDossier()}>
             <ConsultationDossiersProvider consultation={new HttpConsultationDossiers()}>
               <ConsultationDossierProvider detail={new HttpConsultationDossier()}>
-                <RouterProvider router={router} />
+                <ValidationDossierProvider validation={new HttpValidationDossier()}>
+                  <RouterProvider router={router} />
+                </ValidationDossierProvider>
               </ConsultationDossierProvider>
             </ConsultationDossiersProvider>
           </DepotDossierProvider>
