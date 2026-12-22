@@ -152,6 +152,57 @@ describe("Décision de l'agent : contrôle local (US-12.4)", () => {
     });
   });
 
+  it("revalide toute l'identité retenue : une naissance corrigée rend l'expiration conforme fautive (E2)", () => {
+    const decision = avecChoix(DETAIL_EN_ECHEC, {
+      choix: { ...decisionInitiale(DETAIL_EN_ECHEC).choix, dateDeNaissance: "CORRECTION" },
+      corrections: { dateDeNaissance: { jour: "1", mois: "1", annee: "2035" } },
+      controleAtteste: true,
+    });
+    const ecarts = avecChoix(DETAIL_AVEC_ECARTS, {
+      choix: { prenoms: "SAISIE", lieuDeNaissance: "SAISIE", numeroDocument: "SAISIE" },
+    });
+    const naissanceCorrigee = {
+      ...DETAIL_AVEC_ECARTS,
+      champs: DETAIL_AVEC_ECARTS.champs.map((l) =>
+        l.champ === "dateDeNaissance" ? { ...l, valeurSaisie: "01/01/2035" } : l,
+      ),
+    };
+
+    expect(validerDecision(DETAIL_EN_ECHEC, decision)).toEqual({
+      dateDeNaissance: "DATE_NAISSANCE_FUTURE",
+      dateExpiration: "EXPIRATION_AVANT_NAISSANCE",
+    });
+    // Un champ conforme, donc sans groupe, reçoit aussi son erreur.
+    expect(validerDecision(naissanceCorrigee, ecarts)).toEqual({
+      dateDeNaissance: "DATE_NAISSANCE_FUTURE",
+      dateExpiration: "EXPIRATION_AVANT_NAISSANCE",
+    });
+  });
+
+  it("contrôle une lecture retenue avec les règles de la saisie", () => {
+    const dossier = {
+      ...DETAIL_AVEC_ECARTS,
+      champs: DETAIL_AVEC_ECARTS.champs.map((l) =>
+        l.champ === "numeroDocument" ? { ...l, valeurLue: "AB12CD8" } : l,
+      ),
+    };
+    const decision = avecChoix(dossier, {
+      choix: { prenoms: "SAISIE", lieuDeNaissance: "SAISIE", numeroDocument: "LECTURE" },
+    });
+
+    expect(validerDecision(dossier, decision)).toEqual({
+      numeroDocument: "FORMAT_NUMERO_DOCUMENT",
+    });
+  });
+
+  it("revalide une saisie conforme à la date de dépôt", () => {
+    const dossier = { ...DETAIL_SANS_ECART, deposeLe: "2034-01-02" };
+
+    expect(validerDecision(dossier, decisionInitiale(dossier))).toEqual({
+      dateExpiration: "DOCUMENT_EXPIRE",
+    });
+  });
+
   it("exige la case de contrôle manuel après un échec de lecture", () => {
     expect(validerDecision(DETAIL_EN_ECHEC, decisionInitiale(DETAIL_EN_ECHEC))).toEqual({
       controleManuelAtteste: "CONTROLE_MANUEL_OBLIGATOIRE",

@@ -176,6 +176,62 @@ describe("Décision de l'agent sur les écarts (US-12.4)", () => {
     expect(saisie).toHaveFocus();
   });
 
+  it("signale sous son groupe une lecture retenue qui enfreint les règles de la saisie", async () => {
+    const dossier: DetailDossier = {
+      ...DETAIL_AVEC_ECARTS,
+      champs: DETAIL_AVEC_ECARTS.champs.map((l) =>
+        l.champ === "prenoms" ? { ...l, valeurLue: "MARIE@" } : l,
+      ),
+    };
+    const { user } = ouvrir(dossier);
+    await sectionDecision();
+    await user.click(screen.getByRole("radio", { name: "Lecture de la carte : MARIE@" }));
+    await user.click(screen.getByRole("radio", { name: "Saisie de l'usager : Lyon (69)" }));
+    await user.click(screen.getByRole("radio", { name: "Saisie de l'usager : AB12CD345" }));
+    await user.click(valider());
+
+    const recapitulatif = await screen.findByRole("alert", {
+      name: "La décision contient 1 erreur",
+    });
+    expect(groupe("Prénoms")).toHaveAccessibleDescription(
+      "Les prénoms ne peuvent contenir que des lettres de l'alphabet latin, espaces, virgules, traits d'union et apostrophes",
+    );
+    expect(recapitulatif).toBeInTheDocument();
+  });
+
+  it("ajoute un groupe pour une erreur sur un champ sans écart (E2)", async () => {
+    const dossier: DetailDossier = {
+      ...DETAIL_AVEC_ECARTS,
+      champs: DETAIL_AVEC_ECARTS.champs.map((l) =>
+        l.champ === "dateDeNaissance" ? { ...l, valeurSaisie: "01/01/2035" } : l,
+      ),
+    };
+    const { user } = ouvrir(dossier);
+    await sectionDecision();
+    await user.click(screen.getByRole("radio", { name: "Saisie de l'usager : Marie, Louise" }));
+    await user.click(screen.getByRole("radio", { name: "Saisie de l'usager : Lyon (69)" }));
+    await user.click(screen.getByRole("radio", { name: "Saisie de l'usager : AB12CD345" }));
+
+    await user.click(valider());
+
+    const recapitulatif = await screen.findByRole("alert", {
+      name: "La décision contient 2 erreurs",
+    });
+    const expiration = groupe("Date d'expiration");
+    expect(
+      within(expiration).getByRole("radio", { name: "Saisie de l'usager : 03/05/2033" }),
+    ).toBeChecked();
+    expect(expiration).toHaveAccessibleDescription(
+      "La date d'expiration doit être après la date de naissance",
+    );
+    await user.click(
+      within(recapitulatif).getByRole("link", {
+        name: "Date d'expiration : La date d'expiration doit être après la date de naissance",
+      }),
+    );
+    expect(within(expiration).getByRole("radio", { name: /^Saisie de l'usager/ })).toHaveFocus();
+  });
+
   it("ne présente aucune violation d'accessibilité, avec ou sans erreurs", async () => {
     const { user, container } = ouvrir(DETAIL_AVEC_ECARTS);
     await sectionDecision();
@@ -302,7 +358,10 @@ describe("Décision de l'agent : composant (US-12.4)", () => {
         dossier={DETAIL_AVEC_ECARTS}
         demanderConfirmation={() => undefined}
         signalerErreurs={signalerErreurs}
-        erreursDuServeur={{ soumission: 1, erreurs: { lieuDeNaissance: "LECTURE_INDISPONIBLE" } }}
+        erreursDuServeur={{
+          soumission: 1,
+          erreurs: { lieuDeNaissance: "LECTURE_INDISPONIBLE", dateExpiration: "DOCUMENT_EXPIRE" },
+        }}
       />,
     );
 
