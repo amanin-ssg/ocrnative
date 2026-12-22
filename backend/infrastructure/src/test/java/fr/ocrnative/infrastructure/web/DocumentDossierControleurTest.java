@@ -108,4 +108,31 @@ class DocumentDossierControleurTest {
         assertThat(journaux.getAll()).contains("RenduImpossible", "OCR-2026-000003")
                 .doesNotContain("Dupont", "AB12CD345");
     }
+
+    /** L'adaptateur du front demande une image : les erreurs restent du JSON lisible, pas un 406. */
+    @Test
+    void avec_un_accept_d_image_les_erreurs_restent_en_json(CapturedOutput journaux) throws Exception {
+        String accept = "image/png, image/jpeg";
+        resultat = new DocumentDuDossier.PieceIntrouvable();
+        mockMvc().perform(get("/api/agent/dossiers/OCR-2026-000003/document").header("Accept", accept))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(content().json("""
+                        {"erreurs": [{"champ": "document", "code": "PIECE_INTROUVABLE"}]}""", true));
+
+        resultat = new DocumentDuDossier.DossierInconnu();
+        mockMvc().perform(get("/api/agent/dossiers/OCR-2026-000999/document").header("Accept", accept))
+                .andExpect(status().isNotFound())
+                .andExpect(content().json("""
+                        {"erreurs": [{"champ": "numero", "code": "DOSSIER_INCONNU"}]}""", true));
+
+        casDUsage = numero -> {
+            throw new IllegalStateException("panne");
+        };
+        mockMvc().perform(get("/api/agent/dossiers/OCR-2026-000003/document").header("Accept", accept))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().json("""
+                        {"message": "Erreur interne, réessayez plus tard"}""", true));
+        assertThat(journaux.getAll()).doesNotContain("HttpMediaTypeNotAcceptableException");
+    }
 }

@@ -83,11 +83,12 @@ class DocumentDossierIT {
         return appeler(dossier.numero().valeur());
     }
 
+    /** Avec l'en-tête Accept de l'adaptateur du front, qui demande une image. */
     private HttpResponse<byte[]> appeler(String numero) throws IOException, InterruptedException {
         try (HttpClient client = HttpClient.newHttpClient()) {
             return client.send(HttpRequest.newBuilder(
                             URI.create("http://localhost:" + port + "/api/agent/dossiers/" + numero + "/document"))
-                    .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+                    .header("Accept", "image/png, image/jpeg").GET().build(), HttpResponse.BodyHandlers.ofByteArray());
         }
     }
 
