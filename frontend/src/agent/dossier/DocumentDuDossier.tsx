@@ -10,6 +10,15 @@ import { useDocumentDuDossier } from "./useDocumentDuDossier";
 export function DocumentDuDossier({ dossier }: { dossier: DetailDossier }) {
   const { data, refetch } = useDocumentDuDossier(dossier.numero);
   const titre = useId();
+  const titreRef = useRef<HTMLHeadingElement>(null);
+  // « Réessayer » disparaît quand le document arrive : le focus revient au titre de la zone (#129).
+  const focusARendreRef = useRef(false);
+  useEffect(() => {
+    if (!focusARendreRef.current) return;
+    focusARendreRef.current = false;
+    const actif = document.activeElement;
+    if (actif === null || actif === document.body) titreRef.current?.focus();
+  }, [data]);
 
   return (
     <section
@@ -17,7 +26,7 @@ export function DocumentDuDossier({ dossier }: { dossier: DetailDossier }) {
       className="fr-p-2w"
       style={{ border: "1px solid var(--border-default-grey)" }}
     >
-      <h2 id={titre} className="fr-h6 fr-mb-2w">
+      <h2 id={titre} ref={titreRef} tabIndex={-1} className="fr-h6 fr-mb-2w">
         Document déposé
       </h2>
       {data === undefined ? (
@@ -36,7 +45,10 @@ export function DocumentDuDossier({ dossier }: { dossier: DetailDossier }) {
           <button
             type="button"
             className="fr-btn fr-btn--sm fr-mt-1w"
-            onClick={() => void refetch()}
+            onClick={() => {
+              focusARendreRef.current = true;
+              void refetch();
+            }}
           >
             Réessayer
           </button>
