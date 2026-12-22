@@ -366,12 +366,16 @@ describe("Décision de l'agent : composant (US-12.4)", () => {
     );
 
     const recapitulatif = await screen.findByRole("alert", {
-      name: "La décision contient 1 erreur",
+      name: "La décision contient 2 erreurs",
     });
 
     await waitFor(() => {
       expect(recapitulatif).toHaveFocus();
     });
+    // Erreur du serveur sur un champ sans écart : son groupe s'ouvre, saisie préchoisie.
+    expect(groupe("Date d'expiration")).toHaveAccessibleDescription(
+      "La carte était expirée au dépôt : la date d'expiration doit être celle du dépôt ou plus tard",
+    );
     expect(groupe("Lieu de naissance")).toHaveAccessibleDescription(
       "Rien n'a été lu sur la carte pour « Lieu de naissance » : choisissez une autre valeur",
     );

@@ -65,7 +65,9 @@ export function DecisionDeLAgent({
   const titreId = useId();
   const mode = modeDeDecision(dossier);
   const champs = champsADecider(dossier);
-  const [decision, setDecision] = useState(() => decisionInitiale(dossier));
+  const [decision, setDecision] = useState(() =>
+    ouvrirLesChampsFautifs(dossier, decisionInitiale(dossier), erreursDuServeur?.erreurs ?? {}),
+  );
   const [erreurs, setErreurs] = useState<ErreursDecision>(() => erreursDuServeur?.erreurs ?? {});
   const [soumission, setSoumission] = useState(erreursDuServeur === undefined ? 0 : 1);
   // Nouvelles erreurs du backend : affichées comme celles d'une soumission locale.
@@ -73,6 +75,7 @@ export function DecisionDeLAgent({
   if (erreursDuServeur !== serveurAffiche) {
     setServeurAffiche(erreursDuServeur);
     if (erreursDuServeur !== undefined) {
+      setDecision(ouvrirLesChampsFautifs(dossier, decision, erreursDuServeur.erreurs));
       setErreurs(erreursDuServeur.erreurs);
       setSoumission((n) => n + 1);
     }
@@ -108,6 +111,7 @@ export function DecisionDeLAgent({
     const trouvees = validerDecision(dossier, decision);
     setErreurs(trouvees);
     if (Object.keys(trouvees).length > 0) {
+      setDecision(ouvrirLesChampsFautifs(dossier, decision, trouvees));
       setSoumission((n) => n + 1);
       return;
     }
@@ -148,7 +152,9 @@ export function DecisionDeLAgent({
           />
         )}
         {dossier.champs
-          .filter((ligne) => champs.includes(ligne.champ))
+          .filter(
+            (ligne) => champs.includes(ligne.champ) || decision.choix[ligne.champ] !== undefined,
+          )
           .map((ligne) => (
             <GroupeDeChoix
               key={ligne.champ}
@@ -185,6 +191,23 @@ export function DecisionDeLAgent({
       </form>
     </section>
   );
+}
+
+/**
+ * Un champ sans écart mais en erreur (règle revalidée, E2, erreur du backend) devient un groupe,
+ * saisie préchoisie, pour que l'agent puisse le corriger. Il le reste ensuite.
+ */
+function ouvrirLesChampsFautifs(
+  dossier: DetailDossier,
+  decision: Decision,
+  erreurs: ErreursDecision,
+): Decision {
+  const aDecider = champsADecider(dossier);
+  const choix = { ...decision.choix };
+  for (const { champ } of dossier.champs) {
+    if (erreurs[champ] !== undefined && !aDecider.includes(champ)) choix[champ] ??= "SAISIE";
+  }
+  return { ...decision, choix };
 }
 
 /** Élément que le lien du récapitulatif focalise : bouton radio, correction ou case. */

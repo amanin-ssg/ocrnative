@@ -12,7 +12,7 @@ import {
 } from "../../../shared/identite/saisieIdentite";
 import type { CodeErreur } from "../../../shared/identite/validation/codes";
 import { messageErreur } from "../../../shared/identite/validation/messages";
-import { validerChamp } from "../../../shared/identite/validation/validerSaisie";
+import { validerSaisie } from "../../../shared/identite/validation/validerSaisie";
 
 /**
  * Décision de l'agent (US-12.4) : pour chaque champ à trancher, la valeur retenue (saisie,
@@ -72,11 +72,18 @@ export function decisionInitiale(dossier: DetailDossier): Decision {
   return { choix, corrections: {}, controleAtteste: false };
 }
 
-/** Contrôle local de toute la décision, avant la confirmation. */
+/**
+ * Contrôle local de toute la décision, avant la confirmation : choix de chaque champ tranché,
+ * puis les 6 valeurs retenues revalidées comme le fait le backend, quelle que soit leur origine,
+ * à la date de dépôt (E1) et ensemble (E2). Un champ conforme peut donc recevoir une erreur.
+ */
 export function validerDecision(dossier: DetailDossier, decision: Decision): ErreursDecision {
   const erreurs: ErreursDecision = {};
-  for (const champ of champsADecider(dossier)) {
-    const code = validerChampDecide(dossier, decision, champ);
+  const aDecider = new Set(champsADecider(dossier));
+  const regles = validerSaisie(valeursRetenues(dossier, decision), dateDeDepot(dossier));
+  for (const champ of CHAMPS_DU_DOSSIER) {
+    const code =
+      (aDecider.has(champ) ? erreurDeChoix(dossier, decision, champ) : undefined) ?? regles[champ];
     if (code !== undefined) erreurs[champ] = code;
   }
   if (modeDeDecision(dossier) === "controleManuel" && !decision.controleAtteste) {
@@ -85,19 +92,16 @@ export function validerDecision(dossier: DetailDossier, decision: Decision): Err
   return erreurs;
 }
 
-/** Contrôle d'un seul champ ou de la case, pour retirer une erreur dès qu'elle est corrigée. */
+/** Contrôle d'une seule cible, pour retirer son erreur dès qu'elle est corrigée. */
 export function validerCible(
   dossier: DetailDossier,
   decision: Decision,
   cible: CibleDErreur,
 ): CodeDecision | undefined {
-  if (cible === CONTROLE_MANUEL) {
-    return decision.controleAtteste ? undefined : "CONTROLE_MANUEL_OBLIGATOIRE";
-  }
-  return validerChampDecide(dossier, decision, cible);
+  return validerDecision(dossier, decision)[cible];
 }
 
-function validerChampDecide(
+function erreurDeChoix(
   dossier: DetailDossier,
   decision: Decision,
   champ: ChampDuDossier,
@@ -107,9 +111,7 @@ function validerChampDecide(
   if (choix === "LECTURE" && ligneDu(dossier, champ).valeurLue === null) {
     return "LECTURE_INDISPONIBLE";
   }
-  if (choix !== "CORRECTION") return undefined;
-  // Règles de la saisie usager, dates évaluées au dépôt (E1), croisées sur les valeurs retenues (E2).
-  return validerChamp(valeursRetenues(dossier, decision), champ, dateDeDepot(dossier));
+  return undefined;
 }
 
 function ligneDu(dossier: DetailDossier, champ: ChampDuDossier) {
