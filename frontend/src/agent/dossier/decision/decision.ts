@@ -46,7 +46,12 @@ export const CONTROLE_MANUEL = "controleManuelAtteste";
 export type CibleDErreur = ChampDuDossier | typeof CONTROLE_MANUEL;
 
 export type CodeDecision =
-  CodeErreur | "CHOIX_OBLIGATOIRE" | "LECTURE_INDISPONIBLE" | "CONTROLE_MANUEL_OBLIGATOIRE";
+  | CodeErreur
+  | "CHOIX_OBLIGATOIRE"
+  | "LECTURE_INDISPONIBLE"
+  | "CONTROLE_MANUEL_OBLIGATOIRE"
+  // Lecture ou correction envoyée pour un champ conforme (#144) : seul le backend la refuse.
+  | "CHOIX_INATTENDU";
 
 /** Au plus une erreur par champ, plus celle de la case de contrôle manuel. */
 export type ErreursDecision = Partial<Record<CibleDErreur, CodeDecision>>;
@@ -194,6 +199,8 @@ export function messageDeDecision(cible: CibleDErreur, code: CodeDecision): stri
       return `Rien n'a été lu sur la carte pour « ${libelle} » : choisissez une autre valeur`;
     case "CONTROLE_MANUEL_OBLIGATOIRE":
       return messageDeDecision(CONTROLE_MANUEL, code);
+    case "CHOIX_INATTENDU":
+      return `« ${libelle} » est conforme à la carte : retenez la saisie de l'usager`;
     case "OBLIGATOIRE":
       return OBLIGATOIRE[cible];
     case "DOCUMENT_EXPIRE":
@@ -257,11 +264,17 @@ export function valeursAConfirmer(
   });
 }
 
+/** Codes propres à la décision, portés par le choix et non par une valeur corrigée. */
 const CODES_DE_DECISION: readonly string[] = [
   "CHOIX_OBLIGATOIRE",
   "LECTURE_INDISPONIBLE",
   "CONTROLE_MANUEL_OBLIGATOIRE",
-];
+  "CHOIX_INATTENDU",
+] satisfies Exclude<CodeDecision, CodeErreur>[];
+
+/** Erreur d'une règle de saisie, portée par la valeur corrigée plutôt que par le choix. */
+export const estErreurDeSaisie = (code: CodeDecision): code is CodeErreur =>
+  !CODES_DE_DECISION.includes(code);
 
 /**
  * Erreurs d'un 400 du backend, sur les champs du formulaire ; `undefined` si l'une d'elles est

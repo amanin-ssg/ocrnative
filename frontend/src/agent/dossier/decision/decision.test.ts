@@ -303,6 +303,15 @@ describe("Décision de l'agent : erreurs 400 du backend (#135)", () => {
     }
   });
 
+  it("traduit CHOIX_INATTENDU (#144) : seule la saisie d'un champ conforme peut être retenue", () => {
+    const traduites = erreursDuBackend([{ champ: "nomDeNaissance", code: "CHOIX_INATTENDU" }]);
+
+    expect(traduites).toEqual({ nomDeNaissance: "CHOIX_INATTENDU" });
+    expect(messageDeDecision("nomDeNaissance", "CHOIX_INATTENDU")).toBe(
+      "« Nom de naissance » est conforme à la carte : retenez la saisie de l'usager",
+    );
+  });
+
   it.each([
     ["un champ inconnu", [{ champ: "nomDUsage", code: "OBLIGATOIRE" }]],
     ["un code inconnu", [{ champ: "prenoms", code: "AUTRE" }]],
