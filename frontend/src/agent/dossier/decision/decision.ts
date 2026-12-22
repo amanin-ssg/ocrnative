@@ -1,8 +1,14 @@
 import type {
   ChampDuDossier,
   DetailDossier,
+  LigneDuDossier,
   OrigineValeur,
 } from "../../../shared/dossiers/ConsultationDossier";
+import type {
+  ChampRetenu,
+  DemandeDeValidation,
+  ErreurDeValidation,
+} from "../../../shared/dossiers/ValidationDossier";
 import { CHAMPS_DU_DOSSIER } from "../../../shared/dossiers/ConsultationDossier";
 import type { DateCalendaire } from "../../../shared/horloge/Horloge";
 import {
@@ -11,7 +17,7 @@ import {
   type SaisieIdentite,
 } from "../../../shared/identite/saisieIdentite";
 import type { CodeErreur } from "../../../shared/identite/validation/codes";
-import { messageErreur } from "../../../shared/identite/validation/messages";
+import { aUnMessage, messageErreur } from "../../../shared/identite/validation/messages";
 import { validerSaisie } from "../../../shared/identite/validation/validerSaisie";
 
 /**
@@ -40,7 +46,12 @@ export const CONTROLE_MANUEL = "controleManuelAtteste";
 export type CibleDErreur = ChampDuDossier | typeof CONTROLE_MANUEL;
 
 export type CodeDecision =
-  CodeErreur | "CHOIX_OBLIGATOIRE" | "LECTURE_INDISPONIBLE" | "CONTROLE_MANUEL_OBLIGATOIRE";
+  | CodeErreur
+  | "CHOIX_OBLIGATOIRE"
+  | "LECTURE_INDISPONIBLE"
+  | "CONTROLE_MANUEL_OBLIGATOIRE"
+  // Lecture ou correction envoyée pour un champ conforme (#144) : seul le backend la refuse.
+  | "CHOIX_INATTENDU";
 
 /** Au plus une erreur par champ, plus celle de la case de contrôle manuel. */
 export type ErreursDecision = Partial<Record<CibleDErreur, CodeDecision>>;
@@ -188,6 +199,8 @@ export function messageDeDecision(cible: CibleDErreur, code: CodeDecision): stri
       return `Rien n'a été lu sur la carte pour « ${libelle} » : choisissez une autre valeur`;
     case "CONTROLE_MANUEL_OBLIGATOIRE":
       return messageDeDecision(CONTROLE_MANUEL, code);
+    case "CHOIX_INATTENDU":
+      return `« ${libelle} » est conforme à la carte : retenez la saisie de l'usager`;
     case "OBLIGATOIRE":
       return OBLIGATOIRE[cible];
     case "DOCUMENT_EXPIRE":
@@ -204,3 +217,84 @@ export function libelleDeCible(cible: CibleDErreur): string {
 
 /** Ordre du récapitulatif : celui du formulaire, puis la case. */
 export const CIBLES_DANS_L_ORDRE: readonly CibleDErreur[] = [...CHAMPS_DU_DOSSIER, CONTROLE_MANUEL];
+
+/** Corps de la validation (#135) : chaque champ tranché ; la correction seulement si corrigé. */
+export function demandeDeValidation(
+  dossier: DetailDossier,
+  decision: Decision,
+): DemandeDeValidation {
+  return {
+    champs: dossier.champs.flatMap(({ champ }): ChampRetenu[] => {
+      const retenue = decision.choix[champ];
+      if (retenue === undefined) return [];
+      const correction = decision.corrections[champ];
+      return retenue === "CORRECTION"
+        ? [{ champ, retenue, correction: correction ?? "" }]
+        : [{ champ, retenue }];
+    }),
+    controleManuelAtteste: decision.controleAtteste,
+  };
+}
+
+export type ValeurRetenueAffichee = {
+  ligne: LigneDuDossier;
+  valeur: string;
+  origine: OrigineValeur;
+};
+
+/** Valeur que la validation retiendra pour chacun des 6 champs, pour la confirmation. */
+export function valeursAConfirmer(
+  dossier: DetailDossier,
+  decision: Decision,
+): ValeurRetenueAffichee[] {
+  return dossier.champs.map((ligne) => {
+    const origine = decision.choix[ligne.champ] ?? "SAISIE";
+    const correction = decision.corrections[ligne.champ] ?? "";
+    const valeur =
+      origine === "LECTURE"
+        ? (ligne.valeurLue ?? "")
+        : origine === "SAISIE"
+          ? ligne.valeurSaisie
+          : typeof correction === "string"
+            ? correction.trim()
+            : [correction.jour.padStart(2, "0"), correction.mois.padStart(2, "0"), correction.annee]
+                .map((partie) => partie.trim())
+                .join("/");
+    return { ligne, valeur, origine };
+  });
+}
+
+/** Codes propres à la décision, portés par le choix et non par une valeur corrigée. */
+const CODES_DE_DECISION: readonly string[] = [
+  "CHOIX_OBLIGATOIRE",
+  "LECTURE_INDISPONIBLE",
+  "CONTROLE_MANUEL_OBLIGATOIRE",
+  "CHOIX_INATTENDU",
+] satisfies Exclude<CodeDecision, CodeErreur>[];
+
+/** Erreur d'une règle de saisie, portée par la valeur corrigée plutôt que par le choix. */
+export const estErreurDeSaisie = (code: CodeDecision): code is CodeErreur =>
+  !CODES_DE_DECISION.includes(code);
+
+/**
+ * Erreurs d'un 400 du backend, sur les champs du formulaire ; `undefined` si l'une d'elles est
+ * inconnue du front (champ ou code) : l'agent ne saurait pas quoi corriger, c'est une panne.
+ */
+export function erreursDuBackend(
+  erreurs: readonly ErreurDeValidation[],
+): ErreursDecision | undefined {
+  const traduites: ErreursDecision = {};
+  for (const { champ, code } of erreurs) {
+    if (champ === CONTROLE_MANUEL) {
+      if (code !== "CONTROLE_MANUEL_OBLIGATOIRE") return undefined;
+      traduites[CONTROLE_MANUEL] = code;
+      continue;
+    }
+    if (!(CHAMPS_DU_DOSSIER as readonly string[]).includes(champ)) return undefined;
+    const cible = champ as ChampDuDossier;
+    if (CODES_DE_DECISION.includes(code)) traduites[cible] ??= code as CodeDecision;
+    else if (aUnMessage(cible, code)) traduites[cible] ??= code;
+    else return undefined;
+  }
+  return traduites;
+}

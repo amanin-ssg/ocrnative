@@ -1,7 +1,9 @@
 import type {
   ChampDuDossier,
   DetailDossier,
+  LigneDuDossier,
   MotifEcart,
+  OrigineValeur,
   TypePiece,
 } from "../../shared/dossiers/ConsultationDossier";
 import { CHAMPS_COMPARES } from "../liste/libelles";
@@ -52,4 +54,37 @@ export function alternativeDuDocument({ numero, causeEchec }: DetailDossier): st
   return causeEchec === "DOCUMENT_NON_RECONNU"
     ? `Document déposé pour le dossier ${numero}`
     : `Recto de la carte d'identité déposée pour le dossier ${numero}`;
+}
+
+/** Origine d'une valeur retenue, telle que l'agent la lit (maquettes 25 et 28). */
+export function libelleDOrigine(ligne: LigneDuDossier, origine: OrigineValeur): string {
+  switch (origine) {
+    case "SAISIE":
+      return ligne.verdict === "CONFORME" ? "Saisie (conforme)" : "Saisie de l'usager";
+    case "LECTURE":
+      return "Lecture de la carte";
+    case "CORRECTION":
+      return "Correction de l'agent";
+  }
+}
+
+/** Instant ISO → « 22/12/2026 », à l'heure de Paris (le service est français). */
+export function formaterDateDeValidation(instant: string): string {
+  return new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(instant));
+}
+
+/** « 1 correction, 1 valeur lue retenue. » ; rien quand toutes les saisies sont gardées. */
+export function resumeDeValidation({ champs }: DetailDossier): string {
+  const corrections = champs.filter((l) => l.origine === "CORRECTION").length;
+  const lues = champs.filter((l) => l.origine === "LECTURE").length;
+  const parties = [
+    corrections > 0 ? `${String(corrections)} correction${corrections > 1 ? "s" : ""}` : "",
+    lues > 0 ? `${String(lues)} valeur${lues > 1 ? "s lues retenues" : " lue retenue"}` : "",
+  ].filter((partie) => partie !== "");
+  return parties.length === 0 ? "" : `${parties.join(", ")}.`;
 }

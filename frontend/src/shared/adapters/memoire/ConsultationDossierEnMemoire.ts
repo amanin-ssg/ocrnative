@@ -41,6 +41,16 @@ export class ConsultationDossierEnMemoire implements ConsultationDossier {
     }
   }
 
+  /** Le dossier n'existe plus : DOSSIER_INCONNU. */
+  retirer(numero: string): void {
+    this.dossiers.delete(numero);
+  }
+
+  /** Dossier connu sous ce numéro, tel qu'il serait consulté. */
+  dossier(numero: string): DetailDossier | undefined {
+    return this.dossiers.get(numero);
+  }
+
   /** Remplace l'image servie pour ce dossier. */
   deposerDocument(numero: string, image: Blob): void {
     this.documents.set(numero, image);

@@ -8,9 +8,11 @@ import {
   DETAIL_VALIDE,
 } from "../../../test/contrats/consultationDossierContract";
 import { lireTableCommune } from "../../../test/tableCommune";
+import { ECHANGES_DE_LA_VALIDATION } from "../../../test/contrats/validationDossierContract";
 import {
   champsADecider,
   decisionInitiale,
+  erreursDuBackend,
   messageDeDecision,
   modeDeDecision,
   validerDecision,
@@ -283,4 +285,38 @@ describe("Contrat front / back : corrections et table unique des règles (US-12.
       expect(erreurs[champ] ?? "valide").toBe(code);
     },
   );
+});
+
+describe("Décision de l'agent : erreurs 400 du backend (#135)", () => {
+  const refus = ECHANGES_DE_LA_VALIDATION.filter(
+    (e) => e.statut === 400 && Array.isArray((e.corps as { erreurs?: unknown }).erreurs),
+  );
+
+  it.each(
+    refus.map((e) => [e.cas, e.corps as { erreurs: { champ: string; code: string }[] }] as const),
+  )("sait afficher chaque erreur de l'échange « %s » du contrat", (_cas, { erreurs }) => {
+    const traduites = erreursDuBackend(erreurs);
+
+    expect(traduites).toBeDefined();
+    for (const [cible, code] of Object.entries(traduites ?? {})) {
+      expect(messageDeDecision(cible as never, code)).not.toBe("");
+    }
+  });
+
+  it("traduit CHOIX_INATTENDU (#144) : seule la saisie d'un champ conforme peut être retenue", () => {
+    const traduites = erreursDuBackend([{ champ: "nomDeNaissance", code: "CHOIX_INATTENDU" }]);
+
+    expect(traduites).toEqual({ nomDeNaissance: "CHOIX_INATTENDU" });
+    expect(messageDeDecision("nomDeNaissance", "CHOIX_INATTENDU")).toBe(
+      "« Nom de naissance » est conforme à la carte : retenez la saisie de l'usager",
+    );
+  });
+
+  it.each([
+    ["un champ inconnu", [{ champ: "nomDUsage", code: "OBLIGATOIRE" }]],
+    ["un code inconnu", [{ champ: "prenoms", code: "AUTRE" }]],
+    ["un code inattendu sur la case", [{ champ: "controleManuelAtteste", code: "OBLIGATOIRE" }]],
+  ])("refuse %s : l'agent ne saurait pas quoi corriger", (_cas, erreurs) => {
+    expect(erreursDuBackend(erreurs)).toBeUndefined();
+  });
 });

@@ -98,3 +98,27 @@ export function empreinteDeLaPiece(reference: string): string {
   );
   return sortie.split(/\s+/)[0] ?? "";
 }
+
+export type ValeurRetenue = {
+  champ: string;
+  origine: string;
+  valeur: string;
+  correctionBrute: string;
+};
+
+/**
+ * Valeurs retenues par l'agent pour ce dossier (table valeur_retenue, #12), dans l'ordre du
+ * formulaire ; vide tant que le dossier n'est pas validé.
+ */
+export function valeursRetenues(numero: string): ValeurRetenue[] {
+  verifierNumero(numero);
+  return requete(
+    "SELECT v.champ, v.origine, v.valeur, coalesce(v.correction_brute, '') FROM valeur_retenue v " +
+      `JOIN dossier d ON d.id = v.dossier_id WHERE d.numero = '${numero}' ORDER BY v.ordre`,
+  ).map(([champ = "", origine = "", valeur = "", correctionBrute = ""]) => ({
+    champ,
+    origine,
+    valeur,
+    correctionBrute,
+  }));
+}
