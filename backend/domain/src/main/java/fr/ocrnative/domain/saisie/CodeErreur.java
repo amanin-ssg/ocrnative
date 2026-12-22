@@ -22,6 +22,8 @@ public enum CodeErreur {
     PDF_PLUSIEURS_PAGES,
     /** Décision de l'agent (#133) : un écart n'a pas été tranché. */
     CHOIX_OBLIGATOIRE,
+    /** Décision de l'agent (#144) : une lecture ou une correction est envoyée pour un champ conforme. */
+    CHOIX_INATTENDU,
     /** Décision de l'agent : la lecture est retenue pour un champ qui n'a pas été lu. */
     LECTURE_INDISPONIBLE,
     /** Décision de l'agent : après un échec de lecture, le contrôle sur le document n'est pas attesté. */

@@ -28,7 +28,10 @@ import java.util.regex.Pattern;
 /**
  * Règles de recevabilité de la décision de l'agent (#133).
  * <ul>
- *     <li>OCR_TERMINE comparé : un champ conforme retient la saisie sans action ; chaque écart doit être tranché, et
+ *     <li>OCR_TERMINE comparé : un champ conforme retient la saisie sans action. Une lecture y est refusée
+ *     (CHOIX_INATTENDU), une correction aussi, sauf si la saisie seule est refusée par les règles à la date de dépôt ;
+ *     une carte expirée au dépôt reste refusée (DOCUMENT_EXPIRE), correction ou non (BO, #144). Chaque écart doit être
+ *     tranché, et
  *     la lecture ne se retient que si elle existe.</li>
  *     <li>OCR_ECHEC : la saisie est retenue sauf correction, et le contrôle manuel doit être attesté.</li>
  *     <li>Toute valeur retenue (saisie, lecture ou correction) passe par les règles de la saisie usager
@@ -58,6 +61,7 @@ public final class Decision {
             return new ResultatDecision.NonValidable(CodeErreur.DOSSIER_NON_VALIDABLE);
         }
 
+        Map<Champ, CodeErreur> refusSaisie = compare ? refusDeLaSaisie(dossier) : Map.of();
         Map<Champ, Candidate> candidates = new EnumMap<>(Champ.class);
         Map<Champ, CodeErreur> erreurs = new EnumMap<>(Champ.class);
         for (Champ champ : ComparaisonIdentite.CHAMPS_COMPARES) {
@@ -65,6 +69,19 @@ public final class Decision {
             String saisie = compareDuChamp.map(ComparaisonChamp::saisie).orElse(dossier.saisies().get(champ));
             Optional<String> lue = compareDuChamp.flatMap(ComparaisonChamp::lue);
             Choix choix = decision.choix().get(champ);
+            boolean conforme = compareDuChamp.map(ComparaisonChamp::verdict).filter(Verdict.CONFORME::equals).isPresent();
+            if (conforme && choix != null && !(choix instanceof Choix.RetenirSaisie)) {
+                // #144 : un champ conforme retient la saisie, sans action de l'agent, sauf à corriger une saisie
+                // elle-même refusée par les règles (à la date de dépôt) ; une carte expirée au dépôt ne se rattrape
+                // pas : la saisie est alors gardée, et le refus est DOCUMENT_EXPIRE.
+                boolean correction = choix instanceof Choix.Corriger;
+                if (correction && refusSaisie.containsValue(CodeErreur.DOCUMENT_EXPIRE)) {
+                    choix = new Choix.RetenirSaisie();
+                } else if (!correction || !corrigeable(champ, refusSaisie)) {
+                    erreurs.put(champ, CodeErreur.CHOIX_INATTENDU);
+                    continue;
+                }
+            }
             if (choix == null) {
                 boolean ecart = compareDuChamp.map(ComparaisonChamp::verdict).orElse(Verdict.CONFORME) == Verdict.EN_ERREUR;
                 if (ecart) {
@@ -150,6 +167,31 @@ public final class Decision {
             String[] parties = SEPARATEURS_DE_DATE.split(((String) brute).strip());
             return parties.length == 3 ? Optional.of(new SaisieDate(parties[0], parties[1], parties[2])) : Optional.empty();
         }
+    }
+
+    /** Les refus que la saisie seule recevrait des règles, à la date de dépôt (#144). */
+    private static Map<Champ, CodeErreur> refusDeLaSaisie(DossierADecider dossier) {
+        Map<Champ, Candidate> saisies = new EnumMap<>(Champ.class);
+        for (Champ champ : ComparaisonIdentite.CHAMPS_COMPARES) {
+            String saisie = dossier.comparaison().map(comparaison -> comparaison.champ(champ).saisie())
+                    .orElse(dossier.saisies().get(champ));
+            saisies.put(champ, new Candidate(OrigineValeur.SAISIE, saisie, Optional.empty()));
+        }
+        SaisieIdentite saisie = new SaisieIdentite(texte(saisies, Champ.NOM_DE_NAISSANCE), null,
+                texte(saisies, Champ.PRENOMS), saisies.get(Champ.DATE_DE_NAISSANCE).enDate().orElse(null),
+                texte(saisies, Champ.LIEU_DE_NAISSANCE), texte(saisies, Champ.NUMERO_DOCUMENT),
+                saisies.get(Champ.DATE_EXPIRATION).enDate().orElse(null));
+        Map<Champ, CodeErreur> refus = new EnumMap<>(Champ.class);
+        if (IdentiteDeclaree.valider(saisie, aLaDateDe(dossier.soumisLe())) instanceof ResultatValidation.Invalide invalide) {
+            invalide.erreurs().forEach(erreur -> refus.putIfAbsent(erreur.champ(), erreur.code()));
+        }
+        return refus;
+    }
+
+    /** Un champ conforme se corrige si sa saisie est refusée ; une règle croisée (E2) ouvre les deux dates. */
+    private static boolean corrigeable(Champ champ, Map<Champ, CodeErreur> refusSaisie) {
+        return refusSaisie.containsKey(champ) || DecisionAgent.DATES.contains(champ)
+                && refusSaisie.get(Champ.DATE_EXPIRATION) == CodeErreur.EXPIRATION_AVANT_NAISSANCE;
     }
 
     private static String texte(Map<Champ, Candidate> candidates, Champ champ) {

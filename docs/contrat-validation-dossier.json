@@ -1,5 +1,5 @@
 {
-  "description": "Contrat de POST /api/agent/dossiers/{numero}/validation (US-12.3, #135), rejoué tel quel par le backend (MockMvc + faux port) et par le front (MSW + adaptateur HTTP). Corps de la requête : champs, un élément par champ tranché, avec retenue SAISIE, LECTURE ou CORRECTION ; correction est un texte, ou { jour, mois, annee } pour une date, et seulement avec CORRECTION ; les champs conformes et, après un échec de lecture, les champs non corrigés peuvent être omis (saisie retenue). controleManuelAtteste est obligatoire (booléen). 200 : le détail du dossier validé, même forme que GET /api/agent/dossiers/{numero} (docs/contrat-detail-dossier.json). 400 : erreurs par champ, codes de docs/regles-saisie-identite.csv et CHOIX_OBLIGATOIRE, LECTURE_INDISPONIBLE, CONTROLE_MANUEL_OBLIGATOIRE (champ controleManuelAtteste) ; un corps mal formé (champ inconnu ou répété, retenue inconnue, correction absente, en trop ou du mauvais type) donne 400 { message }. 404 DOSSIER_INCONNU. 409 DOSSIER_DEJA_VALIDE ou DOSSIER_NON_VALIDABLE (champ statut). Toutes les réponses en Cache-Control no-store. Les règles de date (DOCUMENT_EXPIRE, EXPIRATION_TROP_LOINTAINE) s'évaluent à la date de dépôt.",
+  "description": "Contrat de POST /api/agent/dossiers/{numero}/validation (US-12.3, #135), rejoué tel quel par le backend (MockMvc + faux port) et par le front (MSW + adaptateur HTTP). Corps de la requête : champs, un élément par champ tranché, avec retenue SAISIE, LECTURE ou CORRECTION ; correction est un texte, ou { jour, mois, annee } pour une date, et seulement avec CORRECTION ; les champs conformes et, après un échec de lecture, les champs non corrigés peuvent être omis (saisie retenue). controleManuelAtteste est obligatoire (booléen). 200 : le détail du dossier validé, même forme que GET /api/agent/dossiers/{numero} (docs/contrat-detail-dossier.json). 400 : erreurs par champ, codes de docs/regles-saisie-identite.csv et CHOIX_OBLIGATOIRE, CHOIX_INATTENDU (lecture ou correction sur un champ conforme, #144 ; un choix SAISIE y est toléré, et une correction est acceptée si la saisie seule est refusée par les règles à la date de dépôt, sauf carte expirée au dépôt : DOCUMENT_EXPIRE sur dateExpiration, même corrigée), LECTURE_INDISPONIBLE, CONTROLE_MANUEL_OBLIGATOIRE (champ controleManuelAtteste) ; un corps mal formé (champ inconnu ou répété, retenue inconnue, correction absente, en trop ou du mauvais type) donne 400 { message }. 404 DOSSIER_INCONNU. 409 DOSSIER_DEJA_VALIDE ou DOSSIER_NON_VALIDABLE (champ statut). Toutes les réponses en Cache-Control no-store. Les règles de date (DOCUMENT_EXPIRE, EXPIRATION_TROP_LOINTAINE) s'évaluent à la date de dépôt.",
   "echanges": [
     {
       "cas": "écarts tranchés",
@@ -251,6 +251,82 @@
           {
             "champ": "dateExpiration",
             "code": "DATE_INEXISTANTE"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "correction d'un champ conforme",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000003/validation",
+      "corpsRequete": {
+        "champs": [
+          {
+            "champ": "nomDeNaissance",
+            "retenue": "CORRECTION",
+            "correction": "Durand"
+          },
+          {
+            "champ": "prenoms",
+            "retenue": "SAISIE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "retenue": "SAISIE"
+          },
+          {
+            "champ": "numeroDocument",
+            "retenue": "SAISIE"
+          }
+        ],
+        "controleManuelAtteste": false
+      },
+      "statut": 400,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "nomDeNaissance",
+            "code": "CHOIX_INATTENDU"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "carte expirée au dépôt, expiration conforme corrigée",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000003/validation",
+      "corpsRequete": {
+        "champs": [
+          {
+            "champ": "prenoms",
+            "retenue": "SAISIE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "retenue": "SAISIE"
+          },
+          {
+            "champ": "numeroDocument",
+            "retenue": "SAISIE"
+          },
+          {
+            "champ": "dateExpiration",
+            "retenue": "CORRECTION",
+            "correction": {
+              "jour": "03",
+              "mois": "05",
+              "annee": "2033"
+            }
+          }
+        ],
+        "controleManuelAtteste": false
+      },
+      "statut": 400,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "dateExpiration",
+            "code": "DOCUMENT_EXPIRE"
           }
         ]
       }
