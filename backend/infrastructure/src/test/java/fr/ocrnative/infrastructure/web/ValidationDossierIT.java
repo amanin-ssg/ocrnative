@@ -162,6 +162,23 @@ class ValidationDossierIT {
         assertThat(journaux.getAll().substring(avant)).doesNotContain(DONNEES_PERSONNELLES);
     }
 
+    /** #144 : un champ conforme garde la saisie ; le corriger par l'API est refusé, sans rien écrire. */
+    @Test
+    void corriger_un_champ_conforme_repond_400_CHOIX_INATTENDU_sans_rien_ecrire() throws Exception {
+        Dossier dossier = luAvecEcarts();
+
+        HttpResponse<String> reponse = valider(dossier.numero().valeur(), """
+                {"champs": [{"champ": "nomDeNaissance", "retenue": "CORRECTION", "correction": "Durand"},
+                            {"champ": "prenoms", "retenue": "SAISIE"}, {"champ": "lieuDeNaissance", "retenue": "SAISIE"},
+                            {"champ": "numeroDocument", "retenue": "SAISIE"}],
+                 "controleManuelAtteste": false}""");
+
+        assertThat(reponse.statusCode()).isEqualTo(400);
+        assertThat(reponse.body()).isEqualTo("{\"erreurs\":[{\"champ\":\"nomDeNaissance\",\"code\":\"CHOIX_INATTENDU\"}]}");
+        assertThat(jdbc.sql("SELECT statut FROM dossier WHERE id = :id").param("id", dossier.id().valeur())
+                .query(String.class).single()).isEqualTo("OCR_TERMINE");
+    }
+
     @Test
     void un_dossier_inconnu_repond_404() throws Exception {
         HttpResponse<String> reponse = valider("OCR-2025-999999", "{\"champs\": [], \"controleManuelAtteste\": false}");

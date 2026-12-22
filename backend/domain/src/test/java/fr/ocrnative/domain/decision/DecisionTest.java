@@ -148,6 +148,26 @@ class DecisionTest {
                 .containsExactly(new ErreurDeSaisie(Champ.PRENOMS, CodeErreur.CHOIX_OBLIGATOIRE));
     }
 
+    /** #144 : un champ conforme retient la saisie, sans action de l'agent (D1) ; seul un choix SAISIE y est toléré. */
+    @Test
+    void sur_un_champ_conforme_une_correction_ou_une_lecture_est_refusee_avec_CHOIX_INATTENDU() {
+        assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.NOM_DE_NAISSANCE, texte("Durand"))), false)))
+                .containsExactly(new ErreurDeSaisie(Champ.NOM_DE_NAISSANCE, CodeErreur.CHOIX_INATTENDU));
+        assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.DATE_EXPIRATION, lecture(),
+                Champ.DATE_DE_NAISSANCE, date("14", "07", "1990"))), false)))
+                .containsExactly(new ErreurDeSaisie(Champ.DATE_DE_NAISSANCE, CodeErreur.CHOIX_INATTENDU),
+                        new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.CHOIX_INATTENDU));
+    }
+
+    @Test
+    void sur_un_champ_conforme_un_choix_SAISIE_est_tolere() {
+        ResultatDecision.Acceptee validation = acceptee(decider(lu(ECARTS),
+                ecartsTranches(Map.of(Champ.NOM_DE_NAISSANCE, saisie())), false));
+
+        assertThat(validation.valeurs().getFirst())
+                .isEqualTo(new ValeurRetenue(Champ.NOM_DE_NAISSANCE, OrigineValeur.SAISIE, "Dupont", Optional.empty()));
+    }
+
     @Test
     void une_correction_suit_les_regles_de_la_saisie() {
         assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.DATE_EXPIRATION, date("31", "02", "2030"))),
