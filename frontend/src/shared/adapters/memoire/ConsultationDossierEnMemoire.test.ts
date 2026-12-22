@@ -6,7 +6,7 @@ import {
 } from "../../../test/contrats/consultationDossierContract";
 import { ConsultationDossierEnMemoire } from "./ConsultationDossierEnMemoire";
 
-verifierContratConsultationDossier("Le faux en mémoire", (numero, resultat) => {
+verifierContratConsultationDossier("Le faux en mémoire", (_numero, resultat) => {
   const faux = new ConsultationDossierEnMemoire([]);
   if (resultat.issue === "detail") faux.ajouter(resultat.dossier);
   if (resultat.issue === "panne") faux.tomberEnPanne();

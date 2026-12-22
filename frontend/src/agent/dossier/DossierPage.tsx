@@ -1,32 +1,70 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router";
+import type { DetailDossier } from "../../shared/dossiers/ConsultationDossier";
 import { PageNonTrouvee } from "../../shared/erreur/PageNonTrouvee";
 import { PageTitle } from "../../shared/page/PageTitle";
+import {
+  formaterDateDeDepot,
+  LIBELLES_CAUSE,
+  LIBELLES_STATUT,
+  SEVERITE_STATUT,
+} from "../liste/libelles";
+import { syntheseDesEcarts } from "./libellesDuDetail";
 import { adresseDeRetour } from "./retourALaListe";
+import { TableauDeComparaison, TableauDesSaisies } from "./TableauDuDossier";
+import { useDetailDossier } from "./useDetailDossier";
 
 const NUMERO_DE_DOSSIER = /^OCR-\d{4}-\d{6}$/;
 
 /**
- * Page d'un dossier (US-10.5) : emplacement du détail, qui relève de #11. Un numéro mal
- * formé mène à « Page non trouvée » ; un numéro inconnu sera traité par #11.
+ * Page d'un dossier (US-11.4) : comparaison figée champ par champ, ou saisies seules tant
+ * qu'il n'y a pas de comparaison. Un numéro mal formé mène à « Page non trouvée ».
  */
 export function DossierPage() {
   const { numero = "" } = useParams();
   if (!NUMERO_DE_DOSSIER.test(numero)) return <PageNonTrouvee />;
-  return <EmplacementDuDossier numero={numero} />;
+  return <Dossier numero={numero} />;
 }
 
-function EmplacementDuDossier({ numero }: { numero: string }) {
+function Dossier({ numero }: { numero: string }) {
+  const { data, refetch } = useDetailDossier(numero);
+  const recharger = () => void refetch();
+  if (data?.issue === "inconnu") return <DossierIntrouvable numero={numero} />;
+  const enPanne = data?.issue === "panne";
+  const titre = `Dossier ${numero} – Espace agent`;
+
+  return (
+    <EnTeteDePage titreOnglet={enPanne ? `Erreur : ${titre}` : titre} titre={`Dossier ${numero}`}>
+      {data === undefined ? (
+        <p role="status">Chargement du dossier…</p>
+      ) : data.issue === "panne" ? (
+        <AlertePanne reessayer={recharger} />
+      ) : (
+        <ContenuDuDossier dossier={data.dossier} actualiser={recharger} />
+      )}
+    </EnTeteDePage>
+  );
+}
+
+/** Lien de retour (filtre compris) et h1 focalisé à l'arrivée (RGAA 12.7). */
+function EnTeteDePage({
+  titreOnglet,
+  titre,
+  children,
+}: {
+  titreOnglet: string;
+  titre: string;
+  children: ReactNode;
+}) {
   const { state } = useLocation() as { state: unknown };
-  const titre = useRef<HTMLHeadingElement>(null);
-  // Le titre reçoit le focus à l'arrivée : changement de page annoncé (RGAA 12.7).
+  const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    titre.current?.focus();
-  }, [numero]);
+    h1.current?.focus();
+  }, [titre]);
 
   return (
     <>
-      <PageTitle>{`Dossier ${numero} – Espace agent`}</PageTitle>
+      <PageTitle>{titreOnglet}</PageTitle>
       <p className="fr-mb-2w">
         <Link
           to={adresseDeRetour(state)}
@@ -35,12 +73,126 @@ function EmplacementDuDossier({ numero }: { numero: string }) {
           Retour à la liste des dossiers
         </Link>
       </p>
-      <h1 ref={titre} tabIndex={-1}>
-        Dossier {numero}
+      <h1 ref={h1} tabIndex={-1} className="fr-mb-2w">
+        {titre}
       </h1>
-      <p className="fr-text--sm fr-text-mention--grey">
-        Le document et la comparaison des informations s'afficheront ici.
+      {children}
+    </>
+  );
+}
+
+function DossierIntrouvable({ numero }: { numero: string }) {
+  return (
+    <EnTeteDePage titreOnglet="Dossier introuvable – Espace agent" titre="Dossier introuvable">
+      <p className="fr-text--lead fr-mb-1w">Aucun dossier ne porte le numéro {numero}.</p>
+      <p>Vérifiez le numéro, ou retrouvez le dossier dans la liste.</p>
+    </EnTeteDePage>
+  );
+}
+
+const LIGNE_D_INFORMATIONS = {
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "0.5rem 1.5rem",
+  alignItems: "center",
+} as const;
+
+function ContenuDuDossier({
+  dossier,
+  actualiser,
+}: {
+  dossier: DetailDossier;
+  actualiser: () => void;
+}) {
+  return (
+    <>
+      <div className="fr-mb-3w" style={LIGNE_D_INFORMATIONS}>
+        <span
+          className={`fr-badge fr-badge--sm fr-badge--no-icon ${SEVERITE_STATUT[dossier.statut]}`}
+        >
+          {LIBELLES_STATUT[dossier.statut]}
+        </span>
+        {dossier.causeEchec !== null && (
+          <span className="fr-text--sm fr-mb-0">Cause : {LIBELLES_CAUSE[dossier.causeEchec]}</span>
+        )}
+        <span>Déposé le {formaterDateDeDepot(dossier.deposeLe)}</span>
+        {dossier.champsEnErreur !== null && <Synthese ecarts={dossier.champsEnErreur} />}
+      </div>
+      {dossier.comparee ? (
+        <TableauDeComparaison champs={dossier.champs} />
+      ) : (
+        <>
+          <SansComparaison dossier={dossier} actualiser={actualiser} />
+          <TableauDesSaisies champs={dossier.champs} />
+        </>
+      )}
+      {dossier.nomDUsage !== null && (
+        <p className="fr-text--sm">
+          Nom d'usage déclaré : <strong>{dossier.nomDUsage}</strong> (non comparé : il ne figure pas
+          toujours sur la carte).
+        </p>
+      )}
+    </>
+  );
+}
+
+function Synthese({ ecarts }: { ecarts: number }) {
+  if (ecarts === 0) return <span>{syntheseDesEcarts(0)}</span>;
+  return (
+    <span className="fr-text--bold" style={{ color: "var(--text-default-error)" }}>
+      <span className="fr-icon-error-fill fr-icon--sm fr-mr-1v" aria-hidden="true" />
+      {syntheseDesEcarts(ecarts)}
+    </span>
+  );
+}
+
+const ATTENTES: Record<Exclude<DetailDossier["statut"], "OCR_ECHEC">, string> = {
+  SOUMIS: "Lecture en attente",
+  OCR_EN_COURS: "Lecture en cours",
+  OCR_TERMINE: "Comparaison en préparation",
+};
+
+function SansComparaison({
+  dossier,
+  actualiser,
+}: {
+  dossier: DetailDossier;
+  actualiser: () => void;
+}) {
+  if (dossier.statut === "OCR_ECHEC") {
+    const cause = dossier.causeEchec === null ? "" : ` : ${LIBELLES_CAUSE[dossier.causeEchec]}`;
+    return (
+      <div className="fr-alert fr-alert--warning fr-mb-3w" role="status">
+        <p className="fr-alert__title">Lecture automatique impossible{cause}</p>
+        <p>
+          Aucune comparaison n'a été faite. Comparez vous-même le document aux informations saisies.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="fr-alert fr-alert--info fr-mb-2w" role="status">
+        <p className="fr-alert__title">{ATTENTES[dossier.statut]}</p>
+        <p>La comparaison s'affichera à la fin de la lecture automatique.</p>
+      </div>
+      <p className="fr-mb-3w">
+        <button type="button" className="fr-btn fr-btn--secondary fr-btn--sm" onClick={actualiser}>
+          Actualiser
+        </button>
       </p>
     </>
+  );
+}
+
+function AlertePanne({ reessayer }: { reessayer: () => void }) {
+  return (
+    <div className="fr-alert fr-alert--error" role="alert">
+      <h2 className="fr-alert__title">Le dossier n'a pas pu être chargé</h2>
+      <p>Le service ne répond pas. Réessayez dans quelques instants.</p>
+      <button type="button" className="fr-btn fr-mt-2w" onClick={reessayer}>
+        Réessayer
+      </button>
+    </div>
   );
 }

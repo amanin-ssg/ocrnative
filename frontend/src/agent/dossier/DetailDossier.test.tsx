@@ -186,7 +186,7 @@ describe("Détail d'un dossier : comparaison champ par champ (US-11.4)", () => {
     ])("adapte l'information au statut %s : « %s »", async (statut, titre) => {
       ouvrir({ ...DETAIL_EN_ATTENTE, statut });
 
-      expect(await screen.findByText(titre)).toBeInTheDocument();
+      expect(await screen.findByText(titre, { selector: ".fr-alert__title" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Actualiser" })).toBeInTheDocument();
     });
 
