@@ -1,0 +1,363 @@
+{
+  "description": "Contrat de POST /api/agent/dossiers/{numero}/validation (US-12.3, #135), rejoué tel quel par le backend (MockMvc + faux port) et par le front (MSW + adaptateur HTTP). Corps de la requête : champs, un élément par champ tranché, avec retenue SAISIE, LECTURE ou CORRECTION ; correction est un texte, ou { jour, mois, annee } pour une date, et seulement avec CORRECTION ; les champs conformes et, après un échec de lecture, les champs non corrigés peuvent être omis (saisie retenue). controleManuelAtteste est obligatoire (booléen). 200 : le détail du dossier validé, même forme que GET /api/agent/dossiers/{numero} (docs/contrat-detail-dossier.json). 400 : erreurs par champ, codes de docs/regles-saisie-identite.csv et CHOIX_OBLIGATOIRE, LECTURE_INDISPONIBLE, CONTROLE_MANUEL_OBLIGATOIRE (champ controleManuelAtteste) ; un corps mal formé (champ inconnu ou répété, retenue inconnue, correction absente, en trop ou du mauvais type) donne 400 { message }. 404 DOSSIER_INCONNU. 409 DOSSIER_DEJA_VALIDE ou DOSSIER_NON_VALIDABLE (champ statut). Toutes les réponses en Cache-Control no-store. Les règles de date (DOCUMENT_EXPIRE, EXPIRATION_TROP_LOINTAINE) s'évaluent à la date de dépôt.",
+  "echanges": [
+    {
+      "cas": "écarts tranchés",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000003/validation",
+      "corpsRequete": {
+        "champs": [
+          {
+            "champ": "prenoms",
+            "retenue": "SAISIE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "retenue": "CORRECTION",
+            "correction": "Lyon 3e (69)"
+          },
+          {
+            "champ": "numeroDocument",
+            "retenue": "LECTURE"
+          }
+        ],
+        "controleManuelAtteste": false
+      },
+      "statut": 200,
+      "corps": {
+        "numero": "OCR-2026-000003",
+        "deposeLe": "2026-12-19",
+        "statut": "VALIDE",
+        "causeEchec": null,
+        "typePiece": "PNG",
+        "nomDUsage": "Martin",
+        "comparee": true,
+        "champsEnErreur": 3,
+        "valideLe": "2026-12-22T13:05:00Z",
+        "champs": [
+          {
+            "champ": "nomDeNaissance",
+            "valeurSaisie": "Dupont",
+            "valeurLue": "DUPONT",
+            "verdict": "CONFORME",
+            "motif": null,
+            "valeurRetenue": "Dupont",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "prenoms",
+            "valeurSaisie": "Marie, Louise",
+            "valeurLue": "MARIE",
+            "verdict": "EN_ERREUR",
+            "motif": "VALEURS_DIFFERENTES",
+            "valeurRetenue": "Marie, Louise",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "dateDeNaissance",
+            "valeurSaisie": "14/07/1990",
+            "valeurLue": "14 07 1990",
+            "verdict": "CONFORME",
+            "motif": null,
+            "valeurRetenue": "14/07/1990",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "valeurSaisie": "Lyon (69)",
+            "valeurLue": null,
+            "verdict": "EN_ERREUR",
+            "motif": "NON_LU_ILLISIBLE",
+            "valeurRetenue": "Lyon 3e (69)",
+            "origine": "CORRECTION"
+          },
+          {
+            "champ": "numeroDocument",
+            "valeurSaisie": "AB12CD345",
+            "valeurLue": "AB12CD845",
+            "verdict": "EN_ERREUR",
+            "motif": "VALEURS_DIFFERENTES",
+            "valeurRetenue": "AB12CD845",
+            "origine": "LECTURE"
+          },
+          {
+            "champ": "dateExpiration",
+            "valeurSaisie": "03/05/2033",
+            "valeurLue": "03 05 2033",
+            "verdict": "CONFORME",
+            "motif": null,
+            "valeurRetenue": "03/05/2033",
+            "origine": "SAISIE"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "contrôle manuel après un échec, avec une date corrigée",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000001/validation",
+      "corpsRequete": {
+        "champs": [
+          {
+            "champ": "dateExpiration",
+            "retenue": "CORRECTION",
+            "correction": {
+              "jour": "3",
+              "mois": "05",
+              "annee": "2034"
+            }
+          }
+        ],
+        "controleManuelAtteste": true
+      },
+      "statut": 200,
+      "corps": {
+        "numero": "OCR-2026-000001",
+        "deposeLe": "2026-12-18",
+        "statut": "VALIDE",
+        "causeEchec": "DOCUMENT_NON_RECONNU",
+        "typePiece": "PDF",
+        "nomDUsage": null,
+        "comparee": false,
+        "champsEnErreur": null,
+        "valideLe": "2026-12-22T13:05:00Z",
+        "champs": [
+          {
+            "champ": "nomDeNaissance",
+            "valeurSaisie": "Dupont",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "Dupont",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "prenoms",
+            "valeurSaisie": "Hélène, Louise",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "Hélène, Louise",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "dateDeNaissance",
+            "valeurSaisie": "14/07/1990",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "14/07/1990",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "valeurSaisie": "Lyon (69)",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "Lyon (69)",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "numeroDocument",
+            "valeurSaisie": "AB12CD345",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "AB12CD345",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "dateExpiration",
+            "valeurSaisie": "03/05/2033",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "03/05/2034",
+            "origine": "CORRECTION"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "écart non tranché et correction vide",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000003/validation",
+      "corpsRequete": {
+        "champs": [
+          {
+            "champ": "lieuDeNaissance",
+            "retenue": "CORRECTION",
+            "correction": ""
+          },
+          {
+            "champ": "numeroDocument",
+            "retenue": "LECTURE"
+          }
+        ],
+        "controleManuelAtteste": false
+      },
+      "statut": 400,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "prenoms",
+            "code": "CHOIX_OBLIGATOIRE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "code": "OBLIGATOIRE"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "lecture indisponible et date corrigée inexistante",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000003/validation",
+      "corpsRequete": {
+        "champs": [
+          {
+            "champ": "prenoms",
+            "retenue": "SAISIE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "retenue": "LECTURE"
+          },
+          {
+            "champ": "numeroDocument",
+            "retenue": "SAISIE"
+          },
+          {
+            "champ": "dateExpiration",
+            "retenue": "CORRECTION",
+            "correction": {
+              "jour": "31",
+              "mois": "02",
+              "annee": "2030"
+            }
+          }
+        ],
+        "controleManuelAtteste": false
+      },
+      "statut": 400,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "lieuDeNaissance",
+            "code": "LECTURE_INDISPONIBLE"
+          },
+          {
+            "champ": "dateExpiration",
+            "code": "DATE_INEXISTANTE"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "contrôle manuel non attesté",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000001/validation",
+      "corpsRequete": {
+        "champs": [],
+        "controleManuelAtteste": false
+      },
+      "statut": 400,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "controleManuelAtteste",
+            "code": "CONTROLE_MANUEL_OBLIGATOIRE"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "dossier déjà validé",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000005/validation",
+      "corpsRequete": {
+        "champs": [
+          {
+            "champ": "prenoms",
+            "retenue": "SAISIE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "retenue": "CORRECTION",
+            "correction": "Lyon 3e (69)"
+          },
+          {
+            "champ": "numeroDocument",
+            "retenue": "LECTURE"
+          }
+        ],
+        "controleManuelAtteste": false
+      },
+      "statut": 409,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "statut",
+            "code": "DOSSIER_DEJA_VALIDE"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "dossier pas encore lu",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000004/validation",
+      "corpsRequete": {
+        "champs": [],
+        "controleManuelAtteste": false
+      },
+      "statut": 409,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "statut",
+            "code": "DOSSIER_NON_VALIDABLE"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "dossier inconnu",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000999/validation",
+      "corpsRequete": {
+        "champs": [],
+        "controleManuelAtteste": false
+      },
+      "statut": 404,
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "numero",
+            "code": "DOSSIER_INCONNU"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "corps mal formé (retenue inconnue)",
+      "methode": "POST",
+      "requete": "/api/agent/dossiers/OCR-2026-000003/validation",
+      "corpsRequete": {
+        "champs": [
+          {
+            "champ": "prenoms",
+            "retenue": "LES_DEUX"
+          }
+        ],
+        "controleManuelAtteste": false
+      },
+      "statut": 400,
+      "corps": {
+        "message": "Requête mal formée"
+      }
+    }
+  ]
+}

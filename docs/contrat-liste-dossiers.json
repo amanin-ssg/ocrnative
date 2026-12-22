@@ -1,15 +1,46 @@
 {
-  "description": "Contrat de GET /api/agent/dossiers (US-10.2, #104), rejoué tel quel par le backend (MockMvc + faux port) et par le front (MSW + adaptateur HTTP). Résumés du plus récent au plus ancien ; champsEnErreur et causeEchec valent null quand ils ne s'appliquent pas ; aucune donnée d'identité.",
+  "description": "Contrat de GET /api/agent/dossiers (US-10.2, #104 ; VALIDE ajouté par US-12.3, #135), rejoué tel quel par le backend (MockMvc + faux port) et par le front (MSW + adaptateur HTTP). Résumés du plus récent au plus ancien ; champsEnErreur et causeEchec valent null quand ils ne s'appliquent pas ; aucune donnée d'identité.",
   "echanges": [
     {
       "cas": "liste complète",
       "requete": "/api/agent/dossiers",
       "statut": 200,
       "corps": [
-        { "numero": "OCR-2026-000004", "deposeLe": "2026-12-20", "statut": "SOUMIS", "champsEnErreur": null, "causeEchec": null },
-        { "numero": "OCR-2026-000003", "deposeLe": "2026-12-19", "statut": "OCR_TERMINE", "champsEnErreur": 3, "causeEchec": null },
-        { "numero": "OCR-2026-000002", "deposeLe": "2026-12-19", "statut": "OCR_TERMINE", "champsEnErreur": 0, "causeEchec": null },
-        { "numero": "OCR-2026-000001", "deposeLe": "2026-12-18", "statut": "OCR_ECHEC", "champsEnErreur": null, "causeEchec": "DOCUMENT_NON_RECONNU" }
+        {
+          "numero": "OCR-2026-000005",
+          "deposeLe": "2026-12-20",
+          "statut": "VALIDE",
+          "champsEnErreur": 3,
+          "causeEchec": null
+        },
+        {
+          "numero": "OCR-2026-000004",
+          "deposeLe": "2026-12-20",
+          "statut": "SOUMIS",
+          "champsEnErreur": null,
+          "causeEchec": null
+        },
+        {
+          "numero": "OCR-2026-000003",
+          "deposeLe": "2026-12-19",
+          "statut": "OCR_TERMINE",
+          "champsEnErreur": 3,
+          "causeEchec": null
+        },
+        {
+          "numero": "OCR-2026-000002",
+          "deposeLe": "2026-12-19",
+          "statut": "OCR_TERMINE",
+          "champsEnErreur": 0,
+          "causeEchec": null
+        },
+        {
+          "numero": "OCR-2026-000001",
+          "deposeLe": "2026-12-18",
+          "statut": "OCR_ECHEC",
+          "champsEnErreur": null,
+          "causeEchec": "DOCUMENT_NON_RECONNU"
+        }
       ]
     },
     {
@@ -17,7 +48,27 @@
       "requete": "/api/agent/dossiers?statut=OCR_ECHEC",
       "statut": 200,
       "corps": [
-        { "numero": "OCR-2026-000001", "deposeLe": "2026-12-18", "statut": "OCR_ECHEC", "champsEnErreur": null, "causeEchec": "DOCUMENT_NON_RECONNU" }
+        {
+          "numero": "OCR-2026-000001",
+          "deposeLe": "2026-12-18",
+          "statut": "OCR_ECHEC",
+          "champsEnErreur": null,
+          "causeEchec": "DOCUMENT_NON_RECONNU"
+        }
+      ]
+    },
+    {
+      "cas": "filtre sur les dossiers validés",
+      "requete": "/api/agent/dossiers?statut=VALIDE",
+      "statut": 200,
+      "corps": [
+        {
+          "numero": "OCR-2026-000005",
+          "deposeLe": "2026-12-20",
+          "statut": "VALIDE",
+          "champsEnErreur": 3,
+          "causeEchec": null
+        }
       ]
     },
     {
@@ -28,9 +79,16 @@
     },
     {
       "cas": "statut inconnu",
-      "requete": "/api/agent/dossiers?statut=VALIDE",
+      "requete": "/api/agent/dossiers?statut=REJETE",
       "statut": 400,
-      "corps": { "erreurs": [{ "champ": "statut", "code": "STATUT_INCONNU" }] }
+      "corps": {
+        "erreurs": [
+          {
+            "champ": "statut",
+            "code": "STATUT_INCONNU"
+          }
+        ]
+      }
     }
   ]
 }
