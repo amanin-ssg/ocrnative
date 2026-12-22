@@ -9,6 +9,7 @@ import fr.ocrnative.domain.comparaison.ComparaisonChamp;
 import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
 import fr.ocrnative.domain.comparaison.MotifEcart;
 import fr.ocrnative.domain.dossier.NumeroDossier;
+import fr.ocrnative.domain.dossier.ReferenceStockage;
 import fr.ocrnative.domain.dossier.StatutDossier;
 import fr.ocrnative.domain.dossier.TypeDocument;
 import fr.ocrnative.domain.ocr.CauseEchecOcr;
@@ -26,7 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Adaptateur JDBC du port {@link DetailsDossiers} (#114) : une requête pour le dossier, une pour sa comparaison.
+ * Adaptateur JDBC des ports {@link DetailsDossiers} (#114) et {@link PiecesDossiers} (#116) : une requête pour le dossier, une pour sa comparaison.
  * La comparaison est relue telle qu'elle a été écrite dans comparaison_champ (#94), sans recalcul : c'est la trace
  * de ce que l'agent a vu, même si les règles de normalisation ont changé depuis (#9).
  */
@@ -60,7 +61,13 @@ public class DetailsDossiersJdbc implements DetailsDossiers, PiecesDossiers {
 
     @Override
     public Optional<PieceStockee> piece(NumeroDossier numero) {
-        return Optional.empty();
+        Objects.requireNonNull(numero, "numero");
+        return jdbc.sql("SELECT piece_type, piece_reference FROM dossier WHERE annee = :annee AND sequence = :sequence")
+                .param("annee", numero.annee())
+                .param("sequence", numero.sequence())
+                .query((ligne, numeroLigne) -> new PieceStockee(TypeDocument.valueOf(ligne.getString("piece_type")),
+                        new ReferenceStockage(ligne.getString("piece_reference"))))
+                .optional();
     }
 
     /** Le dossier lu, avec son identifiant interne pour lire sa comparaison. */

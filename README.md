@@ -220,6 +220,19 @@ curl -s http://localhost:3000/api/agent/dossiers/OCR-2026-000003
   `champsEnErreur`, `valeurLue`, `verdict` et `motif` valent `null` ;
 - numéro inconnu ou mal formé : `404` avec `{"erreurs":[{"champ":"numero","code":"DOSSIER_INCONNU"}]}`.
 
+`GET /api/agent/dossiers/{numero}/document` renvoie toujours une **image** de la pièce déposée : un JPEG ou un PNG
+tel quel, un PDF (une seule page) rendu en PNG à 150 dpi par le backend. En-têtes : `Cache-Control: no-store`,
+`X-Content-Type-Options: nosniff`, `Content-Disposition: inline`.
+
+```bash
+curl -s -o recto.png -w '%{http_code} %{content_type}\n' http://localhost:3000/api/agent/dossiers/OCR-2026-000003/document
+# 200 image/png
+```
+
+- numéro inconnu ou mal formé : `404` `DOSSIER_INCONNU` ;
+- fichier absent du stockage : `404` avec `{"erreurs":[{"champ":"document","code":"PIECE_INTROUVABLE"}]}` ;
+- PDF impossible à rendre : `500`, sans détail ni contenu dans les journaux.
+
 ### Configuration
 
 Les identifiants de la base sont des valeurs de démo, utilisées par défaut. Pour les changer, ou changer le port :

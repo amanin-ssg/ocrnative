@@ -2,6 +2,8 @@ package fr.ocrnative.application.port.in;
 
 import fr.ocrnative.domain.dossier.TypeDocument;
 
+import java.util.Objects;
+
 /**
  * Document d'un dossier tel que l'agent le voit (#116) : toujours une image, ou la raison de son absence.
  */
@@ -13,6 +15,29 @@ public sealed interface DocumentDuDossier {
      * @param type JPEG ou PNG, jamais PDF
      */
     record Image(TypeDocument type, byte[] octets) implements DocumentDuDossier {
+
+        public Image {
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(octets, "octets");
+            if (type == TypeDocument.PDF) {
+                throw new IllegalArgumentException("Une image est en JPEG ou en PNG : un PDF est rendu avant");
+            }
+            if (octets.length == 0) {
+                throw new IllegalArgumentException("Image vide");
+            }
+            octets = octets.clone();
+        }
+
+        @Override
+        public byte[] octets() {
+            return octets.clone();
+        }
+
+        /** Le contenu est une donnée personnelle : seuls le type et la taille apparaissent. */
+        @Override
+        public String toString() {
+            return "Image[" + type + ", " + octets.length + " octets]";
+        }
     }
 
     /** Aucun dossier ne porte ce numéro. */

@@ -89,6 +89,7 @@ class DocumentDossierControleurTest {
         mockMvc().perform(get("/api/agent/dossiers/OCR-2026-000003/document"))
                 .andExpect(status().isNotFound())
                 .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(content().json("""
                         {"erreurs": [{"champ": "document", "code": "PIECE_INTROUVABLE"}]}""", true));
     }
