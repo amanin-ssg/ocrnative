@@ -112,16 +112,15 @@ test.describe("Détail d'un dossier de l'agent (US-11.6)", () => {
       page,
       `Recto de la carte d'identité déposée pour le dossier ${conforme}`,
     );
+    // Lue avant l'ouverture : la fenêtre montre ensuite une seconde image de même nom.
+    const srcDuRecto = (await recto.getAttribute("src")) ?? "";
     const agrandir = page.getByRole("button", { name: "Agrandir le document" });
 
     await agrandir.click();
 
     const fenetre = page.getByRole("dialog", { name: `Document déposé – dossier ${conforme}` });
     await expect(fenetre).toBeVisible();
-    await expect(fenetre.getByRole("img")).toHaveAttribute(
-      "src",
-      (await recto.getAttribute("src")) ?? "",
-    );
+    await expect(fenetre.getByRole("img")).toHaveAttribute("src", srcDuRecto);
     await page.keyboard.press("Escape");
     await expect(fenetre).toBeHidden();
     await expect(agrandir).toBeFocused();
