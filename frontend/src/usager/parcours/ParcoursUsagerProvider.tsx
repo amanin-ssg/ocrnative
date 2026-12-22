@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { SAISIE_VIDE, type SaisieIdentite } from "../saisie/saisieIdentite";
-import type { ErreursSaisie } from "../saisie/validation/validerSaisie";
+import { SAISIE_VIDE, type SaisieIdentite } from "../../shared/identite/saisieIdentite";
+import type { ErreursSaisie } from "../../shared/identite/validation/validerSaisie";
 import { ParcoursUsagerContext } from "./parcoursUsagerContext";
 
 /**

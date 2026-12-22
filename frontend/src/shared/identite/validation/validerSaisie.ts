@@ -1,6 +1,6 @@
 import type { ChampDate, ChampTexte, SaisieIdentite } from "../saisieIdentite";
 import type { CodeErreur } from "./codes";
-import type { DateCalendaire } from "../../../shared/horloge/Horloge";
+import type { DateCalendaire } from "../../horloge/Horloge";
 import { validerDateExpiration, validerDateNaissance } from "./validationDate";
 import { validerChampTexte } from "./validationTexte";
 

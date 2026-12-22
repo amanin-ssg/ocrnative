@@ -1,11 +1,15 @@
 import { Button } from "@codegouvfr/react-dsfr/Button";
 import { Input } from "@codegouvfr/react-dsfr/Input";
 import type { InputHTMLAttributes, SyntheticEvent } from "react";
-import { ChampDeDate } from "./ChampDeDate";
-import { LIBELLES, type ChampTexte, type SaisieIdentite } from "./saisieIdentite";
-import type { CodeErreur } from "./validation/codes";
-import { messageErreur } from "./validation/messages";
-import type { ErreursSaisie } from "./validation/validerSaisie";
+import { ChampDeDate } from "../../shared/identite/ChampDeDate";
+import {
+  LIBELLES,
+  type ChampTexte,
+  type SaisieIdentite,
+} from "../../shared/identite/saisieIdentite";
+import type { CodeErreur } from "../../shared/identite/validation/codes";
+import { messageErreur } from "../../shared/identite/validation/messages";
+import type { ErreursSaisie } from "../../shared/identite/validation/validerSaisie";
 
 type ChampTexteProps = {
   champ: ChampTexte;

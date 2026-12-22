@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useHorloge } from "../../shared/horloge/useHorloge";
 import { useParcoursUsager } from "../parcours/useParcoursUsager";
-import type { SaisieIdentite } from "./saisieIdentite";
+import type { SaisieIdentite } from "../../shared/identite/saisieIdentite";
 import {
   CHAMPS_DANS_L_ORDRE,
   type Champ,
   type ErreursSaisie,
   validerChamp,
   validerSaisie,
-} from "./validation/validerSaisie";
+} from "../../shared/identite/validation/validerSaisie";
 
 /** Dernière soumission en erreur : ses erreurs, la saisie d'alors et son numéro. */
 export type Soumission = { erreurs: ErreursSaisie; saisie: SaisieIdentite; numero: number };

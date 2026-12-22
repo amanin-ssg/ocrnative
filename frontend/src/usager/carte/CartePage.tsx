@@ -19,9 +19,12 @@ import {
   type ChampTexte,
   type DateSaisie,
   type SaisieIdentite,
-} from "../saisie/saisieIdentite";
-import { normaliserNumeroDocument, normaliserTexte } from "../saisie/validation/validationTexte";
-import { CHAMPS_DANS_L_ORDRE } from "../saisie/validation/validerSaisie";
+} from "../../shared/identite/saisieIdentite";
+import {
+  normaliserNumeroDocument,
+  normaliserTexte,
+} from "../../shared/identite/validation/validationTexte";
+import { CHAMPS_DANS_L_ORDRE } from "../../shared/identite/validation/validerSaisie";
 
 const deuxChiffres = (valeur: string) => normaliserTexte(valeur).padStart(2, "0");
 
