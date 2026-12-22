@@ -200,6 +200,26 @@ curl -s http://localhost:3000/api/agent/dossiers?statut=OCR_TERMINE
 - statut inconnu, vide ou répété : `400` avec `{"erreurs":[{"champ":"statut","code":"STATUT_INCONNU"}]}` ;
 - aucun dossier : `200` avec `[]`.
 
+### API du détail d'un dossier (agent)
+
+`GET /api/agent/dossiers/{numero}` renvoie la saisie d'un dossier et sa comparaison, telle qu'elle a été enregistrée
+(figée, sans recalcul) (#11). La réponse **contient des données d'identité** : elle n'est jamais mise en cache
+(`Cache-Control: no-store`), et aucune valeur n'est écrite dans les journaux (le numéro seul). Pas d'authentification
+(POC). Le contrat complet est rejoué par le backend et le front : `docs/contrat-detail-dossier.json`.
+
+```bash
+curl -s http://localhost:3000/api/agent/dossiers/OCR-2026-000003
+# {"numero":"OCR-2026-000003","deposeLe":"2026-12-19","statut":"OCR_TERMINE","causeEchec":null,"typePiece":"PNG",
+#  "nomDUsage":"Martin","comparee":true,"champsEnErreur":3,"champs":[{"champ":"nomDeNaissance",
+#  "valeurSaisie":"Dupont","valeurLue":"DUPONT","verdict":"CONFORME","motif":null}, …]}
+```
+
+- `champs` : les 6 champs comparés, dans l'ordre du formulaire ; `valeurSaisie` est la valeur normalisée à la
+  saisie (dates en jj/mm/aaaa), `valeurLue` le texte brut lu, `null` si le champ n'a pas été lu ;
+- sans comparaison (en attente, en cours, en échec, ou pas encore comparé) : `comparee` vaut `false`, et
+  `champsEnErreur`, `valeurLue`, `verdict` et `motif` valent `null` ;
+- numéro inconnu ou mal formé : `404` avec `{"erreurs":[{"champ":"numero","code":"DOSSIER_INCONNU"}]}`.
+
 ### Configuration
 
 Les identifiants de la base sont des valeurs de démo, utilisées par défaut. Pour les changer, ou changer le port :
