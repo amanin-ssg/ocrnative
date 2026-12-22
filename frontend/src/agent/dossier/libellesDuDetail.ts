@@ -1,4 +1,9 @@
-import type { ChampDuDossier, MotifEcart } from "../../shared/dossiers/ConsultationDossier";
+import type {
+  ChampDuDossier,
+  DetailDossier,
+  MotifEcart,
+  TypePiece,
+} from "../../shared/dossiers/ConsultationDossier";
 import { CHAMPS_COMPARES } from "../liste/libelles";
 
 export const LIBELLES_CHAMP: Record<ChampDuDossier, string> = {
@@ -21,4 +26,21 @@ export const LIBELLES_MOTIF: Record<MotifEcart, string> = {
 export function syntheseDesEcarts(nombre: number): string {
   const champ = nombre > 1 ? "champs" : "champ";
   return `${String(nombre)} ${champ} en erreur sur ${String(CHAMPS_COMPARES)}`;
+}
+
+/** Mention sous le recto : le backend sert toujours une image, un PDF y est rendu. */
+export const MENTIONS_DU_TYPE: Record<TypePiece, string> = {
+  JPEG: "Image JPG – recto",
+  PNG: "Image PNG – recto",
+  PDF: "PDF rendu en image – recto",
+};
+
+/**
+ * Alternative du document : sa nature, pas son contenu, que porte le tableau. Un document non
+ * reconnu n'est pas forcément un recto de carte (précision du BO P1, 22/12).
+ */
+export function alternativeDuDocument({ numero, statut, causeEchec }: DetailDossier): string {
+  return statut === "OCR_ECHEC" && causeEchec === "DOCUMENT_NON_RECONNU"
+    ? `Document déposé pour le dossier ${numero}`
+    : `Recto de la carte d'identité déposée pour le dossier ${numero}`;
 }
