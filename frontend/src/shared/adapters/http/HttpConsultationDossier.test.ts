@@ -7,6 +7,9 @@ import {
   DETAIL_EN_ATTENTE,
   DETAIL_EN_ECHEC,
   DETAIL_SANS_ECART,
+  DETAIL_VALIDE,
+  DETAIL_VALIDE_APRES_ECHEC,
+  detailAttendu,
   ECHANGES_DU_DETAIL,
   OCTETS_PNG,
   verifierContratConsultationDossier,
@@ -72,7 +75,9 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
       expect(demande?.pathname).toBe(echange.requete);
       expect(accept).toBe("application/json");
       expect(resultat).toEqual(
-        echange.statut === 200 ? { issue: "detail", dossier: echange.corps } : { issue: "inconnu" },
+        echange.statut === 200
+          ? { issue: "detail", dossier: detailAttendu(echange.corps) }
+          : { issue: "inconnu" },
       );
     },
   );
@@ -105,7 +110,7 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
 
   const champs = DETAIL_AVEC_ECARTS.champs;
   it.each<[string, DetailDossier]>([
-    ["un statut inconnu", { ...DETAIL_AVEC_ECARTS, statut: "VALIDE" as never }],
+    ["un statut inconnu", { ...DETAIL_AVEC_ECARTS, statut: "REJETE" as never }],
     ["un type de pièce inconnu", { ...DETAIL_AVEC_ECARTS, typePiece: "GIF" as never }],
     ["une date de dépôt mal formée", { ...DETAIL_AVEC_ECARTS, deposeLe: "19/12/2026" }],
     ["5 champs", { ...DETAIL_AVEC_ECARTS, champs: champs.slice(0, 5) }],
@@ -158,6 +163,50 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
     ["une cause hors échec", { ...DETAIL_AVEC_ECARTS, causeEchec: "DELAI_DEPASSE" }],
     ["une cause inconnue", { ...DETAIL_EN_ECHEC, causeEchec: "AUTRE" as never }],
     ["un échec sans cause", { ...DETAIL_EN_ECHEC, causeEchec: null }],
+    ["un dossier validé sans date de validation", { ...DETAIL_VALIDE, valideLe: null }],
+    ["une date de validation mal formée", { ...DETAIL_VALIDE, valideLe: "22/12/2026" }],
+    [
+      "une date de validation hors validation",
+      { ...DETAIL_AVEC_ECARTS, valideLe: "2026-12-22T13:05:00Z" },
+    ],
+    [
+      "un dossier validé sans valeur retenue",
+      {
+        ...DETAIL_VALIDE,
+        champs: DETAIL_VALIDE.champs.map((c, i) => (i === 0 ? { ...c, valeurRetenue: null } : c)),
+      },
+    ],
+    [
+      "une origine inconnue",
+      {
+        ...DETAIL_VALIDE,
+        champs: DETAIL_VALIDE.champs.map((c, i) => (i === 0 ? { ...c, origine: "AUTRE" as never } : c)),
+      },
+    ],
+    [
+      "une lecture retenue alors que rien n'a été lu",
+      {
+        ...DETAIL_VALIDE_APRES_ECHEC,
+        champs: DETAIL_VALIDE_APRES_ECHEC.champs.map((c, i) =>
+          i === 0 ? { ...c, origine: "LECTURE" as const } : c,
+        ),
+      },
+    ],
+    [
+      "une valeur retenue hors validation",
+      {
+        ...DETAIL_AVEC_ECARTS,
+        champs: champs.map((c, i) => (i === 0 ? { ...c, valeurRetenue: "Dupont" } : c)),
+      },
+    ],
+    [
+      "un dossier validé sans cause ni comparaison",
+      { ...DETAIL_VALIDE_APRES_ECHEC, causeEchec: null },
+    ],
+    [
+      "un dossier validé comparé avec une cause",
+      { ...DETAIL_VALIDE, causeEchec: "DELAI_DEPASSE" },
+    ],
     [
       "une saisie absente",
       {
@@ -176,6 +225,15 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
     repondre(200, { ...DETAIL_SANS_ECART });
 
     await expect(consulter(DETAIL_AVEC_ECARTS.numero)).resolves.toEqual({ issue: "panne" });
+  });
+
+  it.each([
+    ["validé après écarts", DETAIL_VALIDE],
+    ["validé après un échec de lecture", DETAIL_VALIDE_APRES_ECHEC],
+  ])("rend un dossier %s, avec ses valeurs retenues (#135)", async (_cas, dossier) => {
+    repondre(200, dossier);
+
+    await expect(consulter(dossier.numero)).resolves.toEqual({ issue: "detail", dossier });
   });
 
   it("ne garde que les champs du contrat", async () => {

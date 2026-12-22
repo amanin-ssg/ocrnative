@@ -30,6 +30,11 @@ export type Verdict = "CONFORME" | "EN_ERREUR";
 
 export type TypePiece = "JPEG" | "PNG" | "PDF";
 
+/** Origine de la valeur retenue par l'agent à la validation (#12). */
+export const ORIGINES_VALEUR = ["SAISIE", "LECTURE", "CORRECTION"] as const;
+
+export type OrigineValeur = (typeof ORIGINES_VALEUR)[number];
+
 export type LigneDuDossier = {
   champ: ChampDuDossier;
   /** Valeur normalisée à la saisie ; dates au format jj/mm/aaaa. */
@@ -40,6 +45,10 @@ export type LigneDuDossier = {
   verdict: Verdict | null;
   /** Motif d'un écart ; `null` si conforme ou sans comparaison. */
   motif: MotifEcart | null;
+  /** Valeur retenue à la validation ; `null` tant que le dossier n'est pas validé (#12). */
+  valeurRetenue: string | null;
+  /** Origine de la valeur retenue ; `null` tant que le dossier n'est pas validé. */
+  origine: OrigineValeur | null;
 };
 
 export type DetailDossier = {
@@ -54,6 +63,8 @@ export type DetailDossier = {
   /** Vrai quand la comparaison est enregistrée (figée, #9). */
   comparee: boolean;
   champsEnErreur: number | null;
+  /** Instant ISO de la validation ; `null` tant que le dossier n'est pas validé (#12). */
+  valideLe: string | null;
   /** Les 6 champs, dans l'ordre du formulaire. */
   champs: readonly LigneDuDossier[];
 };

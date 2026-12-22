@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { describe, expect, it } from "vitest";
 import { ConsultationDossiersEnMemoire } from "../../shared/adapters/memoire/ConsultationDossiersEnMemoire";
+import type { ResumeDossier } from "../../shared/dossiers/ConsultationDossiers";
 import { DOSSIERS_DU_CONTRAT } from "../../test/contrats/consultationDossiersContract";
 import { renderRoute } from "../../test/renderRoute";
 
@@ -18,7 +19,7 @@ function numerosAffiches() {
 }
 
 describe("Filtre de la liste par statut (US-10.4)", () => {
-  it("propose « Tous les statuts » puis les quatre statuts, sans filtre par défaut", async () => {
+  it("propose « Tous les statuts » puis les cinq statuts, sans filtre par défaut", async () => {
     renderRoute("/agent", { consultation: consultationDuContrat() });
 
     const liste = await listeStatut();
@@ -33,6 +34,7 @@ describe("Filtre de la liste par statut (US-10.4)", () => {
       "Lecture en cours",
       "Lecture terminée",
       "Lecture en échec",
+      "Validé",
     ]);
     expect(liste).toHaveDisplayValue("Tous les statuts");
     expect(screen.getByRole("search", { name: "Filtrer les dossiers" })).toBeInTheDocument();
@@ -59,6 +61,32 @@ describe("Filtre de la liste par statut (US-10.4)", () => {
       }),
     ).toBeInTheDocument();
     expect(numerosAffiches()).toEqual(["OCR-2026-000001"]);
+  });
+
+  it("filtre les dossiers validés : badge « Validé », écarts d'origine conservés (#137)", async () => {
+    const user = userEvent.setup();
+    const valide: ResumeDossier = {
+      numero: "OCR-2026-000005",
+      deposeLe: "2026-12-19",
+      statut: "VALIDE",
+      champsEnErreur: 3,
+      causeEchec: null,
+    };
+    const consultation = new ConsultationDossiersEnMemoire({
+      issue: "liste",
+      dossiers: [valide, ...DOSSIERS_DU_CONTRAT],
+    });
+    renderRoute("/agent", { consultation });
+
+    await user.selectOptions(await listeStatut(), "Validé");
+    await user.click(screen.getByRole("button", { name: "Filtrer" }));
+
+    expect(await screen.findByText("1 dossier « Validé »")).toBeInTheDocument();
+    expect(numerosAffiches()).toEqual(["OCR-2026-000005"]);
+    const ligne = screen.getByRole("rowheader", { name: "OCR-2026-000005" }).closest("tr");
+    if (ligne === null) throw new Error("Ligne absente");
+    expect(within(ligne).getByText("Validé")).toHaveClass("fr-badge");
+    expect(ligne).toHaveTextContent("3 sur 6");
   });
 
   it("garde le focus sur « Filtrer » pendant et après le chargement de la liste filtrée", async () => {
