@@ -11,6 +11,9 @@ import { ConsultationDossierProvider } from "../shared/dossiers/ConsultationDoss
 import { ConsultationDossiersEnMemoire } from "../shared/adapters/memoire/ConsultationDossiersEnMemoire";
 import type { ConsultationDossiers } from "../shared/dossiers/ConsultationDossiers";
 import { ConsultationDossiersProvider } from "../shared/dossiers/ConsultationDossiersProvider";
+import { ValidationDossierEnMemoire } from "../shared/adapters/memoire/ValidationDossierEnMemoire";
+import type { ValidationDossier } from "../shared/dossiers/ValidationDossier";
+import { ValidationDossierProvider } from "../shared/dossiers/ValidationDossierProvider";
 import { DepotDossierEnMemoire } from "../shared/adapters/memoire/DepotDossierEnMemoire";
 import type { DepotDossier } from "../shared/depot/DepotDossier";
 import { DepotDossierProvider } from "../shared/depot/DepotDossierProvider";
@@ -30,6 +33,11 @@ type RenderRouteOptions = RoutesOptions & {
   consultation?: ConsultationDossiers;
   /** Détail d'un dossier ; par défaut un faux en mémoire qui connaît les dossiers du contrat. */
   detail?: ConsultationDossier;
+  /**
+   * Validation d'un dossier ; par défaut un faux en mémoire branché sur `detail` quand c'est
+   * un faux en mémoire (un dossier validé se relit validé).
+   */
+  validation?: ValidationDossier;
 };
 
 export const AUJOURDHUI_DES_TESTS = { annee: 2026, mois: 12, jour: 18 };
@@ -43,6 +51,9 @@ export function renderRoute(
     depot = new DepotDossierEnMemoire(),
     consultation = new ConsultationDossiersEnMemoire({ issue: "liste", dossiers: [] }),
     detail = new ConsultationDossierEnMemoire(),
+    validation = new ValidationDossierEnMemoire(
+      detail instanceof ConsultationDossierEnMemoire ? detail : new ConsultationDossierEnMemoire(),
+    ),
     ...options
   }: RenderRouteOptions = {},
 ) {
@@ -54,7 +65,9 @@ export function renderRoute(
           <DepotDossierProvider depot={depot}>
             <ConsultationDossiersProvider consultation={consultation}>
               <ConsultationDossierProvider detail={detail}>
-                <RouterProvider router={router} />
+                <ValidationDossierProvider validation={validation}>
+                  <RouterProvider router={router} />
+                </ValidationDossierProvider>
               </ConsultationDossierProvider>
             </ConsultationDossiersProvider>
           </DepotDossierProvider>
