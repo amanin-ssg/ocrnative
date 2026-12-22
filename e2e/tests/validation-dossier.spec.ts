@@ -303,5 +303,15 @@ for (const largeur of [1280, 320]) {
     await expect(page.getByText(DATE_DE_VALIDATION)).toBeVisible();
     await sansViolationAxe(page);
     await sansDefilementHorizontal(page);
+
+    const cadre = page.getByRole("region", { name: "Valeurs retenues" });
+    const { defilement, focalisable } = await cadre.evaluate((noeud) => ({
+      defilement: noeud.scrollWidth - noeud.clientWidth,
+      focalisable: noeud.tabIndex === 0,
+    }));
+    // #150 (maquette 26) : en bureau, les 5 colonnes, dont « Valeur retenue », se lisent sans
+    // défiler ; en 320 px, le tableau défile dans son cadre, atteignable au clavier (#125).
+    expect(defilement <= 0).toBe(largeur >= 1280);
+    expect(focalisable).toBe(true);
   });
 }
