@@ -189,6 +189,49 @@ describe("Document indisponible (US-11.5)", () => {
     expect(detail.consultations).toEqual(["OCR-2026-000003"]);
   });
 
+  it("replace le focus sur « Document déposé » quand « Réessayer » disparaît (#129)", async () => {
+    const user = userEvent.setup();
+    const detail = new ConsultationDossierEnMemoire();
+    detail.documentEnPanne();
+    ouvrir(DETAIL_AVEC_ECARTS, detail);
+    const zone = await zoneDocument();
+    const alerte = await within(zone).findByRole("alert");
+
+    detail.retablirDocument();
+    await user.click(within(alerte).getByRole("button", { name: "Réessayer" }));
+    await within(zone).findByRole("img", { name: RECTO_000003 });
+
+    const titre = within(zone).getByRole("heading", { level: 2, name: "Document déposé" });
+    await waitFor(() => {
+      expect(titre).toHaveFocus();
+    });
+  });
+
+  it("laisse le focus sur « Réessayer » si la panne persiste", async () => {
+    const user = userEvent.setup();
+    const detail = new ConsultationDossierEnMemoire();
+    detail.documentEnPanne();
+    ouvrir(DETAIL_AVEC_ECARTS, detail);
+    const zone = await zoneDocument();
+    const alerte = await within(zone).findByRole("alert");
+
+    await user.click(within(alerte).getByRole("button", { name: "Réessayer" }));
+
+    await waitFor(() => {
+      expect(detail.documentsDemandes).toHaveLength(2);
+    });
+    expect(within(zone).getByRole("button", { name: "Réessayer" })).toHaveFocus();
+  });
+
+  it("place la comparaison avant le document dans l'ordre de lecture (#128)", async () => {
+    ouvrir();
+    const zone = await zoneDocument();
+    const tableau = screen.getByRole("table", { name: /^Comparaison des informations/ });
+
+    // Le document suit la comparaison dans le DOM : ordre de tabulation = ordre visuel en 320 px.
+    expect(tableau.compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("n'a pas de défaut d'accessibilité détectable avec une pièce introuvable", async () => {
     const detail = new ConsultationDossierEnMemoire();
     detail.perdreDocument(DETAIL_AVEC_ECARTS.numero);
