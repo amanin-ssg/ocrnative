@@ -4,6 +4,7 @@ import type {
   ConsultationDossiers,
   ResultatConsultation,
   ResumeDossier,
+  StatutDossier,
 } from "../../shared/dossiers/ConsultationDossiers";
 
 type Echange = { cas: string; requete: string; statut: number; corps: unknown };
@@ -17,8 +18,18 @@ function echange(cas: string): Echange {
   return trouve;
 }
 
-/** Les 4 dossiers de US-10.1, du plus récent au plus ancien, tels que les renvoie l'API. */
+/** Les dossiers du contrat, du plus récent au plus ancien, tels que les renvoie l'API. */
 export const DOSSIERS_DU_CONTRAT = echange("liste complète").corps as ResumeDossier[];
+
+/** Compte annoncé pour toute la liste du contrat (« 4 dossiers », puis 5 avec #135). */
+export const COMPTE_DU_CONTRAT = `${String(DOSSIERS_DU_CONTRAT.length)} dossiers`;
+
+/** Premier dossier du contrat dans ce statut. */
+export function dossierDuContrat(statut: StatutDossier): ResumeDossier {
+  const trouve = DOSSIERS_DU_CONTRAT.find((dossier) => dossier.statut === statut);
+  if (trouve === undefined) throw new Error(`Aucun dossier ${statut} dans le contrat`);
+  return trouve;
+}
 
 /**
  * Suite de tests du port, jouée par le faux en mémoire et par l'adaptateur HTTP : ils doivent

@@ -9,6 +9,8 @@ import {
   DETAIL_EN_ATTENTE,
   DETAIL_EN_ECHEC,
   DETAIL_SANS_ECART,
+  DETAIL_VALIDE,
+  DETAIL_VALIDE_APRES_ECHEC,
 } from "../../test/contrats/consultationDossierContract";
 import { renderRoute } from "../../test/renderRoute";
 
@@ -246,6 +248,33 @@ describe("Détail d'un dossier : comparaison champ par champ (US-11.4)", () => {
       const saisies = screen.getByRole("table", { name: "Informations saisies par l'usager" });
       expect(within(saisies).queryByRole("columnheader", { name: "Lu sur la carte" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Actualiser" })).toBeNull();
+    });
+  });
+
+  describe("dossier validé (#137, avant la lecture seule)", () => {
+    it("affiche le badge « Validé » et garde la comparaison et ses écarts", async () => {
+      ouvrir(DETAIL_VALIDE);
+
+      await tableauDeComparaison();
+
+      expect(screen.getByText("Validé")).toHaveClass("fr-badge");
+      expect(screen.getByText("3 champs en erreur sur 6")).toBeInTheDocument();
+    });
+
+    it("après un échec : garde la cause, sans alerte de lecture ni « Actualiser »", async () => {
+      ouvrir(DETAIL_VALIDE_APRES_ECHEC);
+
+      await screen.findByRole("table", { name: "Informations saisies par l'usager" });
+
+      expect(screen.getByText("Validé")).toHaveClass("fr-badge");
+      expect(screen.getByText("Cause : document non reconnu")).toBeInTheDocument();
+      expect(screen.queryByText(/Lecture automatique impossible|Lecture en attente/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Actualiser" })).toBeNull();
+      expect(
+        await screen.findByRole("img", {
+          name: `Document déposé pour le dossier ${DETAIL_VALIDE_APRES_ECHEC.numero}`,
+        }),
+      ).toBeInTheDocument();
     });
   });
 

@@ -4,7 +4,10 @@ import { axe } from "vitest-axe";
 import { describe, expect, it } from "vitest";
 import { ConsultationDossiersEnMemoire } from "../../shared/adapters/memoire/ConsultationDossiersEnMemoire";
 import type { ResumeDossier } from "../../shared/dossiers/ConsultationDossiers";
-import { DOSSIERS_DU_CONTRAT } from "../../test/contrats/consultationDossiersContract";
+import {
+  DOSSIERS_DU_CONTRAT,
+  COMPTE_DU_CONTRAT,
+} from "../../test/contrats/consultationDossiersContract";
 import { renderRoute } from "../../test/renderRoute";
 
 const avec = (dossiers: readonly ResumeDossier[]) =>
@@ -37,18 +40,15 @@ function ligneDu(tableau: HTMLElement, numero: string) {
 }
 
 describe("Liste des dossiers de l'agent (US-10.3)", () => {
-  it("affiche les 4 dossiers du plus récent au plus ancien, avec leur compte", async () => {
+  it("affiche les dossiers du plus récent au plus ancien, avec leur compte", async () => {
     renderRoute("/agent", { consultation: avec(DOSSIERS_DU_CONTRAT) });
 
     const tableau = await tableauAffiche();
 
-    expect(screen.getByText("4 dossiers")).toHaveAttribute("role", "status");
-    expect(lignes(tableau).map((l) => within(l).getByRole("rowheader").textContent)).toEqual([
-      "OCR-2026-000004",
-      "OCR-2026-000003",
-      "OCR-2026-000002",
-      "OCR-2026-000001",
-    ]);
+    expect(screen.getByText(COMPTE_DU_CONTRAT)).toHaveAttribute("role", "status");
+    expect(lignes(tableau).map((l) => within(l).getByRole("rowheader").textContent)).toEqual(
+      DOSSIERS_DU_CONTRAT.map((dossier) => dossier.numero),
+    );
   });
 
   it("présente les colonnes Numéro, Déposé le, Statut et Champs en erreur", async () => {

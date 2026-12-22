@@ -39,8 +39,8 @@ export const MENTIONS_DU_TYPE: Record<TypePiece, string> = {
  * Alternative du document : sa nature, pas son contenu, que porte le tableau. Un document non
  * reconnu n'est pas forcément un recto de carte (précision du BO P1, 22/12).
  */
-export function alternativeDuDocument({ numero, statut, causeEchec }: DetailDossier): string {
-  return statut === "OCR_ECHEC" && causeEchec === "DOCUMENT_NON_RECONNU"
+export function alternativeDuDocument({ numero, causeEchec }: DetailDossier): string {
+  return causeEchec === "DOCUMENT_NON_RECONNU"
     ? `Document déposé pour le dossier ${numero}`
     : `Recto de la carte d'identité déposée pour le dossier ${numero}`;
 }

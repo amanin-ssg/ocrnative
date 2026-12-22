@@ -3,7 +3,13 @@
  * composants n'en connaissent que cette interface, jamais `fetch`.
  */
 
-export const STATUTS_DOSSIER = ["SOUMIS", "OCR_EN_COURS", "OCR_TERMINE", "OCR_ECHEC"] as const;
+export const STATUTS_DOSSIER = [
+  "SOUMIS",
+  "OCR_EN_COURS",
+  "OCR_TERMINE",
+  "OCR_ECHEC",
+  "VALIDE",
+] as const;
 
 export type StatutDossier = (typeof STATUTS_DOSSIER)[number];
 
@@ -30,9 +36,9 @@ export type ResumeDossier = {
   /** Date de dépôt au format ISO (aaaa-mm-jj). */
   deposeLe: string;
   statut: StatutDossier;
-  /** Nombre de champs en erreur, `null` tant que le dossier n'est pas comparé. */
+  /** Nombre de champs en erreur, `null` sans comparaison ; un dossier validé garde le sien. */
   champsEnErreur: number | null;
-  /** Cause de l'échec de lecture, `null` hors échec. */
+  /** Cause de l'échec de lecture, `null` hors échec ; un dossier validé après échec la garde. */
   causeEchec: CauseEchec | null;
 };
 
