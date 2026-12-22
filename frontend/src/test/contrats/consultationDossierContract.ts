@@ -4,6 +4,7 @@ import type {
   ConsultationDossier,
   DetailDossier,
   ResultatDetail,
+  ResultatDocument,
 } from "../../shared/dossiers/ConsultationDossier";
 
 type Echange = { cas: string; requete: string; statut: number; corps: unknown };
@@ -54,6 +55,39 @@ export function verifierContratConsultationDossier(
       const consultation = preparer(numero, attendu);
 
       await expect(consultation.consulter(numero)).resolves.toEqual(attendu);
+    });
+  });
+}
+
+/** Octets d'un PNG minimal (signature), pour les tests du document. */
+export const OCTETS_PNG = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+
+/**
+ * Suite de tests du document d'un dossier (`GET /api/agent/dossiers/{numero}/document`, US-11.3),
+ * jouée par le faux en mémoire et par l'adaptateur HTTP.
+ */
+export function verifierContratDocumentDuDossier(
+  nom: string,
+  preparer: (numero: string, resultat: ResultatDocument) => ConsultationDossier,
+) {
+  const numero = DETAIL_AVEC_ECARTS.numero;
+
+  describe(`${nom} respecte le contrat du document d'un dossier`, () => {
+    it("rend le recto déposé, en image", async () => {
+      const image = new Blob([OCTETS_PNG], { type: "image/png" });
+
+      const resultat = await preparer(numero, { issue: "document", image }).document(numero);
+
+      if (resultat.issue !== "document") throw new Error(`Issue inattendue : ${resultat.issue}`);
+      expect(resultat.image.type).toBe("image/png");
+      expect(resultat.image.size).toBe(OCTETS_PNG.length);
+    });
+
+    it.each<[string, ResultatDocument]>([
+      ["une pièce introuvable", { issue: "introuvable" }],
+      ["une panne", { issue: "panne" }],
+    ])("signale %s", async (_cas, attendu) => {
+      await expect(preparer(numero, attendu).document(numero)).resolves.toEqual(attendu);
     });
   });
 }

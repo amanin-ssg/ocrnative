@@ -15,6 +15,19 @@ if (avecDom) {
   HTMLCanvasElement.prototype.getContext = () => null;
   // jsdom n'implémente pas non plus le défilement : sans effet ici, espionné par les tests.
   Element.prototype.scrollIntoView = () => undefined;
+  // jsdom n'implémente ni les URL d'objet ni les fenêtres modales natives : versions minimales,
+  // espionnées par les tests (une URL par Blob ; showModal/close basculent l'attribut open).
+  let urlsCreees = 0;
+  URL.createObjectURL = () => `blob:http://localhost/${String(++urlsCreees)}`;
+  URL.revokeObjectURL = () => undefined;
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    if (!this.hasAttribute("open")) return;
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
   startDsfr();
 }
 

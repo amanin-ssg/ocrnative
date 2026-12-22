@@ -9,6 +9,7 @@ import {
   LIBELLES_STATUT,
   SEVERITE_STATUT,
 } from "../liste/libelles";
+import { DocumentDuDossier } from "./DocumentDuDossier";
 import { syntheseDesEcarts } from "./libellesDuDetail";
 import { adresseDeRetour } from "./retourALaListe";
 import { TableauDeComparaison, TableauDesSaisies } from "./TableauDuDossier";
@@ -97,6 +98,19 @@ const LIGNE_D_INFORMATIONS = {
   alignItems: "center",
 } as const;
 
+/**
+ * Document à gauche, comparaison à droite (C1). Quand les deux ne tiennent plus côte à côte,
+ * `wrap-reverse` empile la comparaison au-dessus du document, sans changer l'ordre de lecture.
+ */
+const DEUX_COLONNES = {
+  display: "flex",
+  flexWrap: "wrap-reverse",
+  alignItems: "flex-end",
+  gap: "2rem",
+} as const;
+const COLONNE_DU_DOCUMENT = { flex: "1 1 28.75rem", maxWidth: "28.75rem" } as const;
+const COLONNE_DE_LA_COMPARAISON = { flex: "999 1 32rem", minWidth: 0 } as const;
+
 function ContenuDuDossier({
   dossier,
   actualiser,
@@ -118,20 +132,27 @@ function ContenuDuDossier({
         <span>Déposé le {formaterDateDeDepot(dossier.deposeLe)}</span>
         {dossier.champsEnErreur !== null && <Synthese ecarts={dossier.champsEnErreur} />}
       </div>
-      {dossier.comparee ? (
-        <TableauDeComparaison champs={dossier.champs} />
-      ) : (
-        <>
-          <SansComparaison dossier={dossier} actualiser={actualiser} />
-          <TableauDesSaisies champs={dossier.champs} />
-        </>
-      )}
-      {dossier.nomDUsage !== null && (
-        <p className="fr-text--sm">
-          Nom d'usage déclaré : <strong>{dossier.nomDUsage}</strong> (non comparé : il ne figure pas
-          toujours sur la carte).
-        </p>
-      )}
+      <div style={DEUX_COLONNES}>
+        <div style={COLONNE_DU_DOCUMENT}>
+          <DocumentDuDossier dossier={dossier} />
+        </div>
+        <div style={COLONNE_DE_LA_COMPARAISON}>
+          {dossier.comparee ? (
+            <TableauDeComparaison champs={dossier.champs} />
+          ) : (
+            <>
+              <SansComparaison dossier={dossier} actualiser={actualiser} />
+              <TableauDesSaisies champs={dossier.champs} />
+            </>
+          )}
+          {dossier.nomDUsage !== null && (
+            <p className="fr-text--sm">
+              Nom d'usage déclaré : <strong>{dossier.nomDUsage}</strong> (non comparé : il ne figure
+              pas toujours sur la carte).
+            </p>
+          )}
+        </div>
+      </div>
     </>
   );
 }
