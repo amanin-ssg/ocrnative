@@ -6,6 +6,7 @@ import {
   DETAIL_AVEC_ECARTS,
   DETAIL_EN_ATTENTE,
   DETAIL_EN_ECHEC,
+  DETAIL_SANS_ECART,
   ECHANGES_DU_DETAIL,
   verifierContratConsultationDossier,
 } from "../../../test/contrats/consultationDossierContract";
@@ -101,7 +102,6 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
     ["un statut inconnu", { ...DETAIL_AVEC_ECARTS, statut: "VALIDE" as never }],
     ["un type de pièce inconnu", { ...DETAIL_AVEC_ECARTS, typePiece: "GIF" as never }],
     ["une date de dépôt mal formée", { ...DETAIL_AVEC_ECARTS, deposeLe: "19/12/2026" }],
-    ["un autre numéro que celui demandé", { ...DETAIL_AVEC_ECARTS, numero: "OCR-2026-000002" }],
     ["5 champs", { ...DETAIL_AVEC_ECARTS, champs: champs.slice(0, 5) }],
     ["des champs dans le désordre", { ...DETAIL_AVEC_ECARTS, champs: [...champs].reverse() }],
     ["un nombre d'erreurs faux", { ...DETAIL_AVEC_ECARTS, champsEnErreur: 2 }],
@@ -151,6 +151,7 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
     ["une comparaison hors lecture terminée", { ...DETAIL_AVEC_ECARTS, statut: "OCR_EN_COURS" }],
     ["une cause hors échec", { ...DETAIL_AVEC_ECARTS, causeEchec: "DELAI_DEPASSE" }],
     ["une cause inconnue", { ...DETAIL_EN_ECHEC, causeEchec: "AUTRE" as never }],
+    ["un échec sans cause", { ...DETAIL_EN_ECHEC, causeEchec: null }],
     [
       "une saisie absente",
       {
@@ -159,9 +160,16 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}", () => {
       },
     ],
   ])("traduit une réponse hors contrat (%s) en panne", async (_cas, corps) => {
+    // Le numéro demandé est celui de la réponse : seul le défaut annoncé est en cause.
     repondre(200, corps);
 
-    await expect(consulter()).resolves.toEqual({ issue: "panne" });
+    await expect(consulter(corps.numero)).resolves.toEqual({ issue: "panne" });
+  });
+
+  it("traduit en panne la réponse d'un autre dossier que celui demandé", async () => {
+    repondre(200, { ...DETAIL_SANS_ECART });
+
+    await expect(consulter(DETAIL_AVEC_ECARTS.numero)).resolves.toEqual({ issue: "panne" });
   });
 
   it("ne garde que les champs du contrat", async () => {
