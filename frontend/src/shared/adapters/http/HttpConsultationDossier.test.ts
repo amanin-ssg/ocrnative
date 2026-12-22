@@ -262,7 +262,8 @@ describe("HttpConsultationDossier : GET /api/agent/dossiers/{numero}/document (U
     expect(new URL(demande?.url ?? "").pathname).toBe(
       "/api/agent/dossiers/OCR-2026-000002/document",
     );
-    expect(demande?.headers.get("Accept")).toBe("image/png, image/jpeg");
+    // Le JSON reste accepté, en dernier : les 404 du contrat sont en JSON (sinon 406).
+    expect(demande?.headers.get("Accept")).toBe("image/png, image/jpeg, application/json;q=0.1");
     if (resultat.issue !== "document") throw new Error(`Issue inattendue : ${resultat.issue}`);
     expect(resultat.image.type).toBe("image/jpeg");
     expect(new Uint8Array(await resultat.image.arrayBuffer())).toEqual(OCTETS_PNG);

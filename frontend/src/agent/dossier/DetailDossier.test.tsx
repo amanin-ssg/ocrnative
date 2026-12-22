@@ -202,6 +202,33 @@ describe("Détail d'un dossier : comparaison champ par champ (US-11.4)", () => {
       expect(screen.getByText("0 champ en erreur sur 6")).toBeInTheDocument();
     });
 
+    it("replace le focus sur le titre quand « Actualiser » disparaît (#126)", async () => {
+      const user = userEvent.setup();
+      const detail = ouvrir(DETAIL_EN_ATTENTE);
+      await screen.findByText("Lecture en attente");
+
+      detail.ajouter({ ...DETAIL_SANS_ECART, numero: DETAIL_EN_ATTENTE.numero });
+      await user.click(screen.getByRole("button", { name: "Actualiser" }));
+      await tableauDeComparaison();
+
+      await waitFor(() => {
+        expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+      });
+    });
+
+    it("laisse le focus sur « Actualiser » tant que la lecture n'est pas finie", async () => {
+      const user = userEvent.setup();
+      const detail = ouvrir(DETAIL_EN_ATTENTE);
+      await screen.findByText("Lecture en attente");
+
+      await user.click(screen.getByRole("button", { name: "Actualiser" }));
+
+      await waitFor(() => {
+        expect(detail.consultations).toHaveLength(2);
+      });
+      expect(screen.getByRole("button", { name: "Actualiser" })).toHaveFocus();
+    });
+
     it("explique l'échec de lecture, invite au contrôle à la main, sans colonne de lecture", async () => {
       ouvrir(DETAIL_EN_ECHEC);
 
@@ -260,7 +287,26 @@ describe("Détail d'un dossier : comparaison champ par champ (US-11.4)", () => {
 
     expect(await tableauDeComparaison()).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+    // « Réessayer » a disparu : le focus revient au titre, pas sur la page (#126).
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
   });
+
+  it.each([
+    ["du tableau de comparaison", DETAIL_AVEC_ECARTS, "Comparaison des informations"],
+    ["du tableau des saisies", DETAIL_EN_ATTENTE, "Informations saisies par l'usager"],
+  ])(
+    "rend le cadre défilant %s atteignable au clavier, avec un nom (#125)",
+    async (_cas, dossier, nom) => {
+      ouvrir(dossier);
+
+      const cadre = await screen.findByRole("region", { name: nom });
+
+      expect(cadre).toHaveAttribute("tabindex", "0");
+      expect(cadre).toContainElement(screen.getByRole("table", { name: new RegExp(`^${nom}`) }));
+    },
+  );
 
   it.each<[string, DetailDossier | null]>([
     ["les écarts", DETAIL_AVEC_ECARTS],
