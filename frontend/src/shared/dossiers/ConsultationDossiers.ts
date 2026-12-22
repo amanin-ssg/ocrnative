@@ -11,8 +11,18 @@ export function estStatutDossier(valeur: unknown): valeur is StatutDossier {
   return STATUTS_DOSSIER.includes(valeur as StatutDossier);
 }
 
-export type CauseEchec =
-  "DOCUMENT_NON_RECONNU" | "FOURNISSEUR_INDISPONIBLE" | "DELAI_DEPASSE" | "PIECE_INTROUVABLE";
+export const CAUSES_ECHEC = [
+  "DOCUMENT_NON_RECONNU",
+  "FOURNISSEUR_INDISPONIBLE",
+  "DELAI_DEPASSE",
+  "PIECE_INTROUVABLE",
+] as const;
+
+export type CauseEchec = (typeof CAUSES_ECHEC)[number];
+
+export function estCauseEchec(valeur: unknown): valeur is CauseEchec {
+  return CAUSES_ECHEC.includes(valeur as CauseEchec);
+}
 
 /** Résumé d'un dossier, sans aucune donnée d'identité : contrat de GET /api/agent/dossiers. */
 export type ResumeDossier = {
