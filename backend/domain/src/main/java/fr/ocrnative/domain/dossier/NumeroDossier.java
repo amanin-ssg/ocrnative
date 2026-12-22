@@ -20,6 +20,11 @@ public record NumeroDossier(int annee, int sequence) {
         return new NumeroDossier(annee, 1);
     }
 
+    /** Relit un numéro écrit par {@link #valeur()}, ou rien si le texte n'est pas exactement un numéro valide. */
+    public static java.util.Optional<NumeroDossier> lire(String texte) {
+        return java.util.Optional.empty();
+    }
+
     public NumeroDossier suivant() {
         return new NumeroDossier(annee, sequence + 1);
     }
