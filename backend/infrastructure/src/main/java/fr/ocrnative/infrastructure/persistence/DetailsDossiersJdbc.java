@@ -3,6 +3,8 @@ package fr.ocrnative.infrastructure.persistence;
 import fr.ocrnative.application.port.in.DetailDossier;
 import fr.ocrnative.application.port.in.DetailDossier.ChampSaisi;
 import fr.ocrnative.application.port.out.DetailsDossiers;
+import fr.ocrnative.application.port.out.PieceStockee;
+import fr.ocrnative.application.port.out.PiecesDossiers;
 import fr.ocrnative.domain.comparaison.ComparaisonChamp;
 import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
 import fr.ocrnative.domain.comparaison.MotifEcart;
@@ -29,7 +31,7 @@ import java.util.UUID;
  * de ce que l'agent a vu, même si les règles de normalisation ont changé depuis (#9).
  */
 @Repository
-public class DetailsDossiersJdbc implements DetailsDossiers {
+public class DetailsDossiersJdbc implements DetailsDossiers, PiecesDossiers {
 
     /** Format des dates saisies, celui du formulaire et de la comparaison (#93). */
     private static final DateTimeFormatter JJ_MM_AAAA = DateTimeFormatter.ofPattern("dd/MM/uuuu");
@@ -54,6 +56,11 @@ public class DetailsDossiersJdbc implements DetailsDossiers {
                 .query((ligne, numeroLigne) -> new LigneDossier(ligne.getObject("id", UUID.class), detail(ligne)))
                 .optional()
                 .map(ligne -> ligne.statut() == StatutDossier.OCR_TERMINE ? avecComparaison(ligne) : ligne.detail());
+    }
+
+    @Override
+    public Optional<PieceStockee> piece(NumeroDossier numero) {
+        return Optional.empty();
     }
 
     /** Le dossier lu, avec son identifiant interne pour lire sa comparaison. */

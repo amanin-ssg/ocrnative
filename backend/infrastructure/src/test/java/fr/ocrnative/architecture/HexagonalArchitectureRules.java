@@ -36,6 +36,15 @@ final class HexagonalArchitectureRules {
                 .as("l'application ne dépend pas de l'infrastructure");
     }
 
+    /** La bibliothèque PDF (#116) n'est connue que des adaptateurs : l'application passe par ses ports. */
+    static ArchRule pdfLibraryStaysInTheInfrastructure(String basePackage) {
+        return noClasses()
+                .that().resideInAPackage(application(basePackage))
+                .should().dependOnClassesThat().resideInAPackage("org.apache.pdfbox..")
+                .allowEmptyShould(true)
+                .as("PDFBox reste dans l'infrastructure");
+    }
+
     /** Les adaptateurs web n'atteignent l'application que par ses ports entrants (cas d'usage). */
     static ArchRule webAdaptersUseApplicationOnlyThroughInboundPorts(String basePackage) {
         return noClasses()

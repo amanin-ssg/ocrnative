@@ -1,19 +1,24 @@
 package fr.ocrnative.infrastructure.dossier;
 
 import fr.ocrnative.application.dossier.ConsultationDUnDossier;
+import fr.ocrnative.application.dossier.ConsultationDuDocument;
 import fr.ocrnative.application.dossier.ConsultationDesDossiers;
 import fr.ocrnative.application.dossier.DepotDeDossier;
+import fr.ocrnative.application.port.in.ConsulterDocument;
 import fr.ocrnative.application.port.in.ConsulterDossier;
 import fr.ocrnative.application.port.in.ConsulterDossiers;
 import fr.ocrnative.application.port.in.DeposerDossier;
 import fr.ocrnative.application.port.out.AnalyseDocument;
 import fr.ocrnative.application.port.out.DetailsDossiers;
 import fr.ocrnative.application.port.out.Dossiers;
+import fr.ocrnative.application.port.out.PiecesDossiers;
+import fr.ocrnative.application.port.out.RenduDocument;
 import fr.ocrnative.application.port.out.ResumesDossiers;
 import fr.ocrnative.application.port.out.StockageDocument;
 import fr.ocrnative.domain.Horloge;
 import fr.ocrnative.domain.dossier.TailleMaximale;
 import fr.ocrnative.infrastructure.analyse.AnalysePdfBox;
+import fr.ocrnative.infrastructure.analyse.RenduPdfBox;
 import fr.ocrnative.infrastructure.stockage.StockageDisque;
 import jakarta.servlet.MultipartConfigElement;
 import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
@@ -68,6 +73,16 @@ class DossierConfiguration {
     @Bean
     ConsulterDossier consulterDossier(DetailsDossiers details) {
         return new ConsultationDUnDossier(details);
+    }
+
+    @Bean
+    RenduPdfBox renduDocument() {
+        return new RenduPdfBox();
+    }
+
+    @Bean
+    ConsulterDocument consulterDocument(PiecesDossiers pieces, StockageDocument stockage, RenduDocument rendu) {
+        return new ConsultationDuDocument(pieces, stockage, rendu);
     }
 
     /** Même limite que le domaine pour le fichier ; Spring la vérifie avant de lire la requête en entier. */

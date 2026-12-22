@@ -2,6 +2,7 @@ package fr.ocrnative.infrastructure.persistence;
 
 import fr.ocrnative.application.port.in.DetailDossier;
 import fr.ocrnative.application.port.in.DetailDossier.ChampSaisi;
+import fr.ocrnative.application.port.out.PieceStockee;
 import fr.ocrnative.domain.comparaison.ComparaisonChamp;
 import fr.ocrnative.domain.comparaison.MotifEcart;
 import fr.ocrnative.domain.comparaison.Verdict;
@@ -198,5 +199,14 @@ class DetailsDossiersJdbcIT {
     @Test
     void un_numero_inconnu_donne_un_dossier_inconnu() {
         assertThat(details.detail(new NumeroDossier(2024, 999_999))).isEmpty();
+    }
+
+    @Test
+    void la_piece_d_un_dossier_donne_son_type_et_sa_reference_de_stockage() {
+        Dossier soumis = depose(2024, TypeDocument.PDF, null);
+
+        assertThat(details.piece(soumis.numero()))
+                .contains(new PieceStockee(TypeDocument.PDF, soumis.piece().reference()));
+        assertThat(details.piece(new NumeroDossier(2024, 999_998))).isEmpty();
     }
 }
