@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -28,8 +29,9 @@ public class ErreursLectureAgent {
         StackTraceElement[] pile = echec.getStackTrace();
         JOURNAL.error("Lecture agent du dossier {} en échec : {} à {}", numero(requete), echec.getClass().getName(),
                 pile.length == 0 ? "?" : pile[0]);
+        // type fixé : avec l'Accept d'image de …/document, la négociation donnerait un 406 sans corps
         return ResponseEntity.internalServerError().cacheControl(CacheControl.noStore())
-                .body(new CorpsMessage("Erreur interne, réessayez plus tard"));
+                .contentType(MediaType.APPLICATION_JSON).body(new CorpsMessage("Erreur interne, réessayez plus tard"));
     }
 
     private static String numero(HttpServletRequest requete) {

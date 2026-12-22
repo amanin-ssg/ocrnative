@@ -60,8 +60,12 @@ public class DocumentDossierControleur {
         };
     }
 
+    /**
+     * Le front demande une image ({@code Accept: image/png, image/jpeg}) : le type JSON est fixé pour que Spring ne
+     * réponde pas 406 au lieu de l'erreur.
+     */
     private static ResponseEntity<Object> introuvable(CorpsErreurs corps) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.noStore())
-                .header(NOSNIFF, "nosniff").body(corps);
+                .header(NOSNIFF, "nosniff").contentType(MediaType.APPLICATION_JSON).body(corps);
     }
 }

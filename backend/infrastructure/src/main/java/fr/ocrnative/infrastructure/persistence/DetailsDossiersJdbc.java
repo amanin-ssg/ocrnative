@@ -27,9 +27,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Adaptateur JDBC des ports {@link DetailsDossiers} (#114) et {@link PiecesDossiers} (#116) : une requête pour le dossier, une pour sa comparaison.
- * La comparaison est relue telle qu'elle a été écrite dans comparaison_champ (#94), sans recalcul : c'est la trace
- * de ce que l'agent a vu, même si les règles de normalisation ont changé depuis (#9).
+ * Adaptateur JDBC des ports {@link DetailsDossiers} (#114) et {@link PiecesDossiers} (#116).
+ * <p>
+ * Détail : une requête pour le dossier, une pour sa comparaison. La comparaison est relue telle qu'elle a été écrite
+ * dans comparaison_champ (#94), sans recalcul : c'est la trace de ce que l'agent a vu, même si les règles de
+ * normalisation ont changé depuis (#9). Pièce : une requête, qui ne lit que le type et la référence de stockage.
  */
 @Repository
 public class DetailsDossiersJdbc implements DetailsDossiers, PiecesDossiers {
