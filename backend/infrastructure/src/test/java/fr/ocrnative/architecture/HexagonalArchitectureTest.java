@@ -33,6 +33,11 @@ class HexagonalArchitectureTest {
     }
 
     @Test
+    void the_pdf_library_stays_in_the_infrastructure() {
+        HexagonalArchitectureRules.pdfLibraryStaysInTheInfrastructure(BASE_PACKAGE).check(productionClasses);
+    }
+
+    @Test
     void web_adapters_use_the_application_only_through_inbound_ports() {
         HexagonalArchitectureRules.webAdaptersUseApplicationOnlyThroughInboundPorts(BASE_PACKAGE).check(productionClasses);
     }

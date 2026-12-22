@@ -3,10 +3,13 @@ package fr.ocrnative.infrastructure.persistence;
 import fr.ocrnative.application.port.in.DetailDossier;
 import fr.ocrnative.application.port.in.DetailDossier.ChampSaisi;
 import fr.ocrnative.application.port.out.DetailsDossiers;
+import fr.ocrnative.application.port.out.PieceStockee;
+import fr.ocrnative.application.port.out.PiecesDossiers;
 import fr.ocrnative.domain.comparaison.ComparaisonChamp;
 import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
 import fr.ocrnative.domain.comparaison.MotifEcart;
 import fr.ocrnative.domain.dossier.NumeroDossier;
+import fr.ocrnative.domain.dossier.ReferenceStockage;
 import fr.ocrnative.domain.dossier.StatutDossier;
 import fr.ocrnative.domain.dossier.TypeDocument;
 import fr.ocrnative.domain.ocr.CauseEchecOcr;
@@ -24,12 +27,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Adaptateur JDBC du port {@link DetailsDossiers} (#114) : une requête pour le dossier, une pour sa comparaison.
- * La comparaison est relue telle qu'elle a été écrite dans comparaison_champ (#94), sans recalcul : c'est la trace
- * de ce que l'agent a vu, même si les règles de normalisation ont changé depuis (#9).
+ * Adaptateur JDBC des ports {@link DetailsDossiers} (#114) et {@link PiecesDossiers} (#116).
+ * <p>
+ * Détail : une requête pour le dossier, une pour sa comparaison. La comparaison est relue telle qu'elle a été écrite
+ * dans comparaison_champ (#94), sans recalcul : c'est la trace de ce que l'agent a vu, même si les règles de
+ * normalisation ont changé depuis (#9). Pièce : une requête, qui ne lit que le type et la référence de stockage.
  */
 @Repository
-public class DetailsDossiersJdbc implements DetailsDossiers {
+public class DetailsDossiersJdbc implements DetailsDossiers, PiecesDossiers {
 
     /** Format des dates saisies, celui du formulaire et de la comparaison (#93). */
     private static final DateTimeFormatter JJ_MM_AAAA = DateTimeFormatter.ofPattern("dd/MM/uuuu");
@@ -54,6 +59,17 @@ public class DetailsDossiersJdbc implements DetailsDossiers {
                 .query((ligne, numeroLigne) -> new LigneDossier(ligne.getObject("id", UUID.class), detail(ligne)))
                 .optional()
                 .map(ligne -> ligne.statut() == StatutDossier.OCR_TERMINE ? avecComparaison(ligne) : ligne.detail());
+    }
+
+    @Override
+    public Optional<PieceStockee> piece(NumeroDossier numero) {
+        Objects.requireNonNull(numero, "numero");
+        return jdbc.sql("SELECT piece_type, piece_reference FROM dossier WHERE annee = :annee AND sequence = :sequence")
+                .param("annee", numero.annee())
+                .param("sequence", numero.sequence())
+                .query((ligne, numeroLigne) -> new PieceStockee(TypeDocument.valueOf(ligne.getString("piece_type")),
+                        new ReferenceStockage(ligne.getString("piece_reference"))))
+                .optional();
     }
 
     /** Le dossier lu, avec son identifiant interne pour lire sa comparaison. */

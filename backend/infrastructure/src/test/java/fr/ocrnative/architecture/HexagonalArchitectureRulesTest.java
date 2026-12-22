@@ -62,6 +62,15 @@ class HexagonalArchitectureRulesTest {
     }
 
     @Test
+    void rejects_an_application_class_that_uses_pdfbox() {
+        assertThatThrownBy(() -> HexagonalArchitectureRules.pdfLibraryStaysInTheInfrastructure(FIXTURE_PACKAGE)
+                .check(fixtureClasses))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("ApplicationClassUsingPdfBox")
+                .hasMessageContaining("org.apache.pdfbox");
+    }
+
+    @Test
     void rejects_a_web_adapter_that_bypasses_the_inbound_ports() {
         assertThatThrownBy(() -> HexagonalArchitectureRules.webAdaptersUseApplicationOnlyThroughInboundPorts(FIXTURE_PACKAGE)
                 .check(fixtureClasses))

@@ -132,7 +132,8 @@ class DetailDossierControleurTest {
             throw new IllegalStateException("Dupont Marie Lyon AB12CD345");
         };
 
-        MockMvcBuilders.standaloneSetup(new DetailDossierControleur(enPanne)).build()
+        MockMvcBuilders.standaloneSetup(new DetailDossierControleur(enPanne)).setControllerAdvice(new ErreursLectureAgent())
+                .build()
                 .perform(get("/api/agent/dossiers/OCR-2026-000003"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(header().string("Cache-Control", "no-store"))
