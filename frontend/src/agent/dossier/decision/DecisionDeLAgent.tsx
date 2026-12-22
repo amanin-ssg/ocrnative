@@ -18,6 +18,7 @@ import {
   decisionInitiale,
   estChampDate,
   libelleDeCible,
+  estErreurDeSaisie,
   messageDeDecision,
   modeDeDecision,
   validerDecision,
@@ -46,12 +47,6 @@ export const ID_VALIDER = "decision-valider";
 const idRadio = (champ: ChampDuDossier, origine: OrigineValeur) => `decision-${champ}-${origine}`;
 const idCorrection = (champ: ChampDuDossier) => `decision-${champ}-correction`;
 const idMessage = (cible: CibleDErreur) => `decision-${cible}-message`;
-
-/** Erreur d'une règle de saisie, portée par la valeur corrigée plutôt que par le choix. */
-const estErreurDeSaisie = (code: CodeDecision): code is CodeErreur =>
-  code !== "CHOIX_OBLIGATOIRE" &&
-  code !== "LECTURE_INDISPONIBLE" &&
-  code !== "CONTROLE_MANUEL_OBLIGATOIRE";
 
 /**
  * Décision de l'agent (US-12.4) : un groupe de boutons radio par champ à trancher, hors du

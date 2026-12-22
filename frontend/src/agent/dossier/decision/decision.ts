@@ -264,12 +264,17 @@ export function valeursAConfirmer(
   });
 }
 
+/** Codes propres à la décision, portés par le choix et non par une valeur corrigée. */
 const CODES_DE_DECISION: readonly string[] = [
   "CHOIX_OBLIGATOIRE",
   "LECTURE_INDISPONIBLE",
   "CONTROLE_MANUEL_OBLIGATOIRE",
   "CHOIX_INATTENDU",
-];
+] satisfies Exclude<CodeDecision, CodeErreur>[];
+
+/** Erreur d'une règle de saisie, portée par la valeur corrigée plutôt que par le choix. */
+export const estErreurDeSaisie = (code: CodeDecision): code is CodeErreur =>
+  !CODES_DE_DECISION.includes(code);
 
 /**
  * Erreurs d'un 400 du backend, sur les champs du formulaire ; `undefined` si l'une d'elles est
