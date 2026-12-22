@@ -18,6 +18,7 @@ import {
   decisionInitiale,
   estChampDate,
   libelleDeCible,
+  correctionFermee,
   estErreurDeSaisie,
   messageDeDecision,
   modeDeDecision,
@@ -130,7 +131,7 @@ export function DecisionDeLAgent({
     if (code === undefined) return [];
     return [
       {
-        cible: cibleDuLien(cible, code, decision),
+        cible: cibleDuLien(dossier, cible, code, decision),
         texte: `${libelleDeCible(cible)} : ${messageDeDecision(cible, code)}`,
       },
     ];
@@ -178,6 +179,21 @@ export function DecisionDeLAgent({
               }}
             />
           ))}
+        {dossier.champs.map(({ champ, valeurSaisie }) => {
+          const code = erreurs[champ];
+          if (code === undefined || !correctionFermee(dossier, champ)) return null;
+          return (
+            <p
+              key={champ}
+              id={idMessage(champ)}
+              tabIndex={-1}
+              className="fr-message fr-message--error fr-mb-2w"
+            >
+              {LIBELLES_CHAMP[champ]} : la carte et la saisie concordent sur le {valeurSaisie}.{" "}
+              {messageDeDecision(champ, code)}. Ce dossier ne peut pas être validé.
+            </p>
+          );
+        })}
         <div className="decision__pied">
           {manuel && (
             <CaseDeControle
@@ -202,7 +218,8 @@ export function DecisionDeLAgent({
 
 /**
  * Un champ sans écart mais en erreur (règle revalidée, E2, erreur du backend) devient un groupe,
- * saisie préchoisie, pour que l'agent puisse le corriger. Il le reste ensuite.
+ * saisie préchoisie, pour que l'agent puisse le corriger. Il le reste ensuite. Sauf une carte
+ * expirée au dépôt (#144) : l'erreur est affichée seule, sans correction.
  */
 function ouvrirLesChampsFautifs(
   dossier: DetailDossier,
@@ -212,14 +229,21 @@ function ouvrirLesChampsFautifs(
   const aDecider = champsADecider(dossier);
   const choix = { ...decision.choix };
   for (const { champ } of dossier.champs) {
-    if (erreurs[champ] !== undefined && !aDecider.includes(champ)) choix[champ] ??= "SAISIE";
+    if (erreurs[champ] === undefined || aDecider.includes(champ)) continue;
+    if (!correctionFermee(dossier, champ)) choix[champ] ??= "SAISIE";
   }
   return { ...decision, choix };
 }
 
 /** Élément que le lien du récapitulatif focalise : bouton radio, correction ou case. */
-function cibleDuLien(cible: CibleDErreur, code: CodeDecision, decision: Decision): string {
+function cibleDuLien(
+  dossier: DetailDossier,
+  cible: CibleDErreur,
+  code: CodeDecision,
+  decision: Decision,
+): string {
   if (cible === CONTROLE_MANUEL) return ID_CONTROLE;
+  if (correctionFermee(dossier, cible)) return idMessage(cible);
   if (!estErreurDeSaisie(code) || decision.choix[cible] !== "CORRECTION") {
     return idRadio(cible, "SAISIE");
   }

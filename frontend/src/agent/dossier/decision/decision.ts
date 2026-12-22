@@ -137,6 +137,20 @@ function dateDeDepot({ deposeLe }: DetailDossier): DateCalendaire {
   return { annee, mois, jour };
 }
 
+/**
+ * Expiration conforme mais dépassée au dépôt (arbitrage BO de #144) : la carte et la saisie
+ * concordent sur une carte expirée, le dossier n'est pas validable. Aucune correction proposée.
+ */
+export function correctionFermee(dossier: DetailDossier, champ: ChampDuDossier): boolean {
+  if (champ !== "dateExpiration" || modeDeDecision(dossier) !== "ecarts") return false;
+  const ligne = ligneDu(dossier, champ);
+  if (ligne.verdict !== "CONFORME") return false;
+  const { jour, mois, annee } = enDateSaisie(ligne.valeurSaisie);
+  const depot = dateDeDepot(dossier);
+  const expiration = Number(annee) * 10_000 + Number(mois) * 100 + Number(jour);
+  return expiration < depot.annee * 10_000 + depot.mois * 100 + depot.jour;
+}
+
 /** « 14/07/1990 » ou « 14 07 1990 » → trois parties. */
 function enDateSaisie(texte: string): DateSaisie {
   const [jour = "", mois = "", annee = ""] = texte.trim().split(/[\s/.-]+/);
@@ -265,12 +279,12 @@ export function valeursAConfirmer(
 }
 
 /** Codes propres à la décision, portés par le choix et non par une valeur corrigée. */
-const CODES_DE_DECISION: readonly string[] = [
-  "CHOIX_OBLIGATOIRE",
-  "LECTURE_INDISPONIBLE",
-  "CONTROLE_MANUEL_OBLIGATOIRE",
-  "CHOIX_INATTENDU",
-] satisfies Exclude<CodeDecision, CodeErreur>[];
+const CODES_DE_DECISION: readonly string[] = Object.keys({
+  CHOIX_OBLIGATOIRE: true,
+  LECTURE_INDISPONIBLE: true,
+  CONTROLE_MANUEL_OBLIGATOIRE: true,
+  CHOIX_INATTENDU: true,
+} satisfies Record<Exclude<CodeDecision, CodeErreur>, true>);
 
 /** Erreur d'une règle de saisie, portée par la valeur corrigée plutôt que par le choix. */
 export const estErreurDeSaisie = (code: CodeDecision): code is CodeErreur =>
