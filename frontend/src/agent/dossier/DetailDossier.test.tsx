@@ -152,7 +152,10 @@ describe("Détail d'un dossier : comparaison champ par champ (US-11.4)", () => {
   it("focalise le titre du dossier et nomme l'onglet d'après lui", async () => {
     ouvrir(DETAIL_AVEC_ECARTS);
 
-    expect(await titreDuDossier("OCR-2026-000003")).toHaveFocus();
+    const titre = await titreDuDossier("OCR-2026-000003");
+    await waitFor(() => {
+      expect(titre).toHaveFocus();
+    });
     await tableauDeComparaison();
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
     await waitFor(() =>
@@ -251,7 +254,9 @@ describe("Détail d'un dossier : comparaison champ par champ (US-11.4)", () => {
 
     const titre = await screen.findByRole("heading", { level: 1, name: "Dossier introuvable" });
 
-    expect(titre).toHaveFocus();
+    await waitFor(() => {
+      expect(titre).toHaveFocus();
+    });
     expect(
       screen.getByText("Aucun dossier ne porte le numéro OCR-2026-000999."),
     ).toBeInTheDocument();

@@ -61,7 +61,9 @@ describe("Récapitulatif des erreurs (US-5.4)", () => {
 
     const alerte = recapitulatif();
     expect(alerte).not.toBeNull();
-    expect(alerte).toHaveFocus();
+    await waitFor(() => {
+      expect(alerte).toHaveFocus();
+    });
     expect(
       within(alerte as HTMLElement).getByRole("heading", {
         name: "Le formulaire contient 3 erreurs",
@@ -132,7 +134,9 @@ describe("Récapitulatif des erreurs (US-5.4)", () => {
 
     await utilisateur.click(screen.getByRole("button", { name: CONTINUER }));
 
-    expect(screen.getByRole("alert", { name: "Le formulaire contient 3 erreurs" })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole("alert", { name: "Le formulaire contient 3 erreurs" })).toHaveFocus();
+    });
   });
 
   it("mène au premier champ fautif d'une date", async () => {

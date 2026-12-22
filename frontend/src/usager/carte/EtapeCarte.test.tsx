@@ -45,7 +45,11 @@ describe("Passage à l'étape 2 : dépôt de la carte (US-5.6)", () => {
     expect(router.state.location.pathname).toBe("/usager/carte");
     expect(screen.getByText(/Étape 2 sur 2/)).toBeInTheDocument();
     // Le focus annonce l'arrivée à l'étape 2 au lecteur d'écran et repart du titre au clavier.
-    expect(screen.getByRole("heading", { level: 1, name: "Votre carte d'identité" })).toHaveFocus();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Votre carte d'identité" }),
+      ).toHaveFocus();
+    });
     await waitFor(() => {
       expect(document.title).toMatch(/^Votre carte d'identité – Espace usager/);
     });
@@ -92,7 +96,9 @@ describe("Passage à l'étape 2 : dépôt de la carte (US-5.6)", () => {
       level: 1,
       name: "Vos informations d'identité",
     });
-    expect(titre).toHaveFocus();
+    await waitFor(() => {
+      expect(titre).toHaveFocus();
+    });
     expect(router.state.location.pathname).toBe("/usager");
     expect(champ("Nom de naissance")).toHaveValue("Dupont");
     expect(champ("Prénoms")).toHaveValue("Marie, Louise");
