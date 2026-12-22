@@ -225,6 +225,32 @@ describe("Envoi de la validation (US-12.5)", () => {
     );
   });
 
+  it("affiche CHOIX_INATTENDU (#144) sous le groupe, même pendant une correction", async () => {
+    const { user, validation } = ouvrir();
+    validation.repondre({
+      issue: "refusee",
+      erreurs: [{ champ: "lieuDeNaissance", code: "CHOIX_INATTENDU" }],
+    });
+
+    await confirmer(user);
+
+    const message = "« Lieu de naissance » est conforme à la carte : retenez la saisie de l'usager";
+    const recapitulatif = await screen.findByRole("alert", {
+      name: "La décision contient 1 erreur",
+    });
+    const lieu = screen.getByRole("group", { name: "Lieu de naissance : valeur à retenir" });
+    expect(lieu).toHaveAccessibleDescription(message);
+    expect(within(lieu).getByRole("textbox", { name: /^Valeur corrigée/ })).not.toHaveAttribute(
+      "aria-invalid",
+    );
+    await user.click(
+      within(recapitulatif).getByRole("link", { name: `Lieu de naissance : ${message}` }),
+    );
+    expect(
+      within(lieu).getByRole("radio", { name: "Saisie de l'usager : Lyon (69)" }),
+    ).toHaveFocus();
+  });
+
   it("traite un 400 inconnu du front comme une panne", async () => {
     const { user, validation } = ouvrir();
     validation.repondre({ issue: "refusee", erreurs: [{ champ: "prenoms", code: "AUTRE" }] });
