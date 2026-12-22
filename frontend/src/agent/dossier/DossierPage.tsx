@@ -124,13 +124,17 @@ const LIGNE_D_INFORMATIONS = {
 } as const;
 
 /**
- * Document à gauche, comparaison à droite (C1). Quand les deux ne tiennent plus côte à côte,
- * `wrap-reverse` empile la comparaison au-dessus du document, sans changer l'ordre de lecture.
+ * Document à gauche, comparaison à droite (C1). Le DOM met la comparaison d'abord : c'est
+ * l'ordre visuel en 320 px, où elle passe au-dessus du document, et l'ordre de tabulation (#128).
+ * En grand écran, `row-reverse` place le document à gauche ; `flex-end` le garde à gauche quand
+ * il passe seul sur sa ligne.
  */
 const DEUX_COLONNES = {
   display: "flex",
-  flexWrap: "wrap-reverse",
-  alignItems: "flex-end",
+  flexDirection: "row-reverse",
+  flexWrap: "wrap",
+  justifyContent: "flex-end",
+  alignItems: "flex-start",
   gap: "2rem",
 } as const;
 const COLONNE_DU_DOCUMENT = { flex: "1 1 28.75rem", maxWidth: "28.75rem" } as const;
@@ -158,9 +162,6 @@ function ContenuDuDossier({
         {dossier.champsEnErreur !== null && <Synthese ecarts={dossier.champsEnErreur} />}
       </div>
       <div style={DEUX_COLONNES}>
-        <div style={COLONNE_DU_DOCUMENT}>
-          <DocumentDuDossier dossier={dossier} />
-        </div>
         <div style={COLONNE_DE_LA_COMPARAISON}>
           {dossier.comparee ? (
             <TableauDeComparaison champs={dossier.champs} />
@@ -176,6 +177,9 @@ function ContenuDuDossier({
               pas toujours sur la carte).
             </p>
           )}
+        </div>
+        <div style={COLONNE_DU_DOCUMENT}>
+          <DocumentDuDossier dossier={dossier} />
         </div>
       </div>
     </>
