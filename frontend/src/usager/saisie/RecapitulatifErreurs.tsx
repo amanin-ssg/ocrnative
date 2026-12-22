@@ -1,9 +1,13 @@
 import { AlerteErreurs } from "../../shared/formulaire/AlerteErreurs";
-import { LIBELLES, type SaisieIdentite } from "./saisieIdentite";
-import type { CodeErreur } from "./validation/codes";
-import { messageErreur } from "./validation/messages";
-import { partiesEnErreur } from "./validation/validationDate";
-import { CHAMPS_DANS_L_ORDRE, type Champ, type ErreursSaisie } from "./validation/validerSaisie";
+import { LIBELLES, type SaisieIdentite } from "../../shared/identite/saisieIdentite";
+import type { CodeErreur } from "../../shared/identite/validation/codes";
+import { messageErreur } from "../../shared/identite/validation/messages";
+import { partiesEnErreur } from "../../shared/identite/validation/validationDate";
+import {
+  CHAMPS_DANS_L_ORDRE,
+  type Champ,
+  type ErreursSaisie,
+} from "../../shared/identite/validation/validerSaisie";
 
 /** Champ à atteindre depuis le lien : le champ texte, ou la première partie fautive d'une date. */
 function cible(champ: Champ, code: CodeErreur, saisie: SaisieIdentite): string {

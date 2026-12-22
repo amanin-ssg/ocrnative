@@ -27,6 +27,8 @@ type ChampDeDateProps = {
   onChange: (valeur: DateSaisie) => void;
   /** Préfixe d'autocomplete (« bday » pour la naissance), sinon aucun. */
   autocomplete?: string;
+  /** Message de l'erreur, quand il diffère de celui de la saisie de l'usager. */
+  message?: string;
 };
 
 /**
@@ -42,6 +44,7 @@ export function ChampDeDate({
   erreur,
   onChange,
   autocomplete,
+  message,
 }: ChampDeDateProps) {
   const aideId = `${id}-aide`;
   const messageId = `${id}-message`;
@@ -85,7 +88,7 @@ export function ChampDeDate({
       })}
       <div className="fr-messages-group" id={messageId} aria-live="polite">
         {erreur !== undefined && (
-          <p className="fr-message fr-message--error">{messageErreur(id, erreur)}</p>
+          <p className="fr-message fr-message--error">{message ?? messageErreur(id, erreur)}</p>
         )}
       </div>
     </fieldset>

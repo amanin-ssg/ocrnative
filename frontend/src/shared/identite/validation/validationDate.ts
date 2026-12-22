@@ -1,4 +1,4 @@
-import type { DateCalendaire } from "../../../shared/horloge/Horloge";
+import type { DateCalendaire } from "../../horloge/Horloge";
 import type { DateSaisie } from "../saisieIdentite";
 import type { CodeErreur } from "./codes";
 import { normaliserTexte } from "./validationTexte";

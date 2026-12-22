@@ -5,7 +5,7 @@ import { HorlogeFigee } from "../../shared/adapters/horloge/HorlogeFigee";
 import { HorlogeProvider } from "../../shared/horloge/HorlogeProvider";
 import { AUJOURDHUI_DES_TESTS } from "../../test/renderRoute";
 import { ParcoursUsagerProvider } from "../parcours/ParcoursUsagerProvider";
-import { SAISIE_VIDE, type SaisieIdentite } from "./saisieIdentite";
+import { SAISIE_VIDE, type SaisieIdentite } from "../../shared/identite/saisieIdentite";
 import { useValidationSaisie } from "./useValidationSaisie";
 
 const wrapper = ({ children }: { children: ReactNode }) => (

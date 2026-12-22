@@ -44,13 +44,16 @@ describe("Document déposé sur la page d'un dossier (US-11.5)", () => {
 
   it.each([
     [DETAIL_SANS_ECART, "Image JPG – recto"],
-    [DETAIL_EN_ECHEC, "PDF rendu en image – recto"],
-  ])("annonce le type de la pièce de $numero", async (dossier, mention) => {
-    ouvrir(dossier);
+    [{ ...DETAIL_EN_ECHEC, causeEchec: "DELAI_DEPASSE" as const }, "PDF rendu en image – recto"],
+    // Document non reconnu : pas forcément un recto (remarque BO de #11, reprise en #136).
+    [DETAIL_EN_ECHEC, "PDF rendu en image"],
+    [{ ...DETAIL_EN_ECHEC, typePiece: "PNG" as const }, "Image PNG"],
+  ])("annonce le type de la pièce de $numero ($causeEchec)", async (dossier, mention) => {
+    ouvrir(dossier, new ConsultationDossierEnMemoire([dossier]));
 
     const zone = await zoneDocument();
 
-    expect(await within(zone).findByText(mention)).toBeInTheDocument();
+    expect(await within(zone).findByText(mention, { exact: true })).toBeInTheDocument();
   });
 
   it("dit « Document déposé » d'un document non reconnu, sans prétendre à un recto (P1)", async () => {

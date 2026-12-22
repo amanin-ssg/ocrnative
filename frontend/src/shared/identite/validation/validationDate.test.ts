@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DateCalendaire } from "../../../shared/horloge/Horloge";
+import type { DateCalendaire } from "../../horloge/Horloge";
 import type { DateSaisie } from "../saisieIdentite";
 import { messageErreur } from "./messages";
 import { partiesEnErreur, validerDateExpiration, validerDateNaissance } from "./validationDate";

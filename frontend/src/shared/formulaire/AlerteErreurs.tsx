@@ -7,13 +7,22 @@ type AlerteErreursProps = {
   liens: readonly LienErreur[];
   /** Numéro de la soumission : le focus revient sur l'alerte à chacune. */
   soumission: number;
+  /** Ce qui contient les erreurs : « Le formulaire » par défaut. */
+  sujet?: string;
+  /** Niveau du titre, sous le titre de la section qui l'accueille : h2 par défaut. */
+  niveauDeTitre?: 2 | 3;
 };
 
 /**
  * Récapitulatif d'erreurs DSFR en tête d'un formulaire, qui reçoit le focus (RGAA 7.5, 12.7) :
  * un lien par erreur, dans l'ordre du formulaire. Rôle « alert » nommé par son titre (#55).
  */
-export function AlerteErreurs({ liens, soumission }: AlerteErreursProps) {
+export function AlerteErreurs({
+  liens,
+  soumission,
+  sujet = "Le formulaire",
+  niveauDeTitre = 2,
+}: AlerteErreursProps) {
   const alerte = useRef<HTMLDivElement>(null);
   const titreId = useId();
   useEffect(() => {
@@ -21,6 +30,7 @@ export function AlerteErreurs({ liens, soumission }: AlerteErreursProps) {
   }, [soumission]);
 
   const total = liens.length;
+  const Titre = niveauDeTitre === 2 ? "h2" : "h3";
   const allerAuChamp = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     const champ = document.getElementById(id);
@@ -37,9 +47,9 @@ export function AlerteErreurs({ liens, soumission }: AlerteErreursProps) {
       aria-labelledby={titreId}
       className="fr-alert fr-alert--error fr-mb-4w"
     >
-      <h2 id={titreId} className="fr-alert__title">
-        Le formulaire contient {total} {total > 1 ? "erreurs" : "erreur"}
-      </h2>
+      <Titre id={titreId} className="fr-alert__title">
+        {sujet} contient {total} {total > 1 ? "erreurs" : "erreur"}
+      </Titre>
       <ul>
         {liens.map(({ cible, texte }) => (
           <li key={cible}>

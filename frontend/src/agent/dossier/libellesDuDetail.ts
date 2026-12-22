@@ -28,12 +28,21 @@ export function syntheseDesEcarts(nombre: number): string {
   return `${String(nombre)} ${champ} en erreur sur ${String(CHAMPS_COMPARES)}`;
 }
 
-/** Mention sous le recto : le backend sert toujours une image, un PDF y est rendu. */
-export const MENTIONS_DU_TYPE: Record<TypePiece, string> = {
-  JPEG: "Image JPG – recto",
-  PNG: "Image PNG – recto",
-  PDF: "PDF rendu en image – recto",
+/** Nature de la pièce : le backend sert toujours une image, un PDF y est rendu. */
+const NATURES_DU_TYPE: Record<TypePiece, string> = {
+  JPEG: "Image JPG",
+  PNG: "Image PNG",
+  PDF: "PDF rendu en image",
 };
+
+/**
+ * Mention sous le document : « – recto » seulement pour une carte reconnue (remarque du BO
+ * de #11, reprise en #136), comme l'alternative ci-dessous.
+ */
+export function mentionDuType({ typePiece, causeEchec }: DetailDossier): string {
+  const nature = NATURES_DU_TYPE[typePiece];
+  return causeEchec === "DOCUMENT_NON_RECONNU" ? nature : `${nature} – recto`;
+}
 
 /**
  * Alternative du document : sa nature, pas son contenu, que porte le tableau. Un document non

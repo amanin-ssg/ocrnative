@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import type { DetailDossier } from "../../shared/dossiers/ConsultationDossier";
 import { PageNonTrouvee } from "../../shared/erreur/PageNonTrouvee";
@@ -9,7 +9,9 @@ import {
   LIBELLES_STATUT,
   SEVERITE_STATUT,
 } from "../liste/libelles";
+import { DecisionDeLAgent } from "./decision/DecisionDeLAgent";
 import { DocumentDuDossier } from "./DocumentDuDossier";
+import "./DossierPage.css";
 import { syntheseDesEcarts } from "./libellesDuDetail";
 import { adresseDeRetour } from "./retourALaListe";
 import { TableauDeComparaison, TableauDesSaisies } from "./TableauDuDossier";
@@ -35,13 +37,18 @@ function Dossier({ numero }: { numero: string }) {
     focusARendreRef.current = true;
     void refetch();
   };
+  // Erreurs de la décision affichées : titre d'onglet « Erreur : … » (RGAA 8.6).
+  const [decisionEnErreur, setDecisionEnErreur] = useState(false);
+  const signalerErreurs = useCallback((enErreur: boolean) => {
+    setDecisionEnErreur(enErreur);
+  }, []);
   if (data?.issue === "inconnu") return <DossierIntrouvable numero={numero} />;
   const enPanne = data?.issue === "panne";
   const titre = `Dossier ${numero} – Espace agent`;
 
   return (
     <EnTeteDePage
-      titreOnglet={enPanne ? `Erreur : ${titre}` : titre}
+      titreOnglet={enPanne || decisionEnErreur ? `Erreur : ${titre}` : titre}
       titre={`Dossier ${numero}`}
       resultat={data}
       focusARendreRef={focusARendreRef}
@@ -51,7 +58,11 @@ function Dossier({ numero }: { numero: string }) {
       ) : data.issue === "panne" ? (
         <AlertePanne reessayer={recharger} />
       ) : (
-        <ContenuDuDossier dossier={data.dossier} actualiser={recharger} />
+        <ContenuDuDossier
+          dossier={data.dossier}
+          actualiser={recharger}
+          signalerErreurs={signalerErreurs}
+        />
       )}
     </EnTeteDePage>
   );
@@ -123,29 +134,17 @@ const LIGNE_D_INFORMATIONS = {
   alignItems: "center",
 } as const;
 
-/**
- * Document à gauche, comparaison à droite (C1). Le DOM met la comparaison d'abord : c'est
- * l'ordre visuel en 320 px, où elle passe au-dessus du document, et l'ordre de tabulation (#128).
- * En grand écran, `row-reverse` place le document à gauche ; `flex-end` le garde à gauche quand
- * il passe seul sur sa ligne.
- */
-const DEUX_COLONNES = {
-  display: "flex",
-  flexDirection: "row-reverse",
-  flexWrap: "wrap",
-  justifyContent: "flex-end",
-  alignItems: "flex-start",
-  gap: "2rem",
-} as const;
-const COLONNE_DU_DOCUMENT = { flex: "1 1 28.75rem", maxWidth: "28.75rem" } as const;
-const COLONNE_DE_LA_COMPARAISON = { flex: "999 1 32rem", minWidth: 0 } as const;
+/** Confirmation et envoi de la décision : US-12.5 (#137). */
+const confirmerPlusTard = () => undefined;
 
 function ContenuDuDossier({
   dossier,
   actualiser,
+  signalerErreurs,
 }: {
   dossier: DetailDossier;
   actualiser: () => void;
+  signalerErreurs: (enErreur: boolean) => void;
 }) {
   return (
     <>
@@ -161,8 +160,8 @@ function ContenuDuDossier({
         <span>Déposé le {formaterDateDeDepot(dossier.deposeLe)}</span>
         {dossier.champsEnErreur !== null && <Synthese ecarts={dossier.champsEnErreur} />}
       </div>
-      <div style={DEUX_COLONNES}>
-        <div style={COLONNE_DE_LA_COMPARAISON}>
+      <div className="dossier-colonnes">
+        <div className="dossier-colonnes__comparaison">
           {dossier.comparee ? (
             <TableauDeComparaison champs={dossier.champs} />
           ) : (
@@ -178,8 +177,15 @@ function ContenuDuDossier({
             </p>
           )}
         </div>
-        <div style={COLONNE_DU_DOCUMENT}>
+        <div className="dossier-colonnes__document">
           <DocumentDuDossier dossier={dossier} />
+        </div>
+        <div className="dossier-colonnes__decision">
+          <DecisionDeLAgent
+            dossier={dossier}
+            demanderConfirmation={confirmerPlusTard}
+            signalerErreurs={signalerErreurs}
+          />
         </div>
       </div>
     </>

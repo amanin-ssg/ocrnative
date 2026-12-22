@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { DetailDossier } from "../../shared/dossiers/ConsultationDossier";
-import { alternativeDuDocument, MENTIONS_DU_TYPE } from "./libellesDuDetail";
+import { alternativeDuDocument, mentionDuType } from "./libellesDuDetail";
 import { useDocumentDuDossier } from "./useDocumentDuDossier";
 
 /**
@@ -103,7 +103,7 @@ function Recto({ image, dossier }: { image: Blob; dossier: DetailDossier }) {
           Agrandir le document
         </button>
         <span className="fr-text--xs fr-mb-0" style={{ color: "var(--text-mention-grey)" }}>
-          {MENTIONS_DU_TYPE[dossier.typePiece]}
+          {mentionDuType(dossier)}
         </span>
       </div>
       {urlAgrandie !== null && (

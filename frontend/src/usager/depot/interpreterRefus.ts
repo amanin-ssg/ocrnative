@@ -1,10 +1,10 @@
 import type { ErreurDepot } from "../../shared/depot/DepotDossier";
-import { aUnMessage } from "../saisie/validation/messages";
+import { aUnMessage } from "../../shared/identite/validation/messages";
 import {
   CHAMPS_DANS_L_ORDRE,
   type Champ,
   type ErreursSaisie,
-} from "../saisie/validation/validerSaisie";
+} from "../../shared/identite/validation/validerSaisie";
 import { estCodeFichier, type CodeFichier } from "./reglesFichier";
 
 /** Refus du serveur, réparti entre le champ fichier et les champs de l'identité. */

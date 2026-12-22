@@ -1,6 +1,6 @@
 import { createContext } from "react";
-import type { SaisieIdentite } from "../saisie/saisieIdentite";
-import type { ErreursSaisie } from "../saisie/validation/validerSaisie";
+import type { SaisieIdentite } from "../../shared/identite/saisieIdentite";
+import type { ErreursSaisie } from "../../shared/identite/validation/validerSaisie";
 
 /** État du parcours usager, partagé par ses deux étapes (en mémoire seulement). */
 export type ParcoursUsager = {
