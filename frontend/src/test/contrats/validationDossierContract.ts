@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vitest";
+import contratBrut from "../../../../docs/contrat-validation-dossier.json?raw";
 import type {
   DemandeDeValidation,
   ResultatValidation,
   ValidationDossier,
 } from "../../shared/dossiers/ValidationDossier";
 import { DETAIL_AVEC_ECARTS, DETAIL_VALIDE } from "./consultationDossierContract";
+
+type Echange = {
+  cas: string;
+  methode: string;
+  requete: string;
+  corpsRequete: DemandeDeValidation;
+  statut: number;
+  corps: unknown;
+};
+
+/** Échanges de docs/contrat-validation-dossier.json, partagé avec le backend (#135). */
+export const ECHANGES_DE_LA_VALIDATION = (JSON.parse(contratBrut) as { echanges: Echange[] })
+  .echanges;
 
 /** Décision du scénario de démo sur 000003 : prénoms saisis, lieu corrigé, numéro lu (#135). */
 export const DEMANDE_ECARTS: DemandeDeValidation = {

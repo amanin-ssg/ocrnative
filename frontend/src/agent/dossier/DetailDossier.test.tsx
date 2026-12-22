@@ -251,11 +251,11 @@ describe("Détail d'un dossier : comparaison champ par champ (US-11.4)", () => {
     });
   });
 
-  describe("dossier validé (#137, avant la lecture seule)", () => {
-    it("affiche le badge « Validé » et garde la comparaison et ses écarts", async () => {
+  describe("dossier validé (#137)", () => {
+    it("affiche le badge « Validé » et garde le nombre d'écarts d'origine", async () => {
       ouvrir(DETAIL_VALIDE);
 
-      await tableauDeComparaison();
+      await screen.findByRole("table", { name: /^Valeurs retenues/ });
 
       expect(screen.getByText("Validé")).toHaveClass("fr-badge");
       expect(screen.getByText("3 champs en erreur sur 6")).toBeInTheDocument();
@@ -264,7 +264,7 @@ describe("Détail d'un dossier : comparaison champ par champ (US-11.4)", () => {
     it("après un échec : garde la cause, sans alerte de lecture ni « Actualiser »", async () => {
       ouvrir(DETAIL_VALIDE_APRES_ECHEC);
 
-      await screen.findByRole("table", { name: "Informations saisies par l'usager" });
+      await screen.findByRole("table", { name: /^Valeurs retenues/ });
 
       expect(screen.getByText("Validé")).toHaveClass("fr-badge");
       expect(screen.getByText("Cause : document non reconnu")).toBeInTheDocument();

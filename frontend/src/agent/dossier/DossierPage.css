@@ -78,3 +78,36 @@
     justify-content: center;
   }
 }
+
+/* Confirmation de la validation (#137, maquette 25). */
+.confirmation {
+  width: min(45rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100vh - 2rem);
+  padding: 1.5rem 2rem 2rem;
+  border: 0;
+  background: var(--background-default-grey);
+  color: var(--text-default-grey);
+}
+
+.confirmation__valeurs {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.confirmation__valeurs li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-default-grey);
+}
+
+.confirmation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 1rem;
+}

@@ -2,10 +2,14 @@
 import { delay, http, HttpResponse, type JsonBodyType } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { DETAIL_AVEC_ECARTS } from "../../../test/contrats/consultationDossierContract";
+import {
+  DETAIL_AVEC_ECARTS,
+  detailAttendu,
+} from "../../../test/contrats/consultationDossierContract";
 import {
   DEMANDE_ECARTS,
   DETAIL_ECARTS_VALIDE,
+  ECHANGES_DE_LA_VALIDATION,
   verifierContratValidationDossier,
 } from "../../../test/contrats/validationDossierContract";
 import { DELAI_MAXIMAL_VALIDATION_MS, HttpValidationDossier } from "./HttpValidationDossier";
@@ -48,7 +52,44 @@ verifierContratValidationDossier("L'adaptateur HTTP", (_numero, resultat) => {
   return new HttpValidationDossier(BACKEND);
 });
 
+/** Issue attendue de l'adaptateur pour une réponse du contrat. */
+function issueAttendue(statut: number, corps: unknown) {
+  const code = (corps as { erreurs?: { code: string }[] }).erreurs?.[0]?.code;
+  if (statut === 200) return { issue: "valide", dossier: detailAttendu(corps) };
+  if (statut === 404) return { issue: "inconnu" };
+  if (statut === 409)
+    return { issue: code === "DOSSIER_DEJA_VALIDE" ? "dejaValide" : "nonValidable" };
+  const erreurs = (corps as { erreurs?: unknown }).erreurs;
+  return erreurs === undefined ? { issue: "panne" } : { issue: "refusee", erreurs };
+}
+
 describe("HttpValidationDossier : POST /api/agent/dossiers/{numero}/validation", () => {
+  it.each(ECHANGES_DE_LA_VALIDATION.map((e) => [e.cas, e] as const))(
+    "rejoue l'échange « %s » du contrat partagé avec le backend",
+    async (_cas, echange) => {
+      let chemin = "";
+      let envoye: unknown;
+      server.use(
+        http.post(VALIDATION, async ({ request }) => {
+          chemin = new URL(request.url).pathname;
+          envoye = await request.json();
+          return HttpResponse.json(echange.corps as JsonBodyType, { status: echange.statut });
+        }),
+      );
+      const numero = echange.requete.split("/").at(-2) ?? "";
+
+      const resultat = await new HttpValidationDossier(BACKEND).valider(
+        numero,
+        echange.corpsRequete,
+      );
+
+      expect(echange.methode).toBe("POST");
+      expect(chemin).toBe(echange.requete);
+      expect(envoye).toEqual(echange.corpsRequete);
+      expect(resultat).toEqual(issueAttendue(echange.statut, echange.corps));
+    },
+  );
+
   it("envoie la décision en JSON, numéro encodé, correction seulement si corrigé", async () => {
     let requete: Request | undefined;
     let corps: unknown;

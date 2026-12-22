@@ -1,5 +1,5 @@
 import type { DetailDossier, LigneDuDossier } from "../../shared/dossiers/ConsultationDossier";
-import { LIBELLES_CHAMP, LIBELLES_MOTIF } from "./libellesDuDetail";
+import { LIBELLES_CHAMP, LIBELLES_MOTIF, libelleDOrigine } from "./libellesDuDetail";
 
 /** Liseré rouge à gauche de la ligne en écart, en plus de l'icône, du mot et du gras. */
 const LISERE_ECART = { boxShadow: "inset 4px 0 0 0 var(--border-plain-error)" } as const;
@@ -116,6 +116,60 @@ export function TableauDesSaisies({ champs }: { champs: DetailDossier["champs"] 
           <tr key={ligne.champ}>
             <th scope="row">{LIBELLES_CHAMP[ligne.champ]}</th>
             <td>{ligne.valeurSaisie}</td>
+          </tr>
+        ))}
+      </tbody>
+    </CadreDeTableau>
+  );
+}
+
+/**
+ * Dossier validé, en lecture seule (US-12.5) : saisie, lecture et comparaison sont conservées,
+ * avec la valeur retenue et son origine. Sans comparaison, ni lecture ni résultat.
+ */
+export function TableauDesValeursRetenues({ dossier }: { dossier: DetailDossier }) {
+  const { comparee } = dossier;
+  return (
+    <CadreDeTableau nom="Valeurs retenues">
+      <caption>
+        Valeurs retenues
+        <span className="fr-text--sm fr-text--regular" style={{ display: "block" }}>
+          Saisie, lecture et correction sont conservées
+        </span>
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Champ</th>
+          <th scope="col">Saisie de l'usager</th>
+          {comparee && <th scope="col">Lu sur la carte</th>}
+          {comparee && <th scope="col">Comparaison</th>}
+          <th scope="col">Valeur retenue</th>
+        </tr>
+      </thead>
+      <tbody>
+        {dossier.champs.map((ligne) => (
+          <tr key={ligne.champ}>
+            <th scope="row">{LIBELLES_CHAMP[ligne.champ]}</th>
+            <td>{ligne.valeurSaisie}</td>
+            {comparee && (
+              <td>{ligne.valeurLue ?? <em className="fr-text-mention--grey">Non lu</em>}</td>
+            )}
+            {comparee && (
+              <td>
+                <Resultat ligne={ligne} />
+              </td>
+            )}
+            <td>
+              <strong>{ligne.valeurRetenue}</strong>
+              {ligne.origine !== null && (
+                <span
+                  className="fr-text--xs"
+                  style={{ display: "block", color: "var(--text-mention-grey)", margin: 0 }}
+                >
+                  {libelleDOrigine(ligne, ligne.origine)}
+                </span>
+              )}
+            </td>
           </tr>
         ))}
       </tbody>
