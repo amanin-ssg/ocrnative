@@ -1,11 +1,10 @@
 import type {
-  CauseEchec,
   ConsultationDossiers,
   ResultatConsultation,
   ResumeDossier,
   StatutDossier,
 } from "../../dossiers/ConsultationDossiers";
-import { estStatutDossier } from "../../dossiers/ConsultationDossiers";
+import { estCauseEchec, estStatutDossier } from "../../dossiers/ConsultationDossiers";
 
 /** Délai maximal de la consultation : au-delà, l'agent voit la panne et peut réessayer. */
 export const DELAI_MAXIMAL_CONSULTATION_MS = 10_000;
@@ -18,13 +17,6 @@ interface Options {
 const CHAMPS_COMPARES = 6;
 
 const PANNE: ResultatConsultation = { issue: "panne" };
-
-const CAUSES: readonly CauseEchec[] = [
-  "DOCUMENT_NON_RECONNU",
-  "FOURNISSEUR_INDISPONIBLE",
-  "DELAI_DEPASSE",
-  "PIECE_INTROUVABLE",
-];
 
 /**
  * Adaptateur HTTP du port : `GET /api/agent/dossiers` (contrat : docs/contrat-liste-dossiers.json).
@@ -89,13 +81,13 @@ function resumeDuContrat(element: unknown): ResumeDossier | undefined {
   // lecture terminée et comparée, une cause seulement pour un échec.
   if (champsEnErreur !== null && !(statut === "OCR_TERMINE" && estNombreDErreurs(champsEnErreur)))
     return undefined;
-  if (causeEchec !== null && !(statut === "OCR_ECHEC" && CAUSES.includes(causeEchec as CauseEchec)))
+  if (causeEchec !== null && !(statut === "OCR_ECHEC" && estCauseEchec(causeEchec)))
     return undefined;
   return {
     numero,
     deposeLe,
     statut,
     champsEnErreur: champsEnErreur as number | null,
-    causeEchec: causeEchec as CauseEchec | null,
+    causeEchec,
   };
 }
