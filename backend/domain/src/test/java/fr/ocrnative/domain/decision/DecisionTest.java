@@ -176,13 +176,24 @@ class DecisionTest {
         }
     }
 
+    /**
+     * Comme pour la saisie, un champ porte la première règle qu'il ne respecte pas : une expiration corrigée au
+     * 01/01/1990 est d'abord expirée à la date de dépôt. Comme la naissance retenue est avant le dépôt et l'expiration
+     * au plus tôt le jour du dépôt, EXPIRATION_AVANT_NAISSANCE n'apparaît qu'avec une naissance elle-même refusée.
+     */
     @Test
     void les_regles_croisees_s_appliquent_aux_valeurs_retenues() {
         assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.DATE_EXPIRATION, date("01", "01", "1990"))),
-                false))).containsExactly(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.EXPIRATION_AVANT_NAISSANCE));
+                false))).containsExactly(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.DOCUMENT_EXPIRE));
         // une naissance corrigée est comparée à l'expiration retenue (la saisie, ici 03/05/2033)
         assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.DATE_DE_NAISSANCE, date("04", "05", "2033"))),
-                false))).contains(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.EXPIRATION_AVANT_NAISSANCE));
+                false))).containsExactly(
+                new ErreurDeSaisie(Champ.DATE_DE_NAISSANCE, CodeErreur.DATE_NAISSANCE_FUTURE),
+                new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.EXPIRATION_AVANT_NAISSANCE));
+        // une expiration lue est comparée à la naissance corrigée
+        assertThat(erreurs(decider(lu(ECARTS), ecartsTranches(Map.of(Champ.DATE_DE_NAISSANCE, date("04", "05", "2033"),
+                Champ.DATE_EXPIRATION, lecture())), false)))
+                .contains(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.EXPIRATION_AVANT_NAISSANCE));
     }
 
     @Test

@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -27,6 +26,13 @@ public class ListeDossiersControleur {
 
     private static final CorpsErreurs STATUT_INCONNU =
             new CorpsErreurs(List.of(new CorpsErreurs.Erreur("statut", "STATUT_INCONNU")));
+
+    /**
+     * Statuts acceptés par le filtre. VALIDE (#133) n'y entre qu'avec le contrat de la liste mis à jour, partagé avec
+     * le front (#135) : d'ici là, il reste hors contrat (400 STATUT_INCONNU).
+     */
+    private static final List<StatutDossier> FILTRABLES = List.of(StatutDossier.SOUMIS, StatutDossier.OCR_EN_COURS,
+            StatutDossier.OCR_TERMINE, StatutDossier.OCR_ECHEC);
 
     private final ConsulterDossiers consulterDossiers;
 
@@ -69,7 +75,7 @@ public class ListeDossiersControleur {
         if (statut.size() != 1) {
             return Optional.empty();
         }
-        return Arrays.stream(StatutDossier.values())
+        return FILTRABLES.stream()
                 .filter(connu -> connu.name().equals(statut.getFirst()))
                 .findFirst()
                 .map(Optional::of);
