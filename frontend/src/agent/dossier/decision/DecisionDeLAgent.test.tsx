@@ -152,7 +152,10 @@ describe("Décision de l'agent sur les écarts (US-12.4)", () => {
     const message =
       "Le lieu ne peut contenir que des lettres de l'alphabet latin, chiffres, espaces, traits d'union, apostrophes et parenthèses";
     expect(correction).toHaveAttribute("aria-invalid", "true");
-    expect(correction).toHaveAccessibleDescription(expect.stringContaining(message));
+    expect(correction.getAttribute("aria-describedby")).toMatch(/ /);
+    expect(correction).toHaveAccessibleDescription(
+      `Comme sur la carte. Mêmes règles que la saisie de l'usager. ${message}`,
+    );
     const lien = within(await screen.findByRole("alert")).getByRole("link", {
       name: `Lieu de naissance : ${message}`,
     });

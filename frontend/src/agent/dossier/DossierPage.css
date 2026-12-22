@@ -1,0 +1,80 @@
+/*
+ * Page d'un dossier (#11, #12). Ordre du DOM : comparaison, document, décision (#128). En grand
+ * écran, le document occupe la colonne de gauche, la comparaison puis la décision celle de
+ * droite (C1, maquettes 23 à 29). En dessous, une seule colonne dans l'ordre du DOM.
+ */
+.dossier-colonnes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "comparaison" "document" "decision";
+  gap: 2rem;
+  align-items: start;
+}
+
+.dossier-colonnes__comparaison {
+  grid-area: comparaison;
+}
+
+.dossier-colonnes__document {
+  grid-area: document;
+  max-width: 28.75rem;
+}
+
+.dossier-colonnes__decision {
+  grid-area: decision;
+}
+
+@media (min-width: 62em) {
+  .dossier-colonnes {
+    grid-template-columns: 28.75rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "document comparaison" "document decision";
+  }
+
+  /* Le document reste visible pendant la décision. */
+  .dossier-colonnes__document {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.decision {
+  background-color: var(--background-default-grey);
+  border: 1px solid var(--border-default-grey);
+}
+
+.decision__groupe {
+  border-top: 1px solid var(--border-default-grey);
+  padding-top: 1.25rem;
+}
+
+/* Cibles d'au moins 44 px (RGAA 13.x, WCAG 2.5.8 renforcé) : boutons radio et case. */
+.decision .fr-radio-group .fr-label,
+.decision .fr-checkbox-group .fr-label {
+  min-height: 2.75rem;
+}
+
+.decision__non-lu {
+  margin-left: 2rem;
+}
+
+.decision__correction {
+  margin-left: 2rem;
+  max-width: 22.5rem;
+}
+
+.decision__pied {
+  border-top: 1px solid var(--border-default-grey);
+  padding-top: 1.25rem;
+}
+
+.decision__valider {
+  min-height: 2.75rem;
+}
+
+@media (max-width: 35.99em) {
+  .decision__valider {
+    width: 100%;
+    justify-content: center;
+  }
+}
