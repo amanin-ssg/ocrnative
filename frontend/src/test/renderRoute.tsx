@@ -5,6 +5,9 @@ import { createRoutes, type RoutesOptions } from "../routes";
 import { BackendGatewayEnMemoire } from "../shared/adapters/memoire/BackendGatewayEnMemoire";
 import type { BackendGateway } from "../shared/backend/BackendGateway";
 import { BackendGatewayProvider } from "../shared/backend/BackendGatewayProvider";
+import { ConsultationDossierEnMemoire } from "../shared/adapters/memoire/ConsultationDossierEnMemoire";
+import type { ConsultationDossier } from "../shared/dossiers/ConsultationDossier";
+import { ConsultationDossierProvider } from "../shared/dossiers/ConsultationDossierProvider";
 import { ConsultationDossiersEnMemoire } from "../shared/adapters/memoire/ConsultationDossiersEnMemoire";
 import type { ConsultationDossiers } from "../shared/dossiers/ConsultationDossiers";
 import { ConsultationDossiersProvider } from "../shared/dossiers/ConsultationDossiersProvider";
@@ -25,6 +28,8 @@ type RenderRouteOptions = RoutesOptions & {
   depot?: DepotDossier;
   /** Consultation des dossiers (espace agent) ; par défaut un faux en mémoire sans dossier. */
   consultation?: ConsultationDossiers;
+  /** Détail d'un dossier ; par défaut un faux en mémoire qui connaît les dossiers du contrat. */
+  detail?: ConsultationDossier;
 };
 
 export const AUJOURDHUI_DES_TESTS = { annee: 2026, mois: 12, jour: 18 };
@@ -37,6 +42,7 @@ export function renderRoute(
     horloge = new HorlogeFigee(AUJOURDHUI_DES_TESTS),
     depot = new DepotDossierEnMemoire(),
     consultation = new ConsultationDossiersEnMemoire({ issue: "liste", dossiers: [] }),
+    detail = new ConsultationDossierEnMemoire(),
     ...options
   }: RenderRouteOptions = {},
 ) {
@@ -47,7 +53,9 @@ export function renderRoute(
         <HorlogeProvider horloge={horloge}>
           <DepotDossierProvider depot={depot}>
             <ConsultationDossiersProvider consultation={consultation}>
-              <RouterProvider router={router} />
+              <ConsultationDossierProvider detail={detail}>
+                <RouterProvider router={router} />
+              </ConsultationDossierProvider>
             </ConsultationDossiersProvider>
           </DepotDossierProvider>
         </HorlogeProvider>
