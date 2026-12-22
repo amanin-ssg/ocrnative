@@ -79,9 +79,9 @@ function detailDuContrat(contenu: unknown): DetailDossier | undefined {
   if (!TYPES_PIECE.includes(typePiece as TypePiece)) return undefined;
   if (nomDUsage !== null && typeof nomDUsage !== "string") return undefined;
   if (typeof comparee !== "boolean") return undefined;
-  // Une cause seulement pour un échec ; une comparaison seulement pour une lecture terminée.
-  if (causeEchec !== null && !(statut === "OCR_ECHEC" && estCauseEchec(causeEchec)))
-    return undefined;
+  // Une cause si et seulement si échec ; une comparaison seulement pour une lecture terminée.
+  const cause = statut === "OCR_ECHEC" && estCauseEchec(causeEchec) ? causeEchec : null;
+  if (statut === "OCR_ECHEC" ? cause === null : causeEchec !== null) return undefined;
   if (comparee && statut !== "OCR_TERMINE") return undefined;
   const champs = lignesDuContrat(contenu.champs, comparee);
   if (champs === undefined) return undefined;
@@ -91,7 +91,7 @@ function detailDuContrat(contenu: unknown): DetailDossier | undefined {
     numero,
     deposeLe,
     statut,
-    causeEchec,
+    causeEchec: cause,
     typePiece: typePiece as TypePiece,
     nomDUsage,
     comparee,
