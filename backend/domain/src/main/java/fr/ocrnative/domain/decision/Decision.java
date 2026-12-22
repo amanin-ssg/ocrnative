@@ -28,7 +28,8 @@ import java.util.regex.Pattern;
 /**
  * Règles de recevabilité de la décision de l'agent (#133).
  * <ul>
- *     <li>OCR_TERMINE comparé : un champ conforme retient la saisie sans action ; chaque écart doit être tranché, et
+ *     <li>OCR_TERMINE comparé : un champ conforme retient la saisie sans action (une lecture ou une correction y est
+ *     refusée, CHOIX_INATTENDU) ; chaque écart doit être tranché, et
  *     la lecture ne se retient que si elle existe.</li>
  *     <li>OCR_ECHEC : la saisie est retenue sauf correction, et le contrôle manuel doit être attesté.</li>
  *     <li>Toute valeur retenue (saisie, lecture ou correction) passe par les règles de la saisie usager
@@ -65,6 +66,12 @@ public final class Decision {
             String saisie = compareDuChamp.map(ComparaisonChamp::saisie).orElse(dossier.saisies().get(champ));
             Optional<String> lue = compareDuChamp.flatMap(ComparaisonChamp::lue);
             Choix choix = decision.choix().get(champ);
+            boolean conforme = compareDuChamp.map(ComparaisonChamp::verdict).filter(Verdict.CONFORME::equals).isPresent();
+            if (conforme && choix != null && !(choix instanceof Choix.RetenirSaisie)) {
+                // un champ conforme retient la saisie, sans action de l'agent (#144)
+                erreurs.put(champ, CodeErreur.CHOIX_INATTENDU);
+                continue;
+            }
             if (choix == null) {
                 boolean ecart = compareDuChamp.map(ComparaisonChamp::verdict).orElse(Verdict.CONFORME) == Verdict.EN_ERREUR;
                 if (ecart) {
