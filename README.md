@@ -183,6 +183,27 @@ docker compose exec postgres psql -U ocrnative -d ocrnative -c "
 Avec la carte `carte-ecarts.png` et la saisie Dupont / Marie, Louise, on obtient 3 champs en erreur : `prenoms`
 (`VALEURS_DIFFERENTES`), `lieuDeNaissance` (`NON_LU_ILLISIBLE`) et `numeroDocument` (`VALEURS_DIFFERENTES`).
 
+#### Validation par l'agent
+
+L'agent tranche chaque écart (saisie, lecture ou correction) et valide le dossier (#12). La validation écrit, dans une
+seule transaction, le statut `VALIDE`, l'instant `valide_le` et une ligne `valeur_retenue` par champ comparé (origine
+`SAISIE`, `LECTURE` ou `CORRECTION`, avec la saisie brute de l'agent pour une correction). La saisie, la lecture et la
+comparaison ne sont jamais réécrites. Une validation est journalisée sans valeur :
+`Dossier OCR-2026-000003 validé : 1 correction(s), 1 lecture(s) retenue(s)`.
+
+Voir les valeurs retenues d'un dossier validé, à côté de la saisie et de la lecture comparées :
+
+```bash
+docker compose exec postgres psql -U ocrnative -d ocrnative -c "
+  SELECT v.champ, c.valeur_saisie, c.valeur_lue, v.origine, v.valeur, v.correction_brute, d.valide_le
+  FROM valeur_retenue v JOIN dossier d ON d.id = v.dossier_id
+  LEFT JOIN comparaison_champ c ON c.dossier_id = v.dossier_id AND c.champ = v.champ
+  WHERE d.numero = 'OCR-2026-000003' ORDER BY v.ordre;"
+```
+
+Un dossier validé après un échec de lecture n'a pas de comparaison (colonnes saisie et lue vides) et garde sa cause
+d'échec.
+
 ### API de la liste des dossiers (agent)
 
 `GET /api/agent/dossiers` renvoie tous les dossiers, du plus récent au plus ancien (#10). Le paramètre `statut`

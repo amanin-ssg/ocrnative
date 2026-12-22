@@ -44,8 +44,8 @@ class ResumeDossierTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = StatutDossier.class, names = "OCR_TERMINE", mode = EnumSource.Mode.EXCLUDE)
-    void seul_un_dossier_OCR_TERMINE_a_un_nombre_de_champs_en_erreur(StatutDossier statut) {
+    @EnumSource(value = StatutDossier.class, names = {"OCR_TERMINE", "VALIDE"}, mode = EnumSource.Mode.EXCLUDE)
+    void seul_un_dossier_lu_a_un_nombre_de_champs_en_erreur(StatutDossier statut) {
         Optional<CauseEchecOcr> cause = statut == StatutDossier.OCR_ECHEC
                 ? Optional.of(CauseEchecOcr.PIECE_INTROUVABLE) : Optional.empty();
         assertThatThrownBy(() -> resume(statut, Optional.of(0), cause)).isInstanceOf(IllegalArgumentException.class);
@@ -60,9 +60,28 @@ class ResumeDossierTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = StatutDossier.class, names = "OCR_ECHEC", mode = EnumSource.Mode.EXCLUDE)
-    void seul_un_dossier_OCR_ECHEC_a_une_cause(StatutDossier statut) {
+    @EnumSource(value = StatutDossier.class, names = {"OCR_ECHEC", "VALIDE"}, mode = EnumSource.Mode.EXCLUDE)
+    void seul_un_dossier_en_echec_a_une_cause(StatutDossier statut) {
         assertThatThrownBy(() -> resume(statut, Optional.empty(), Optional.of(CauseEchecOcr.DELAI_DEPASSE)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void un_dossier_valide_apres_sa_lecture_garde_son_nombre_de_champs_en_erreur_d_origine() {
+        assertThat(resume(StatutDossier.VALIDE, Optional.of(3), Optional.empty()).champsEnErreur()).contains(3);
+    }
+
+    @Test
+    void un_dossier_valide_apres_son_echec_garde_sa_cause() {
+        assertThat(resume(StatutDossier.VALIDE, Optional.empty(), Optional.of(CauseEchecOcr.DOCUMENT_NON_RECONNU))
+                .causeEchec()).contains(CauseEchecOcr.DOCUMENT_NON_RECONNU);
+    }
+
+    @Test
+    void un_dossier_valide_a_son_nombre_de_champs_en_erreur_ou_sa_cause_l_un_ou_l_autre() {
+        assertThatThrownBy(() -> resume(StatutDossier.VALIDE, Optional.empty(), Optional.empty()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> resume(StatutDossier.VALIDE, Optional.of(0), Optional.of(CauseEchecOcr.DELAI_DEPASSE)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

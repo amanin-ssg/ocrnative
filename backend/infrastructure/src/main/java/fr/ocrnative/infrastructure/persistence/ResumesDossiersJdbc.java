@@ -49,7 +49,8 @@ public class ResumesDossiersJdbc implements ResumesDossiers {
 
     private static ResumeDossier resume(ResultSet ligne, int numeroLigne) throws SQLException {
         StatutDossier statut = StatutDossier.valueOf(ligne.getString("statut"));
-        Optional<Integer> champsEnErreur = statut == StatutDossier.OCR_TERMINE
+        // un dossier validé après sa lecture garde son nombre d'écarts d'origine ; après son échec, il n'en a pas
+        Optional<Integer> champsEnErreur = statut == StatutDossier.OCR_TERMINE || statut == StatutDossier.VALIDE
                 ? Optional.ofNullable(ligne.getObject("champs_en_erreur", Long.class)).map(Math::toIntExact)
                 : Optional.empty();
         return new ResumeDossier(new NumeroDossier(ligne.getInt("annee"), ligne.getInt("sequence")),
