@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   estStatutDossier,
@@ -38,11 +39,20 @@ export function ListeDossiers() {
   const { data, refetch } = useDossiers(statut);
   const actualiser = () => void refetch();
   const enPanne = data?.issue === "panne";
+  // Arrivée sur la liste, au retour d'un dossier compris (lien ou retour arrière) : le titre
+  // annonce la page (#113). Un changement de filtre ne remonte pas la page : « Filtrer » garde
+  // le focus.
+  const titre = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    titre.current?.focus();
+  }, []);
 
   return (
     <>
       <PageTitle>{enPanne ? `Erreur : ${TITRE}` : TITRE}</PageTitle>
-      <h1>Dossiers à vérifier</h1>
+      <h1 ref={titre} tabIndex={-1}>
+        Dossiers à vérifier
+      </h1>
       <p className="fr-text--lead">
         Ouvrez un dossier pour comparer la carte aux informations saisies par l'usager.
       </p>

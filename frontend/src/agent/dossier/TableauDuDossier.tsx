@@ -4,10 +4,9 @@ import { LIBELLES_CHAMP, LIBELLES_MOTIF } from "./libellesDuDetail";
 /** Liseré rouge à gauche de la ligne en écart, en plus de l'icône, du mot et du gras. */
 const LISERE_ECART = { boxShadow: "inset 4px 0 0 0 var(--border-plain-error)" } as const;
 
-/** Tableau DSFR qui défile seul dans son cadre en 320 px (cf. TableauDossiers). */
 /**
- * Le cadre défile seul en 320 px : sans lien dans les lignes, il doit être atteignable au clavier
- * pour défiler, et nommé (#125, RGAA 7.3).
+ * Tableau DSFR qui défile seul dans son cadre en 320 px (cf. TableauDossiers). Sans lien dans
+ * les lignes, le cadre doit être atteignable au clavier pour défiler, et nommé (#125, RGAA 7.3).
  */
 function CadreDeTableau({ nom, children }: { nom: string; children: React.ReactNode }) {
   return (

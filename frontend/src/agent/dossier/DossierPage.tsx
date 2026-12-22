@@ -43,6 +43,7 @@ function Dossier({ numero }: { numero: string }) {
     <EnTeteDePage
       titreOnglet={enPanne ? `Erreur : ${titre}` : titre}
       titre={`Dossier ${numero}`}
+      resultat={data}
       focusARendreRef={focusARendreRef}
     >
       {data === undefined ? (
@@ -60,11 +61,14 @@ function Dossier({ numero }: { numero: string }) {
 function EnTeteDePage({
   titreOnglet,
   titre,
+  resultat,
   focusARendreRef,
   children,
 }: {
   titreOnglet: string;
   titre: string;
+  /** Résultat affiché : le focus n'est vérifié que lorsqu'il change. */
+  resultat?: unknown;
   /** Vrai après « Actualiser » ou « Réessayer » : si le bouton a disparu, le focus revient ici. */
   focusARendreRef?: RefObject<boolean>;
   children: ReactNode;
@@ -74,14 +78,15 @@ function EnTeteDePage({
   useEffect(() => {
     h1.current?.focus();
   }, [titre]);
-  // Après chaque rendu : un bouton retiré du DOM laisse le focus sur body (RGAA 12.13).
+  // Quand le résultat rechargé s'affiche : un bouton retiré du DOM laisse le focus sur body
+  // (RGAA 12.13). Le drapeau est désarmé dans tous les cas, pour ne jamais déplacer plus tard
+  // un focus que l'agent aurait posé ailleurs (relecture de la PR 127).
   useEffect(() => {
     if (focusARendreRef?.current !== true) return;
-    const actif = document.activeElement;
-    if (actif !== null && actif !== document.body) return;
     focusARendreRef.current = false;
-    h1.current?.focus();
-  });
+    const actif = document.activeElement;
+    if (actif === null || actif === document.body) h1.current?.focus();
+  }, [resultat, focusARendreRef]);
 
   return (
     <>
