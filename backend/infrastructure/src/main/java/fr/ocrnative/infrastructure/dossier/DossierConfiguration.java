@@ -1,10 +1,13 @@
 package fr.ocrnative.infrastructure.dossier;
 
+import fr.ocrnative.application.dossier.ConsultationDUnDossier;
 import fr.ocrnative.application.dossier.ConsultationDesDossiers;
 import fr.ocrnative.application.dossier.DepotDeDossier;
+import fr.ocrnative.application.port.in.ConsulterDossier;
 import fr.ocrnative.application.port.in.ConsulterDossiers;
 import fr.ocrnative.application.port.in.DeposerDossier;
 import fr.ocrnative.application.port.out.AnalyseDocument;
+import fr.ocrnative.application.port.out.DetailsDossiers;
 import fr.ocrnative.application.port.out.Dossiers;
 import fr.ocrnative.application.port.out.ResumesDossiers;
 import fr.ocrnative.application.port.out.StockageDocument;
@@ -60,6 +63,11 @@ class DossierConfiguration {
     @Bean
     ConsulterDossiers consulterDossiers(ResumesDossiers resumes) {
         return new ConsultationDesDossiers(resumes);
+    }
+
+    @Bean
+    ConsulterDossier consulterDossier(DetailsDossiers details) {
+        return new ConsultationDUnDossier(details);
     }
 
     /** Même limite que le domaine pour le fichier ; Spring la vérifie avant de lire la requête en entier. */
