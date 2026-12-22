@@ -232,6 +232,62 @@ describe("Décision de l'agent sur les écarts (US-12.4)", () => {
     expect(within(expiration).getByRole("radio", { name: /^Saisie de l'usager/ })).toHaveFocus();
   });
 
+  it("n'offre pas « Lecture de la carte » sur un champ conforme ouvert pour une erreur (#144)", async () => {
+    const dossier: DetailDossier = {
+      ...DETAIL_AVEC_ECARTS,
+      champs: DETAIL_AVEC_ECARTS.champs.map((l) =>
+        l.champ === "dateDeNaissance" ? { ...l, valeurSaisie: "01/01/2035" } : l,
+      ),
+    };
+    const { user } = ouvrir(dossier);
+    await sectionDecision();
+
+    await user.click(valider());
+
+    await screen.findByRole("alert");
+    expect(
+      within(groupe("Date d'expiration"))
+        .getAllByRole("radio")
+        .map((r) => r.closest(".fr-radio-group")?.textContent),
+    ).toEqual(["Saisie de l'usager : 03/05/2033", "Autre valeur (correction)"]);
+  });
+
+  it("carte expirée au dépôt, expiration conforme : erreur sans correction proposée (#144)", async () => {
+    const dossier: DetailDossier = {
+      ...DETAIL_AVEC_ECARTS,
+      champs: DETAIL_AVEC_ECARTS.champs.map((l) =>
+        l.champ === "dateExpiration"
+          ? { ...l, valeurSaisie: "01/01/2026", valeurLue: "01 01 2026" }
+          : l,
+      ),
+    };
+    const { user } = ouvrir(dossier);
+    const section = await sectionDecision();
+    await user.click(screen.getByRole("radio", { name: "Saisie de l'usager : Marie, Louise" }));
+    await user.click(screen.getByRole("radio", { name: "Saisie de l'usager : Lyon (69)" }));
+    await user.click(screen.getByRole("radio", { name: "Saisie de l'usager : AB12CD345" }));
+
+    await user.click(valider());
+
+    const message =
+      "La carte était expirée au dépôt : la date d'expiration doit être celle du dépôt ou plus tard";
+    const recapitulatif = await screen.findByRole("alert", {
+      name: "La décision contient 1 erreur",
+    });
+    expect(
+      within(section).queryByRole("group", { name: "Date d'expiration : valeur à retenir" }),
+    ).toBeNull();
+    const erreur = within(section).getByText(/^Date d'expiration : la carte et la saisie/);
+    expect(erreur).toHaveTextContent(
+      `Date d'expiration : la carte et la saisie concordent sur le 01/01/2026. ${message}. Ce dossier ne peut pas être validé.`,
+    );
+    await user.click(
+      within(recapitulatif).getByRole("link", { name: `Date d'expiration : ${message}` }),
+    );
+    expect(erreur).toHaveFocus();
+    expect(await axe(section)).toHaveNoViolations();
+  });
+
   it("met à jour l'erreur croisée de l'expiration dès que la naissance est corrigée (E2)", async () => {
     const { user } = ouvrir(DETAIL_EN_ECHEC);
     await sectionDecision();

@@ -254,24 +254,26 @@ test("conflit : la seconde page qui valide le même dossier est prévenue (US-12
   const numero = await deposer(request, "carte-ecarts.png", "Marie, Louise");
   const premiere = await browser.newPage();
   const seconde = await browser.newPage();
-  await ouvrirDepuisLaListe(premiere, numero, "3 sur 6");
-  await ouvrirDepuisLaListe(seconde, numero, "3 sur 6");
+  try {
+    await ouvrirDepuisLaListe(premiere, numero, "3 sur 6");
+    await ouvrirDepuisLaListe(seconde, numero, "3 sur 6");
 
-  await trancherLesEcarts(premiere);
-  await demanderLaConfirmation(premiere, numero);
-  await confirmer(premiere);
-  await expect(premiere.getByText(DATE_DE_VALIDATION)).toBeVisible();
+    await trancherLesEcarts(premiere);
+    await demanderLaConfirmation(premiere, numero);
+    await confirmer(premiere);
+    await expect(premiere.getByText(DATE_DE_VALIDATION)).toBeVisible();
 
-  await trancherLesEcarts(seconde);
-  await demanderLaConfirmation(seconde, numero);
-  await confirmer(seconde);
-  await expect(seconde.getByText("Ce dossier a déjà été validé")).toBeVisible();
-  // Le détail relu montre la décision de la première page, en lecture seule.
-  await expect(tableauRetenu(seconde)).toBeVisible();
-  await expect(sectionDecision(seconde)).toHaveCount(0);
-
-  await premiere.close();
-  await seconde.close();
+    await trancherLesEcarts(seconde);
+    await demanderLaConfirmation(seconde, numero);
+    await confirmer(seconde);
+    await expect(seconde.getByText("Ce dossier a déjà été validé")).toBeVisible();
+    // Le détail relu montre la décision de la première page, en lecture seule.
+    await expect(tableauRetenu(seconde)).toBeVisible();
+    await expect(sectionDecision(seconde)).toHaveCount(0);
+  } finally {
+    await premiere.close();
+    await seconde.close();
+  }
 });
 
 for (const largeur of [1280, 320]) {
