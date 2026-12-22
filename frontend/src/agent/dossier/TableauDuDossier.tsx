@@ -5,11 +5,21 @@ import { LIBELLES_CHAMP, LIBELLES_MOTIF } from "./libellesDuDetail";
 const LISERE_ECART = { boxShadow: "inset 4px 0 0 0 var(--border-plain-error)" } as const;
 
 /** Tableau DSFR qui défile seul dans son cadre en 320 px (cf. TableauDossiers). */
-function CadreDeTableau({ children }: { children: React.ReactNode }) {
+/**
+ * Le cadre défile seul en 320 px : sans lien dans les lignes, il doit être atteignable au clavier
+ * pour défiler, et nommé (#125, RGAA 7.3).
+ */
+function CadreDeTableau({ nom, children }: { nom: string; children: React.ReactNode }) {
   return (
     <div className="fr-table fr-mb-2w">
       <div className="fr-table__wrapper">
-        <div className="fr-table__container" style={{ position: "relative" }}>
+        <div
+          className="fr-table__container"
+          style={{ position: "relative" }}
+          tabIndex={0}
+          role="region"
+          aria-label={nom}
+        >
           <div className="fr-table__content">
             <table>{children}</table>
           </div>
@@ -22,7 +32,7 @@ function CadreDeTableau({ children }: { children: React.ReactNode }) {
 /** Comparaison figée (#9) : saisie de l'usager, texte brut lu, résultat. */
 export function TableauDeComparaison({ champs }: { champs: DetailDossier["champs"] }) {
   return (
-    <CadreDeTableau>
+    <CadreDeTableau nom="Comparaison des informations">
       <caption>
         Comparaison des informations
         <span className="fr-text--sm fr-text--regular" style={{ display: "block" }}>
@@ -94,7 +104,7 @@ function Resultat({ ligne: { verdict, motif } }: { ligne: LigneDuDossier }) {
 /** Sans comparaison : les seules saisies de l'usager. */
 export function TableauDesSaisies({ champs }: { champs: DetailDossier["champs"] }) {
   return (
-    <CadreDeTableau>
+    <CadreDeTableau nom="Informations saisies par l'usager">
       <caption>Informations saisies par l'usager</caption>
       <thead>
         <tr>

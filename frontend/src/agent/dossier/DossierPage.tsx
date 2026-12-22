@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import type { DetailDossier } from "../../shared/dossiers/ConsultationDossier";
 import { PageNonTrouvee } from "../../shared/erreur/PageNonTrouvee";
@@ -29,13 +29,22 @@ export function DossierPage() {
 
 function Dossier({ numero }: { numero: string }) {
   const { data, refetch } = useDetailDossier(numero);
-  const recharger = () => void refetch();
+  // « Actualiser » et « Réessayer » disparaissent quand le rechargement aboutit (#126).
+  const focusARendreRef = useRef(false);
+  const recharger = () => {
+    focusARendreRef.current = true;
+    void refetch();
+  };
   if (data?.issue === "inconnu") return <DossierIntrouvable numero={numero} />;
   const enPanne = data?.issue === "panne";
   const titre = `Dossier ${numero} – Espace agent`;
 
   return (
-    <EnTeteDePage titreOnglet={enPanne ? `Erreur : ${titre}` : titre} titre={`Dossier ${numero}`}>
+    <EnTeteDePage
+      titreOnglet={enPanne ? `Erreur : ${titre}` : titre}
+      titre={`Dossier ${numero}`}
+      focusARendreRef={focusARendreRef}
+    >
       {data === undefined ? (
         <p role="status">Chargement du dossier…</p>
       ) : data.issue === "panne" ? (
@@ -51,10 +60,13 @@ function Dossier({ numero }: { numero: string }) {
 function EnTeteDePage({
   titreOnglet,
   titre,
+  focusARendreRef,
   children,
 }: {
   titreOnglet: string;
   titre: string;
+  /** Vrai après « Actualiser » ou « Réessayer » : si le bouton a disparu, le focus revient ici. */
+  focusARendreRef?: RefObject<boolean>;
   children: ReactNode;
 }) {
   const { state } = useLocation() as { state: unknown };
@@ -62,6 +74,14 @@ function EnTeteDePage({
   useEffect(() => {
     h1.current?.focus();
   }, [titre]);
+  // Après chaque rendu : un bouton retiré du DOM laisse le focus sur body (RGAA 12.13).
+  useEffect(() => {
+    if (focusARendreRef?.current !== true) return;
+    const actif = document.activeElement;
+    if (actif !== null && actif !== document.body) return;
+    focusARendreRef.current = false;
+    h1.current?.focus();
+  });
 
   return (
     <>

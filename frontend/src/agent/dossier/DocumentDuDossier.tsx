@@ -25,7 +25,7 @@ export function DocumentDuDossier({ dossier }: { dossier: DetailDossier }) {
           Chargement du document…
         </p>
       ) : data.issue === "introuvable" ? (
-        <div className="fr-alert fr-alert--error fr-alert--sm">
+        <div className="fr-alert fr-alert--error fr-alert--sm" role="status">
           <p className="fr-alert__title">Le document déposé est introuvable</p>
           <p>Il n'est plus dans le stockage. La comparaison reste consultable.</p>
         </div>
