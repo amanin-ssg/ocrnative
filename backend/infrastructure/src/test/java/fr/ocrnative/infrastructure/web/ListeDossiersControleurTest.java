@@ -82,8 +82,16 @@ class ListeDossiersControleurTest {
         assertThat(filtresRecus).containsExactly(Optional.of(StatutDossier.OCR_ECHEC));
     }
 
+    @Test
+    void le_filtre_VALIDE_est_transmis_au_cas_d_usage() throws Exception {
+        mockMvc().perform(get("/api/agent/dossiers").param("statut", "VALIDE"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"));
+        assertThat(filtresRecus).containsExactly(Optional.of(StatutDossier.VALIDE));
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"VALIDE", "ocr_echec", " OCR_ECHEC", "OCR_ECHEC,SOUMIS", ""})
+    @ValueSource(strings = {"REJETE", "valide", "ocr_echec", " OCR_ECHEC", "OCR_ECHEC,SOUMIS", ""})
     void un_statut_inconnu_repond_400_STATUT_INCONNU_sans_appeler_le_cas_d_usage(String statut) throws Exception {
         mockMvc().perform(get("/api/agent/dossiers").param("statut", statut))
                 .andExpect(status().isBadRequest())

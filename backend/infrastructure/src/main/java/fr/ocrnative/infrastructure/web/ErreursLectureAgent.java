@@ -15,11 +15,13 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Pannes des lectures agent qui renvoient des données d'identité (#115, #116) : 500 générique, jamais en cache.
+ * Pannes des appels agent qui portent des données d'identité (#115, #116, validation #135) : 500 générique, jamais en
+ * cache.
  * Le message d'une exception (SQL, PDFBox) peut contenir des valeurs : on journalise le numéro du dossier s'il est
  * bien formé, la classe de l'exception et l'endroit où elle a été levée (première ligne de pile), jamais le message.
  */
-@RestControllerAdvice(assignableTypes = {DetailDossierControleur.class, DocumentDossierControleur.class})
+@RestControllerAdvice(assignableTypes = {DetailDossierControleur.class, DocumentDossierControleur.class,
+        ValidationDossierControleur.class})
 public class ErreursLectureAgent {
 
     private static final Logger JOURNAL = LoggerFactory.getLogger(ErreursLectureAgent.class);
@@ -27,7 +29,7 @@ public class ErreursLectureAgent {
     @ExceptionHandler(Exception.class)
     ResponseEntity<CorpsMessage> erreurInterne(Exception echec, HttpServletRequest requete) {
         StackTraceElement[] pile = echec.getStackTrace();
-        JOURNAL.error("Lecture agent du dossier {} en échec : {} à {}", numero(requete), echec.getClass().getName(),
+        JOURNAL.error("Appel agent sur le dossier {} en échec : {} à {}", numero(requete), echec.getClass().getName(),
                 pile.length == 0 ? "?" : pile[0]);
         // type fixé : avec l'Accept d'image de …/document, la négociation donnerait un 406 sans corps
         return ResponseEntity.internalServerError().cacheControl(CacheControl.noStore())

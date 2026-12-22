@@ -1,5 +1,5 @@
 {
-  "description": "Contrat de GET /api/agent/dossiers/{numero} (US-11.2, #115), rejoué par le backend (MockMvc + faux port) et par le front (MSW + adaptateur HTTP). Champs dans l'ordre du formulaire ; valeurSaisie normalisée à la saisie (dates jj/mm/aaaa) ; valeurLue = texte brut lu, null si non lu ; sans comparaison (comparee false) : champsEnErreur, valeurLue, verdict et motif à null.",
+  "description": "Contrat de GET /api/agent/dossiers/{numero} (US-11.2, #115), rejoué par le backend (MockMvc + faux port) et par le front (MSW + adaptateur HTTP). Champs dans l'ordre du formulaire ; valeurSaisie normalisée à la saisie (dates jj/mm/aaaa) ; valeurLue = texte brut lu, null si non lu ; sans comparaison (comparee false) : champsEnErreur, valeurLue, verdict et motif à null. Ajouts de US-12.3 (#135) : valideLe (instant ISO 8601 UTC, null tant que le dossier n'est pas VALIDE) et, pour chaque champ, valeurRetenue et origine (SAISIE, LECTURE ou CORRECTION), null tant que le dossier n'est pas VALIDE. Un dossier VALIDE garde sa comparaison (comparee, champsEnErreur, verdicts) et, s'il a été validé en contrôle manuel après un échec de lecture, sa causeEchec.",
   "echanges": [
     {
       "cas": "lecture terminée avec écarts",
@@ -14,48 +14,61 @@
         "nomDUsage": "Martin",
         "comparee": true,
         "champsEnErreur": 3,
+        "valideLe": null,
         "champs": [
           {
             "champ": "nomDeNaissance",
             "valeurSaisie": "Dupont",
             "valeurLue": "DUPONT",
             "verdict": "CONFORME",
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "prenoms",
             "valeurSaisie": "Marie, Louise",
             "valeurLue": "MARIE",
             "verdict": "EN_ERREUR",
-            "motif": "VALEURS_DIFFERENTES"
+            "motif": "VALEURS_DIFFERENTES",
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "dateDeNaissance",
             "valeurSaisie": "14/07/1990",
             "valeurLue": "14 07 1990",
             "verdict": "CONFORME",
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "lieuDeNaissance",
             "valeurSaisie": "Lyon (69)",
             "valeurLue": null,
             "verdict": "EN_ERREUR",
-            "motif": "NON_LU_ILLISIBLE"
+            "motif": "NON_LU_ILLISIBLE",
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "numeroDocument",
             "valeurSaisie": "AB12CD345",
             "valeurLue": "AB12CD845",
             "verdict": "EN_ERREUR",
-            "motif": "VALEURS_DIFFERENTES"
+            "motif": "VALEURS_DIFFERENTES",
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "dateExpiration",
             "valeurSaisie": "03/05/2033",
             "valeurLue": "03 05 2033",
             "verdict": "CONFORME",
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           }
         ]
       }
@@ -73,48 +86,61 @@
         "nomDUsage": null,
         "comparee": true,
         "champsEnErreur": 0,
+        "valideLe": null,
         "champs": [
           {
             "champ": "nomDeNaissance",
             "valeurSaisie": "Dupont",
             "valeurLue": "DUPONT",
             "verdict": "CONFORME",
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "prenoms",
             "valeurSaisie": "Hélène, Louise",
             "valeurLue": "HELENE, LOUISE",
             "verdict": "CONFORME",
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "dateDeNaissance",
             "valeurSaisie": "14/07/1990",
             "valeurLue": "14 07 1990",
             "verdict": "CONFORME",
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "lieuDeNaissance",
             "valeurSaisie": "Lyon (69)",
             "valeurLue": "LYON (69)",
             "verdict": "CONFORME",
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "numeroDocument",
             "valeurSaisie": "AB12CD345",
             "valeurLue": "AB12CD345",
             "verdict": "CONFORME",
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "dateExpiration",
             "valeurSaisie": "03/05/2033",
             "valeurLue": "03 05 2033",
             "verdict": "CONFORME",
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           }
         ]
       }
@@ -132,48 +158,61 @@
         "nomDUsage": null,
         "comparee": false,
         "champsEnErreur": null,
+        "valideLe": null,
         "champs": [
           {
             "champ": "nomDeNaissance",
             "valeurSaisie": "Dupont",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "prenoms",
             "valeurSaisie": "Hélène, Louise",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "dateDeNaissance",
             "valeurSaisie": "14/07/1990",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "lieuDeNaissance",
             "valeurSaisie": "Lyon (69)",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "numeroDocument",
             "valeurSaisie": "AB12CD345",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "dateExpiration",
             "valeurSaisie": "03/05/2033",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           }
         ]
       }
@@ -191,48 +230,205 @@
         "nomDUsage": null,
         "comparee": false,
         "champsEnErreur": null,
+        "valideLe": null,
         "champs": [
           {
             "champ": "nomDeNaissance",
             "valeurSaisie": "Dupont",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "prenoms",
             "valeurSaisie": "Hélène, Louise",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "dateDeNaissance",
             "valeurSaisie": "14/07/1990",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "lieuDeNaissance",
             "valeurSaisie": "Lyon (69)",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "numeroDocument",
             "valeurSaisie": "AB12CD345",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
           },
           {
             "champ": "dateExpiration",
             "valeurSaisie": "03/05/2033",
             "valeurLue": null,
             "verdict": null,
-            "motif": null
+            "motif": null,
+            "valeurRetenue": null,
+            "origine": null
+          }
+        ]
+      }
+    },
+    {
+      "cas": "dossier validé après écarts",
+      "requete": "/api/agent/dossiers/OCR-2026-000005",
+      "statut": 200,
+      "corps": {
+        "numero": "OCR-2026-000005",
+        "deposeLe": "2026-12-20",
+        "statut": "VALIDE",
+        "causeEchec": null,
+        "typePiece": "PNG",
+        "nomDUsage": "Martin",
+        "comparee": true,
+        "champsEnErreur": 3,
+        "valideLe": "2026-12-22T13:05:00Z",
+        "champs": [
+          {
+            "champ": "nomDeNaissance",
+            "valeurSaisie": "Dupont",
+            "valeurLue": "DUPONT",
+            "verdict": "CONFORME",
+            "motif": null,
+            "valeurRetenue": "Dupont",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "prenoms",
+            "valeurSaisie": "Marie, Louise",
+            "valeurLue": "MARIE",
+            "verdict": "EN_ERREUR",
+            "motif": "VALEURS_DIFFERENTES",
+            "valeurRetenue": "Marie, Louise",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "dateDeNaissance",
+            "valeurSaisie": "14/07/1990",
+            "valeurLue": "14 07 1990",
+            "verdict": "CONFORME",
+            "motif": null,
+            "valeurRetenue": "14/07/1990",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "valeurSaisie": "Lyon (69)",
+            "valeurLue": null,
+            "verdict": "EN_ERREUR",
+            "motif": "NON_LU_ILLISIBLE",
+            "valeurRetenue": "Lyon 3e (69)",
+            "origine": "CORRECTION"
+          },
+          {
+            "champ": "numeroDocument",
+            "valeurSaisie": "AB12CD345",
+            "valeurLue": "AB12CD845",
+            "verdict": "EN_ERREUR",
+            "motif": "VALEURS_DIFFERENTES",
+            "valeurRetenue": "AB12CD845",
+            "origine": "LECTURE"
+          },
+          {
+            "champ": "dateExpiration",
+            "valeurSaisie": "03/05/2033",
+            "valeurLue": "03 05 2033",
+            "verdict": "CONFORME",
+            "motif": null,
+            "valeurRetenue": "03/05/2033",
+            "origine": "SAISIE"
+          }
+        ]
+      }
+    },
+    {
+      "cas": "dossier validé en contrôle manuel après un échec",
+      "requete": "/api/agent/dossiers/OCR-2026-000006",
+      "statut": 200,
+      "corps": {
+        "numero": "OCR-2026-000006",
+        "deposeLe": "2026-12-20",
+        "statut": "VALIDE",
+        "causeEchec": "DOCUMENT_NON_RECONNU",
+        "typePiece": "PDF",
+        "nomDUsage": null,
+        "comparee": false,
+        "champsEnErreur": null,
+        "valideLe": "2026-12-22T13:05:00Z",
+        "champs": [
+          {
+            "champ": "nomDeNaissance",
+            "valeurSaisie": "Dupont",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "Dupont",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "prenoms",
+            "valeurSaisie": "Hélène, Louise",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "Hélène, Louise",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "dateDeNaissance",
+            "valeurSaisie": "14/07/1990",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "14/07/1990",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "lieuDeNaissance",
+            "valeurSaisie": "Lyon (69)",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "Lyon (69)",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "numeroDocument",
+            "valeurSaisie": "AB12CD345",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "AB12CD345",
+            "origine": "SAISIE"
+          },
+          {
+            "champ": "dateExpiration",
+            "valeurSaisie": "03/05/2033",
+            "valeurLue": null,
+            "verdict": null,
+            "motif": null,
+            "valeurRetenue": "03/05/2034",
+            "origine": "CORRECTION"
           }
         ]
       }

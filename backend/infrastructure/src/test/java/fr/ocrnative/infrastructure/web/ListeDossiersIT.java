@@ -144,7 +144,7 @@ class ListeDossiersIT {
 
     @Test
     void un_statut_inconnu_repond_400_STATUT_INCONNU() throws Exception {
-        HttpResponse<String> reponse = appeler("/api/agent/dossiers?statut=VALIDE");
+        HttpResponse<String> reponse = appeler("/api/agent/dossiers?statut=REJETE");
 
         assertThat(reponse.statusCode()).isEqualTo(400);
         assertThat(reponse.body()).isEqualTo("{\"erreurs\":[{\"champ\":\"statut\",\"code\":\"STATUT_INCONNU\"}]}");
