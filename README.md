@@ -263,7 +263,8 @@ curl -s -X POST http://localhost:3000/api/agent/dossiers/OCR-2026-000003/validat
 - une date se corrige en `{"jour":"3","mois":"05","annee":"2034"}`, un texte en chaîne ;
 - `400` par champ (`CorpsErreurs`) : codes de `docs/regles-saisie-identite.csv` (règles de date à la date de dépôt),
   `CHOIX_OBLIGATOIRE` (écart non tranché), `CHOIX_INATTENDU` (lecture ou correction sur un champ conforme, qui
-  garde la saisie), `LECTURE_INDISPONIBLE`, `CONTROLE_MANUEL_OBLIGATOIRE` ;
+  garde la saisie ; une correction y est acceptée si la saisie seule est refusée par les règles à la date de dépôt,
+  sauf carte expirée au dépôt, toujours refusée en `DOCUMENT_EXPIRE`), `LECTURE_INDISPONIBLE`, `CONTROLE_MANUEL_OBLIGATOIRE` ;
 - `400` `{"message":"Requête mal formée"}` : champ inconnu ou répété, retenue inconnue, correction absente, en trop
   ou du mauvais type ;
 - `404` `DOSSIER_INCONNU` ; `409` `DOSSIER_DEJA_VALIDE` ou `DOSSIER_NON_VALIDABLE` (champ `statut`) ;

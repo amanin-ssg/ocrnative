@@ -182,6 +182,55 @@ class DecisionTest {
                         new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.CHOIX_INATTENDU));
     }
 
+    /**
+     * Comparaison où l'expiration saisie {@code expiration} (jj/mm/aaaa) a été lue à l'identique (CONFORME), les autres
+     * champs comme dans la démo « écarts ».
+     */
+    static DossierADecider expirationConforme(String expiration) {
+        Map<Champ, String> saisies = new HashMap<>(SAISIES);
+        saisies.put(Champ.DATE_EXPIRATION, expiration);
+        ComparaisonIdentite comparaison = new ComparaisonIdentite(ECARTS.champs().stream()
+                .map(champ -> champ.champ() == Champ.DATE_EXPIRATION
+                        ? new ComparaisonChamp(Champ.DATE_EXPIRATION, expiration,
+                        Optional.of(expiration.replace('/', ' ')), Optional.empty())
+                        : champ).toList());
+        return new DossierADecider(NUMERO, StatutDossier.OCR_TERMINE, LE_19_DECEMBRE_2026, saisies,
+                Optional.of(comparaison));
+    }
+
+    /** #144, BO cas 2 : une saisie conforme refusée par les règles à la date de dépôt se corrige. */
+    @Test
+    void un_champ_conforme_dont_la_saisie_est_refusee_au_depot_se_corrige() {
+        // déposé le 19/12/2026 : une expiration au 20/12/2036 dépasse les 10 ans
+        DossierADecider tropLointaine = expirationConforme("20/12/2036");
+        assertThat(erreurs(decider(tropLointaine, ecartsTranches(Map.of()), false)))
+                .containsExactly(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.EXPIRATION_TROP_LOINTAINE));
+
+        ResultatDecision.Acceptee validation = acceptee(decider(tropLointaine, ecartsTranches(Map.of(
+                Champ.DATE_EXPIRATION, date("19", "12", "2036"))), false));
+
+        assertThat(validation.valeurs().getLast()).isEqualTo(new ValeurRetenue(Champ.DATE_EXPIRATION,
+                OrigineValeur.CORRECTION, "19/12/2036", Optional.of("19/12/2036")));
+        // une lecture n'est jamais une correction : elle reste inattendue
+        assertThat(erreurs(decider(tropLointaine, ecartsTranches(Map.of(Champ.DATE_EXPIRATION, lecture())), false)))
+                .containsExactly(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.CHOIX_INATTENDU));
+        // seul le champ refusé s'ouvre : corriger le nom, conforme et valide, reste inattendu
+        assertThat(erreurs(decider(tropLointaine, ecartsTranches(Map.of(Champ.DATE_EXPIRATION, date("19", "12", "2036"),
+                Champ.NOM_DE_NAISSANCE, texte("Durand"))), false)))
+                .containsExactly(new ErreurDeSaisie(Champ.NOM_DE_NAISSANCE, CodeErreur.CHOIX_INATTENDU));
+    }
+
+    /** #144, BO cas 3 : une carte expirée au dépôt ne se rattrape pas par une correction. */
+    @Test
+    void une_carte_expiree_au_depot_reste_refusee_avec_DOCUMENT_EXPIRE_meme_corrigee() {
+        DossierADecider expiree = expirationConforme("18/12/2026");
+
+        assertThat(erreurs(decider(expiree, ecartsTranches(Map.of(Champ.DATE_EXPIRATION, date("03", "05", "2033"))),
+                false))).containsExactly(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.DOCUMENT_EXPIRE));
+        assertThat(erreurs(decider(expiree, ecartsTranches(Map.of(Champ.NOM_DE_NAISSANCE, texte("Durand"))), false)))
+                .containsExactly(new ErreurDeSaisie(Champ.DATE_EXPIRATION, CodeErreur.DOCUMENT_EXPIRE));
+    }
+
     @Test
     void sur_un_champ_conforme_un_choix_SAISIE_est_tolere() {
         ResultatDecision.Acceptee validation = acceptee(decider(lu(ECARTS),
