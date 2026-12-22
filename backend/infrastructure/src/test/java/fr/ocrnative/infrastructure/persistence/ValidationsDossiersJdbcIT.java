@@ -164,7 +164,7 @@ class ValidationsDossiersJdbcIT {
         assertThat(ecrit).isTrue();
         assertThat(statut(lu.id().valeur())).isEqualTo("VALIDE");
         assertThat(jdbc.sql("SELECT valide_le FROM dossier WHERE id = :id").param("id", lu.id().valeur())
-                .query(java.sql.Timestamp.class).single().toInstant()).isEqualTo(VALIDE_LE);
+                .query(java.time.OffsetDateTime.class).single().toInstant()).isEqualTo(VALIDE_LE);
         assertThat(jdbc.sql("""
                         SELECT champ, ordre, origine, valeur, correction_brute FROM valeur_retenue
                         WHERE dossier_id = :id ORDER BY ordre""").param("id", lu.id().valeur()).query().listOfRows())
@@ -261,7 +261,7 @@ class ValidationsDossiersJdbcIT {
 
         assertThat(statut(lu.id().valeur())).isEqualTo("OCR_TERMINE");
         assertThat(jdbc.sql("SELECT valide_le FROM dossier WHERE id = :id").param("id", lu.id().valeur())
-                .query().singleValue()).isNull();
+                .query().singleRow().get("valide_le")).isNull();
         assertThat(valeursRetenues(lu.id().valeur())).isEqualTo(1);
         jdbc.sql("DELETE FROM valeur_retenue WHERE dossier_id = :id").param("id", lu.id().valeur()).update();
     }

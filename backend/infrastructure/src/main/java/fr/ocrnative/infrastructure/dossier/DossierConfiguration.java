@@ -4,10 +4,12 @@ import fr.ocrnative.application.dossier.ConsultationDUnDossier;
 import fr.ocrnative.application.dossier.ConsultationDuDocument;
 import fr.ocrnative.application.dossier.ConsultationDesDossiers;
 import fr.ocrnative.application.dossier.DepotDeDossier;
+import fr.ocrnative.application.dossier.ValidationDUnDossier;
 import fr.ocrnative.application.port.in.ConsulterDocument;
 import fr.ocrnative.application.port.in.ConsulterDossier;
 import fr.ocrnative.application.port.in.ConsulterDossiers;
 import fr.ocrnative.application.port.in.DeposerDossier;
+import fr.ocrnative.application.port.in.ValiderDossier;
 import fr.ocrnative.application.port.out.AnalyseDocument;
 import fr.ocrnative.application.port.out.DetailsDossiers;
 import fr.ocrnative.application.port.out.Dossiers;
@@ -15,6 +17,7 @@ import fr.ocrnative.application.port.out.PiecesDossiers;
 import fr.ocrnative.application.port.out.RenduDocument;
 import fr.ocrnative.application.port.out.ResumesDossiers;
 import fr.ocrnative.application.port.out.StockageDocument;
+import fr.ocrnative.application.port.out.ValidationsDossiers;
 import fr.ocrnative.domain.Horloge;
 import fr.ocrnative.domain.dossier.TailleMaximale;
 import fr.ocrnative.infrastructure.analyse.AnalysePdfBox;
@@ -73,6 +76,11 @@ class DossierConfiguration {
     @Bean
     ConsulterDossier consulterDossier(DetailsDossiers details) {
         return new ConsultationDUnDossier(details);
+    }
+
+    @Bean
+    ValiderDossier validerDossier(ValidationsDossiers validations, DetailsDossiers details, Horloge horloge) {
+        return new JournalDesValidations(new ValidationDUnDossier(validations, details, horloge));
     }
 
     @Bean
