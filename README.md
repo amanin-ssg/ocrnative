@@ -239,7 +239,34 @@ curl -s http://localhost:3000/api/agent/dossiers/OCR-2026-000003
   saisie (dates en jj/mm/aaaa), `valeurLue` le texte brut lu, `null` si le champ n'a pas été lu ;
 - sans comparaison (en attente, en cours, en échec, ou pas encore comparé) : `comparee` vaut `false`, et
   `champsEnErreur`, `valeurLue`, `verdict` et `motif` valent `null` ;
-- numéro inconnu ou mal formé : `404` avec `{"erreurs":[{"champ":"numero","code":"DOSSIER_INCONNU"}]}`.
+- numéro inconnu ou mal formé : `404` avec `{"erreurs":[{"champ":"numero","code":"DOSSIER_INCONNU"}]}` ;
+- dossier `VALIDE` (#12) : `valideLe` (instant ISO 8601 UTC) et, sur chaque champ, `valeurRetenue` et `origine`
+  (`SAISIE`, `LECTURE` ou `CORRECTION`) ; ces clés valent `null` tant que le dossier n'est pas validé. Un dossier
+  validé garde sa comparaison, ou sa `causeEchec` s'il a été validé en contrôle manuel après un échec de lecture.
+
+### API de validation d'un dossier (agent)
+
+`POST /api/agent/dossiers/{numero}/validation` enregistre la décision de l'agent (#12) : pour chaque écart, la saisie,
+la lecture ou une correction ; les champs conformes sont facultatifs (la saisie est retenue). Après un échec de
+lecture, `controleManuelAtteste` doit valoir `true`. Contrat complet : `docs/contrat-validation-dossier.json`.
+
+```bash
+curl -s -X POST http://localhost:3000/api/agent/dossiers/OCR-2026-000003/validation \
+  -H 'Content-Type: application/json' \
+  -d '{"champs":[{"champ":"prenoms","retenue":"SAISIE"},
+               {"champ":"lieuDeNaissance","retenue":"CORRECTION","correction":"Lyon 3e (69)"},
+               {"champ":"numeroDocument","retenue":"LECTURE"}],
+       "controleManuelAtteste":false}'
+# 200 : le détail du dossier, statut VALIDE, avec valideLe, valeurRetenue et origine
+```
+
+- une date se corrige en `{"jour":"3","mois":"05","annee":"2034"}`, un texte en chaîne ;
+- `400` par champ (`CorpsErreurs`) : codes de `docs/regles-saisie-identite.csv` (règles de date à la date de dépôt),
+  `CHOIX_OBLIGATOIRE` (écart non tranché), `LECTURE_INDISPONIBLE`, `CONTROLE_MANUEL_OBLIGATOIRE` ;
+- `400` `{"message":"Requête mal formée"}` : champ inconnu ou répété, retenue inconnue, correction absente, en trop
+  ou du mauvais type ;
+- `404` `DOSSIER_INCONNU` ; `409` `DOSSIER_DEJA_VALIDE` ou `DOSSIER_NON_VALIDABLE` (champ `statut`) ;
+- `Cache-Control: no-store` ; aucune valeur dans les journaux. La liste accepte `?statut=VALIDE`.
 
 `GET /api/agent/dossiers/{numero}/document` renvoie toujours une **image** de la pièce déposée : un JPEG ou un PNG
 tel quel, un PDF (une seule page) rendu en PNG à 150 dpi par le backend. En-têtes : `Cache-Control: no-store`,

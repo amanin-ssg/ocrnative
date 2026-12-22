@@ -96,13 +96,19 @@ class DetailDossierControleurTest {
                 .andExpect(content().json("""
                         {"numero": "OCR-2026-000003", "deposeLe": "2026-12-19", "statut": "OCR_ECHEC",
                          "causeEchec": "DELAI_DEPASSE", "typePiece": "PDF", "nomDUsage": null, "comparee": false,
-                         "champsEnErreur": null, "champs": [
-                           {"champ": "nomDeNaissance", "valeurSaisie": "Dupont", "valeurLue": null, "verdict": null, "motif": null},
-                           {"champ": "prenoms", "valeurSaisie": "Marie, Louise", "valeurLue": null, "verdict": null, "motif": null},
-                           {"champ": "dateDeNaissance", "valeurSaisie": "14/07/1990", "valeurLue": null, "verdict": null, "motif": null},
-                           {"champ": "lieuDeNaissance", "valeurSaisie": "Lyon (69)", "valeurLue": null, "verdict": null, "motif": null},
-                           {"champ": "numeroDocument", "valeurSaisie": "AB12CD345", "valeurLue": null, "verdict": null, "motif": null},
-                           {"champ": "dateExpiration", "valeurSaisie": "03/05/2033", "valeurLue": null, "verdict": null, "motif": null}
+                         "champsEnErreur": null, "valideLe": null, "champs": [
+                           {"champ": "nomDeNaissance", "valeurSaisie": "Dupont", "valeurLue": null, "verdict": null, "motif": null,
+                            "valeurRetenue": null, "origine": null},
+                           {"champ": "prenoms", "valeurSaisie": "Marie, Louise", "valeurLue": null, "verdict": null, "motif": null,
+                            "valeurRetenue": null, "origine": null},
+                           {"champ": "dateDeNaissance", "valeurSaisie": "14/07/1990", "valeurLue": null, "verdict": null, "motif": null,
+                            "valeurRetenue": null, "origine": null},
+                           {"champ": "lieuDeNaissance", "valeurSaisie": "Lyon (69)", "valeurLue": null, "verdict": null, "motif": null,
+                            "valeurRetenue": null, "origine": null},
+                           {"champ": "numeroDocument", "valeurSaisie": "AB12CD345", "valeurLue": null, "verdict": null, "motif": null,
+                            "valeurRetenue": null, "origine": null},
+                           {"champ": "dateExpiration", "valeurSaisie": "03/05/2033", "valeurLue": null, "verdict": null, "motif": null,
+                            "valeurRetenue": null, "origine": null}
                          ]}""", true));
     }
 

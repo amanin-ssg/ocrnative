@@ -4,6 +4,7 @@ import fr.ocrnative.application.port.in.ConsulterDossier;
 import fr.ocrnative.application.port.in.DetailDossier;
 import fr.ocrnative.domain.comparaison.ComparaisonChamp;
 import fr.ocrnative.domain.comparaison.ComparaisonIdentite;
+import fr.ocrnative.domain.decision.ValeurRetenue;
 import fr.ocrnative.domain.dossier.NumeroDossier;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
  * Adaptateur web du détail d'un dossier (US-11.2, #115) : {@code GET /api/agent/dossiers/{numero}}. Il traduit le
@@ -27,7 +29,7 @@ import java.util.Optional;
 @RequestMapping("/api/agent/dossiers/{numero}")
 public class DetailDossierControleur {
 
-    private static final CorpsErreurs DOSSIER_INCONNU =
+    static final CorpsErreurs DOSSIER_INCONNU =
             new CorpsErreurs(List.of(new CorpsErreurs.Erreur("numero", "DOSSIER_INCONNU")));
 
     private final ConsulterDossier consulterDossier;
@@ -41,16 +43,24 @@ public class DetailDossierControleur {
      * {@code null} compris.
      */
     record DetailEnvoye(String numero, String deposeLe, String statut, String causeEchec, String typePiece,
-                        String nomDUsage, boolean comparee, Integer champsEnErreur, List<ChampEnvoye> champs) {
+                        String nomDUsage, boolean comparee, Integer champsEnErreur, String valideLe,
+                        List<ChampEnvoye> champs) {
 
         static DetailEnvoye de(DetailDossier detail) {
             List<ChampEnvoye> champs = detail.comparaison()
                     .map(DetailEnvoye::compares)
                     .orElseGet(() -> detail.saisies().stream().map(ChampEnvoye::saisi).toList());
+            // un dossier VALIDE porte, sur chaque champ, la valeur retenue et son origine (#135)
+            List<ChampEnvoye> avecValeursRetenues = detail.validation()
+                    .map(validation -> IntStream.range(0, champs.size())
+                            .mapToObj(i -> champs.get(i).retenue(validation.valeurs().get(i))).toList())
+                    .orElse(champs);
             return new DetailEnvoye(detail.numero().valeur(), detail.deposeLe().toString(), detail.statut().name(),
                     detail.causeEchec().map(Enum::name).orElse(null), detail.typePiece().name(),
                     detail.nomDUsage().orElse(null), detail.comparaison().isPresent(),
-                    detail.champsEnErreur().orElse(null), champs);
+                    detail.champsEnErreur().orElse(null),
+                    detail.validation().map(validation -> validation.valideLe().toString()).orElse(null),
+                    avecValeursRetenues);
         }
 
         /** Avec une comparaison, la valeur saisie montrée est celle qui a été comparée (comparaison figée). */
@@ -59,15 +69,25 @@ public class DetailDossierControleur {
         }
     }
 
-    record ChampEnvoye(String champ, String valeurSaisie, String valeurLue, String verdict, String motif) {
+    /** valeurRetenue et origine restent {@code null} tant que le dossier n'est pas VALIDE. */
+    record ChampEnvoye(String champ, String valeurSaisie, String valeurLue, String verdict, String motif,
+                       String valeurRetenue, String origine) {
 
         static ChampEnvoye saisi(DetailDossier.ChampSaisi saisi) {
-            return new ChampEnvoye(saisi.champ().cle(), saisi.valeur(), null, null, null);
+            return new ChampEnvoye(saisi.champ().cle(), saisi.valeur(), null, null, null, null, null);
         }
 
         static ChampEnvoye compare(ComparaisonChamp compare) {
             return new ChampEnvoye(compare.champ().cle(), compare.saisie(), compare.lue().orElse(null),
-                    compare.verdict().name(), compare.motif().map(Enum::name).orElse(null));
+                    compare.verdict().name(), compare.motif().map(Enum::name).orElse(null), null, null);
+        }
+
+        ChampEnvoye retenue(ValeurRetenue retenue) {
+            if (!retenue.champ().cle().equals(champ)) {
+                throw new IllegalStateException("Valeur retenue de " + retenue.champ() + " face au champ " + champ);
+            }
+            return new ChampEnvoye(champ, valeurSaisie, valeurLue, verdict, motif, retenue.valeur(),
+                    retenue.origine().name());
         }
     }
 
